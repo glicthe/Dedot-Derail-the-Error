@@ -4,7 +4,7 @@
    - Stitched cloth-patch buttons & badges (`dashed` inner thread + sewn 4-hole button)
    - Deep plum velvet HUD plaques (`#251c35`) with warm fairy-light gold (`#ffcf56`)
    - Cream stitched storybook cards & modals (`#fff8eb`) with crisp cocoa-plum ink (`#1f1630`)
-   - Typography: 'Mystery Quest' (curled fairytale display) + 'Fredoka' + 'Nunito' + 'JetBrains Mono'
+   - Typography: 'DynaPuff' (squishy puffy display) + 'Mali' (warm storybook body) + 'JetBrains Mono'
    ========================================================================== */
 
 :root {
@@ -29,9 +29,9 @@
   --patch-butter: #edd58c;
   --patch-mint: #9ecdb8;
 
-  --font-whimsy: 'Mystery Quest', 'Fredoka', Georgia, serif;
-  --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
-  --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
+  --font-whimsy: 'DynaPuff', 'Mali', system-ui, sans-serif;
+  --font-display: 'DynaPuff', 'Mali', system-ui, sans-serif;
+  --font-body: 'Mali', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 }
 
@@ -897,11 +897,12 @@ input:focus-visible {
   z-index: 2;
   margin: 0;
   padding-top: 34px;
+  padding-right: 14px;
   font-family: var(--font-whimsy);
-  font-size: clamp(50px, 5.7vw, 76px);
+  font-size: clamp(42px, 4.5vw, 60px);
   line-height: 0.9;
   color: #2b163e;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.01em;
   text-shadow:
     0 3px 0 #ffdf80,
     0 6px 0 rgba(43, 22, 62, 0.24);
@@ -3726,10 +3727,16 @@ input:focus-visible {
 
 /* ==================== PETA PULAU PAPERCRAFT — KONTROL & INSPEKTOR ==================== */
 
+.craft-svg-icon {
+  display: inline-block;
+  flex-shrink: 0;
+  vertical-align: middle;
+}
+
 .tower-brand-badge {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   padding: 5px 11px;
   border-radius: 999px;
   background: linear-gradient(180deg, #4b2d7d 0%, #2a1452 100%);
@@ -3756,13 +3763,16 @@ input:focus-visible {
   color: #2b163e;
 }
 
-.storybook-stat-chip.chip-hp span {
-  color: #e63956;
-  font-size: 14px;
+.storybook-stat-chip.chip-hp .chip-icon {
+  display: inline-flex;
+  align-items: center;
 }
 
 .map-toy-btn {
-  padding: 6px 13px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
   border-radius: 12px;
   border: 2.5px solid #2b163e;
   font-family: var(--font-display);
@@ -3785,6 +3795,7 @@ input:focus-visible {
   box-shadow: 0 1.5px 0 #2b163e;
 }
 
+.btn-map-save { background: linear-gradient(180deg, #32c987 0%, #1c8c5e 100%); }
 .btn-map-lab { background: linear-gradient(180deg, #2b9ad0 0%, #1a67a0 100%); }
 .btn-map-reset { background: linear-gradient(180deg, #dfa258 0%, #b56e28 100%); }
 .btn-map-home { background: linear-gradient(180deg, #744ac2 0%, #4d2a8f 100%); }
@@ -3810,6 +3821,9 @@ input:focus-visible {
   position: absolute;
   top: 9px;
   left: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 3px 10px;
   border-radius: 999px;
   font-family: var(--font-display);
@@ -3827,6 +3841,9 @@ input:focus-visible {
   position: absolute;
   bottom: 8px;
   right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 2.5px 10px;
   border-radius: 999px;
   background: rgba(255, 253, 246, 0.94);
@@ -3952,6 +3969,9 @@ input:focus-visible {
 }
 
 .showcase-lock-toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
   padding: 8px 11px;
   background: #ffe6ea;
   border: 2px solid #d42c49;
@@ -3959,6 +3979,18 @@ input:focus-visible {
   color: #8c162c;
   font-size: 11.8px;
   font-weight: 800;
+  line-height: 1.38;
+}
+
+.inline-note-icon {
+  margin-top: 1px;
+}
+
+.inline-badge-ref {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: -2px;
 }
 
 .showcase-action-footer {
@@ -4047,6 +4079,10 @@ input:focus-visible {
 
 .showcase-jump-cta {
   width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
   padding: 11px 14px;
   border-radius: 14px;
   background: linear-gradient(180deg, #ffdf75 0%, #f0b636 100%);
@@ -4086,6 +4122,13 @@ input:focus-visible {
   font-family: var(--font-whimsy);
   font-size: 24px;
   color: #cf263e;
+}
+
+.map-victory-card h3.victory-heading {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
 }
 
 /* ==================== PETA BENUA PAPERCRAFT 2.5D LAYAR PENUH + POP-IN/POP-OUT ==================== */
@@ -4158,34 +4201,395 @@ input:focus-visible {
   color: #6b4b85;
 }
 
-.world-region-pills {
+/* Deret Lencana Wilayah Bioma Sisi Kiri (Seragam, Utara -> Selatan, Terkunci Awan!) */
+.world-region-dock {
+  position: absolute;
+  left: 16px;
+  top: 84px;
+  z-index: 28;
   display: flex;
-  align-items: center;
-  gap: 5px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: clamp(6px, 0.9vh, 9px);
+  pointer-events: none;
+}
+
+/* Garis rel emas halus vertikal tepat di belakang pusat medali 6 wilayah */
+.world-region-dock::before {
+  content: '';
+  position: absolute;
+  left: 26.5px;
+  top: 24px;
+  bottom: 24px;
+  width: 3px;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(255, 226, 134, 0.88) 0 7px,
+    rgba(43, 22, 62, 0.48) 7px 11px
+  );
+  border-radius: 999px;
+  box-shadow: 0 0 0 1.5px rgba(43, 22, 62, 0.42);
+  pointer-events: none;
+  z-index: 0;
 }
 
 .region-jump-btn {
-  padding: 5px 10px;
-  border-radius: 11px;
-  background: #ffffff;
-  border: 2.4px solid #2b163e;
-  box-shadow: 0 3px 0 #2b163e;
-  font-family: var(--font-display);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--reg-color, #2b163e);
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  width: 232px;
+  min-height: 52px;
+  padding: 6px 11px 6px 7px;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border-radius: 16px;
+  background: var(--reg-bg, linear-gradient(135deg, #4b2d7d 0%, #6e44b5 100%));
+  border: 2.8px solid #2b163e;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.28),
+    0 4px 0 #2b163e,
+    0 8px 18px rgba(24, 34, 68, 0.28);
+  color: #fffdf7;
+  text-align: left;
   cursor: pointer;
-  transition: transform 0.2s cubic-bezier(0.34, 1.75, 0.64, 1), background 0.16s ease;
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.75, 0.64, 1),
+    box-shadow 0.22s ease,
+    filter 0.18s ease;
 }
 
-.region-jump-btn:hover {
-  transform: translateY(-2.5px) scale(1.08);
-  background: #fff8de;
+/* Jahitan bordir bingkai dalam khas plakat buku cerita */
+.region-jump-btn::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--reg-rim, rgba(255, 228, 140, 0.78));
+  pointer-events: none;
+}
+
+.region-jump-btn:not(.is-fog-locked):hover {
+  transform: translateX(6px) scale(1.03);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.44),
+    0 0 18px var(--reg-glow, rgba(255, 207, 86, 0.55)),
+    0 5px 0 #2b163e,
+    0 12px 24px rgba(24, 34, 68, 0.36);
+  filter: brightness(1.05);
+}
+
+.region-jump-btn:not(.is-fog-locked):active {
+  transform: translateX(3px) translateY(2px) scale(0.985);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 2px 0 #2b163e;
+}
+
+.region-jump-btn:focus-visible {
+  outline: 3px solid #ffdf66;
+  outline-offset: 2px;
+}
+
+@keyframes regionCurrentGlow {
+  0%, 100% {
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.42),
+      0 4px 0 #2b163e,
+      0 0 0 2.5px #ffdf75,
+      0 0 16px var(--reg-glow, rgba(255, 207, 86, 0.65));
+  }
+  50% {
+    box-shadow:
+      inset 0 2px 0 rgba(255, 255, 255, 0.56),
+      0 4px 0 #2b163e,
+      0 0 0 3.2px #fff2a8,
+      0 0 24px var(--reg-glow, rgba(255, 207, 86, 0.85));
+  }
 }
 
 .region-jump-btn.is-current {
-  background: var(--reg-color, #d9721e);
+  animation: regionCurrentGlow 2.4s ease-in-out infinite;
+}
+
+.region-jump-btn.is-fog-locked {
+  background: linear-gradient(135deg, #f4f7ff 0%, #dde6f7 100%);
+  border-color: #4c5878;
+  color: #3d4d70;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.88),
+    0 3.5px 0 #4c5878,
+    0 6px 14px rgba(38, 52, 86, 0.2);
+  cursor: not-allowed;
+  opacity: 0.94;
+}
+
+.region-jump-btn.is-fog-locked::before {
+  border: 1.6px dashed rgba(217, 159, 64, 0.72);
+}
+
+.region-jump-btn.is-fog-locked:hover,
+.region-jump-btn.is-fog-locked:active {
+  transform: none;
+  filter: none;
+}
+
+.region-crest-medallion {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(
+    --reg-medallion-bg,
+    radial-gradient(circle at 32% 26%, #fffdf6 0%, #ffefba 56%, #f5c24c 100%)
+  );
+  border: 2.4px solid #2b163e;
+  box-shadow:
+    inset 0 0 0 1.6px rgba(255, 255, 255, 0.65),
+    0 2px 0 rgba(43, 22, 62, 0.42);
+}
+
+.region-jump-btn.is-fog-locked .region-crest-medallion {
+  background: radial-gradient(circle at 32% 26%, #ffffff 0%, #eaf1ff 62%, #cfdcf4 100%);
+  border-color: #4c5878;
+  box-shadow:
+    inset 0 0 0 1.6px rgba(255, 255, 255, 0.85),
+    0 1.5px 0 rgba(76, 88, 120, 0.32);
+}
+
+.region-banner-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  line-height: 1.12;
+}
+
+.region-banner-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+
+.region-stage-pill {
+  flex-shrink: 0;
+  padding: 1.5px 6px;
+  border-radius: 7px;
+  background: var(--reg-pill-bg, #2b163e);
+  color: var(--reg-pill-color, #ffdf75);
+  border: 1.4px solid rgba(43, 22, 62, 0.85);
+  font-family: var(--font-mono);
+  font-size: 9.8px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  line-height: 1.25;
+}
+
+.region-stage-pill.is-locked-pill {
+  background: #c8d5ec;
+  color: #3d4d70;
+  border-color: rgba(76, 88, 120, 0.6);
+}
+
+.region-banner-title {
+  font-family: var(--font-display);
+  font-size: 12.6px;
+  font-weight: 700;
   color: #fffdf7;
+  text-shadow:
+    0 1.5px 0 rgba(43, 22, 62, 0.84),
+    0 0 6px rgba(43, 22, 62, 0.36);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.region-jump-btn.is-fog-locked .region-banner-title {
+  color: #3a4a6e;
+  text-shadow: none;
+}
+
+.region-banner-sub {
+  font-family: var(--font-body);
+  font-size: 10.2px;
+  font-weight: 800;
+  color: rgba(255, 250, 232, 0.92);
+  text-shadow: 0 1px 0 rgba(43, 22, 62, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.region-jump-btn.is-fog-locked .region-banner-sub {
+  color: #607299;
+  text-shadow: none;
+  font-style: italic;
+}
+
+.region-status-pip {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border: 1.8px solid #2b163e;
+  box-shadow: 0 1.8px 0 rgba(43, 22, 62, 0.5);
+}
+
+.region-status-pip.is-active-pip {
+  background: linear-gradient(180deg, #fff5b8 0%, #ffcf56 100%);
+}
+
+.region-status-pip.is-cleared-pip {
+  background: #48db9e;
+}
+
+/* Kompas Kartografi UI Interaktif (Pojok Kanan Atas di Bawah Topbar) */
+.world-compass-widget {
+  position: absolute;
+  top: 82px;
+  right: 18px;
+  z-index: 28;
+  padding: 2px;
+  border: none;
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+  transition:
+    right 0.28s cubic-bezier(0.34, 1.56, 0.64, 1),
+    transform 0.22s cubic-bezier(0.34, 1.75, 0.64, 1),
+    opacity 0.2s ease;
+}
+
+.world-compass-widget.is-card-open {
+  right: calc(min(352px, calc(100vw - 36px)) + 32px);
+}
+
+.world-compass-dial {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  filter: drop-shadow(0 5px 0 rgba(43, 22, 62, 0.88))
+    drop-shadow(0 12px 22px rgba(24, 34, 68, 0.36));
+  transition: transform 0.24s cubic-bezier(0.34, 1.75, 0.64, 1), filter 0.22s ease;
+}
+
+.world-compass-widget .compass-needle-group {
+  transition: transform 0.38s cubic-bezier(0.24, 1.32, 0.4, 1);
+}
+
+.world-compass-tag {
+  margin-top: -6px;
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf7 0%, #f5e2ba 100%);
+  border: 2.2px solid #2b163e;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 3px 0 #2b163e;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  color: #2b163e;
+  white-space: nowrap;
+}
+
+.world-compass-tag .compass-tag-north {
+  color: #d6203e;
+  font-weight: 900;
+}
+
+.world-compass-tag .compass-tag-sep {
+  color: #9e6b24;
+}
+
+.world-compass-widget:hover {
+  transform: translateY(-3px) scale(1.06);
+}
+
+.world-compass-widget:hover .world-compass-dial {
+  filter: drop-shadow(0 6px 0 rgba(43, 22, 62, 0.92))
+    drop-shadow(0 0 16px rgba(255, 214, 96, 0.82))
+    drop-shadow(0 14px 26px rgba(24, 34, 68, 0.4));
+}
+
+.world-compass-widget:active {
+  transform: translateY(2px) scale(0.96);
+}
+
+.world-compass-widget:focus-visible {
+  outline: 3px solid #ffdf66;
+  outline-offset: 4px;
+  border-radius: 20px;
+}
+
+@media (max-height: 760px) {
+  .world-region-dock {
+    top: 78px;
+    gap: 5px;
+  }
+
+  .world-region-dock::before {
+    left: 23.5px;
+    top: 21px;
+    bottom: 21px;
+  }
+
+  .region-jump-btn {
+    width: 218px;
+    min-height: 45px;
+    padding: 4.5px 9px 4.5px 6px;
+    border-radius: 14px;
+    gap: 8px;
+  }
+
+  .region-crest-medallion {
+    width: 32px;
+    height: 32px;
+  }
+
+  .region-banner-title {
+    font-size: 12px;
+  }
+
+  .region-banner-sub {
+    font-size: 9.6px;
+  }
+}
+
+@media (max-height: 660px) {
+  .world-region-dock {
+    top: 74px;
+    gap: 4px;
+  }
+
+  .world-region-dock::before {
+    top: 19px;
+    bottom: 19px;
+  }
+
+  .region-jump-btn {
+    min-height: 40px;
+    padding: 3.5px 8px 3.5px 5.5px;
+  }
+
+  .region-banner-sub {
+    display: none;
+  }
 }
 
 .world-actions-group {
@@ -4226,7 +4630,8 @@ input:focus-visible {
 }
 
 .cloud-fog-toggle-btn .fog-icon {
-  font-size: 15px;
+  display: inline-flex;
+  align-items: center;
   line-height: 1;
 }
 
@@ -4245,10 +4650,10 @@ input:focus-visible {
 .world-zoom-cluster {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   padding: 5px 8px;
   border-radius: 16px;
-  background: rgba(255, 253, 246, 0.95);
+  background: rgba(255, 253, 246, 0.96);
   border: 2.8px solid #2b163e;
   box-shadow: 0 4.5px 0 #2b163e;
 }
@@ -4260,18 +4665,31 @@ input:focus-visible {
   background: #fff5dc;
   border: 2px solid #2b163e;
   font-family: var(--font-display);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   color: #2b163e;
-  display: grid;
-  place-items: center;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   transition: transform 0.18s cubic-bezier(0.34, 1.75, 0.64, 1), background 0.16s ease;
 }
 
+.world-zoom-cluster button.zoom-overview-btn {
+  width: auto;
+  padding: 0 10px;
+  gap: 5px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
 .world-zoom-cluster button:hover {
-  transform: scale(1.1);
+  transform: scale(1.08);
   background: #ffdf75;
+}
+
+.world-zoom-cluster button:active {
+  transform: scale(0.95);
 }
 
 .zoom-readout {
@@ -4289,7 +4707,7 @@ input:focus-visible {
   gap: 10px;
   padding: 5px 12px;
   border-radius: 999px;
-  background: rgba(255, 253, 246, 0.94);
+  background: rgba(255, 253, 246, 0.95);
   border: 2.4px solid #2b163e;
   box-shadow: 0 3.5px 0 #2b163e;
   font-size: 11px;
@@ -4300,25 +4718,282 @@ input:focus-visible {
 .world-legend-pill span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
 }
 
 .leg-dot {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
   border-radius: 50%;
-  border: 1.6px solid #2b163e;
+  border: 1.8px solid #2b163e;
   display: grid;
   place-items: center;
   font-style: normal;
-  font-size: 9.5px;
-  font-weight: 800;
 }
 
 .leg-dot.d-ready { background: #eb3b54; color: #fff7d4; }
 .leg-dot.d-skip { background: #ff9848; color: #8c1226; }
 .leg-dot.d-lock { background: #f2e0ba; color: #2b163e; }
 .leg-dot.d-done { background: #48db9e; color: #1a2e22; }
+
+/* Dedicated Bottom-Right "Lokasi Dedot" Storybook Navigator FAB */
+@keyframes dedotFabBeacon {
+  0%, 100% {
+    box-shadow:
+      inset 0 2px 0 rgba(255, 232, 186, 0.5),
+      0 5px 0 #2b163e,
+      0 0 0 0 rgba(255, 207, 86, 0.85),
+      0 12px 24px rgba(43, 22, 62, 0.36);
+  }
+  55% {
+    box-shadow:
+      inset 0 2px 0 rgba(255, 242, 204, 0.72),
+      0 5px 0 #2b163e,
+      0 0 0 9px rgba(255, 207, 86, 0),
+      0 14px 28px rgba(43, 22, 62, 0.42);
+  }
+}
+
+@keyframes dedotDotPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.25); }
+}
+
+/* Dedicated Bottom-Right Navigator Stack (Lanjutkan Pertarungan + Lokasi Dedot) */
+.world-bottom-right-dock {
+  position: absolute;
+  right: 18px;
+  bottom: 18px;
+  z-index: 29;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  transition: right 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.world-bottom-right-dock.is-card-open {
+  right: calc(min(352px, calc(100vw - 36px)) + 32px);
+}
+
+@keyframes resumeCombatGlow {
+  0%, 100% {
+    box-shadow:
+      inset 0 2px 0 rgba(212, 255, 224, 0.56),
+      0 5px 0 #2b163e,
+      0 0 0 0 rgba(72, 219, 158, 0.78),
+      0 12px 24px rgba(24, 52, 46, 0.34);
+  }
+  55% {
+    box-shadow:
+      inset 0 2px 0 rgba(226, 255, 236, 0.78),
+      0 5px 0 #2b163e,
+      0 0 0 9px rgba(72, 219, 158, 0),
+      0 14px 28px rgba(24, 52, 46, 0.42);
+  }
+}
+
+.world-resume-combat-fab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 16px 7px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #32c987 0%, #198c60 100%);
+  border: 3px solid #2b163e;
+  color: #fffdf7;
+  cursor: pointer;
+  animation: resumeCombatGlow 2.1s ease-in-out infinite;
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.75, 0.64, 1),
+    box-shadow 0.22s ease;
+}
+
+.world-resume-combat-fab::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 999px;
+  border: 1.6px dashed rgba(255, 240, 172, 0.76);
+  pointer-events: none;
+}
+
+.world-resume-combat-fab:hover {
+  transform: translateY(-3px) scale(1.05);
+  box-shadow:
+    inset 0 2px 0 rgba(235, 255, 242, 0.8),
+    0 0 22px rgba(90, 238, 174, 0.92),
+    0 8px 0 #2b163e,
+    0 16px 28px rgba(24, 52, 46, 0.42);
+}
+
+.world-resume-combat-fab:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow:
+    inset 0 1px 0 rgba(212, 255, 224, 0.4),
+    0 2px 0 #2b163e;
+}
+
+.resume-combat-medallion {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 32% 26%, #fffdf5 0%, #ffe896 55%, #f5b93b 100%);
+  border: 2.6px solid #2b163e;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.58),
+    0 2.5px 0 rgba(43, 22, 62, 0.45);
+  display: grid;
+  place-items: center;
+  color: #1a5438;
+}
+
+.resume-combat-arrow {
+  display: inline-flex;
+  align-items: center;
+  color: #fff2b2;
+  transition: transform 0.2s ease;
+}
+
+.world-resume-combat-fab:hover .resume-combat-arrow {
+  transform: translateX(3px);
+}
+
+.world-find-dedot-fab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 17px 7px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ff5d73 0%, #d92642 100%);
+  border: 3px solid #2b163e;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 232, 186, 0.48),
+    0 5px 0 #2b163e,
+    0 12px 24px rgba(43, 22, 62, 0.36);
+  color: #fffdf7;
+  cursor: pointer;
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.75, 0.64, 1),
+    box-shadow 0.22s ease;
+}
+
+/* Jahitan benang emas halus di dalam tepi tombol pil */
+.world-find-dedot-fab::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 999px;
+  border: 1.6px dashed rgba(255, 226, 134, 0.72);
+  pointer-events: none;
+}
+
+.world-find-dedot-fab.is-card-open {
+  right: calc(min(352px, calc(100vw - 36px)) + 32px);
+}
+
+.world-find-dedot-fab.is-offscreen {
+  animation: dedotFabBeacon 1.9s ease-in-out infinite;
+}
+
+.world-find-dedot-fab:hover {
+  transform: translateY(-3px) scale(1.045);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 240, 198, 0.7),
+    0 0 20px rgba(255, 207, 86, 0.9),
+    0 8px 0 #2b163e,
+    0 16px 28px rgba(43, 22, 62, 0.42);
+}
+
+.world-find-dedot-fab:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 186, 0.35),
+    0 2px 0 #2b163e;
+}
+
+.world-find-dedot-fab:focus-visible {
+  outline: 3px solid #ffdf66;
+  outline-offset: 3px;
+}
+
+.find-dedot-medallion {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: radial-gradient(circle at 32% 26%, #fffdf5 0%, #ffea9c 55%, #f5b93b 100%);
+  border: 2.6px solid #2b163e;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.58),
+    0 2.5px 0 rgba(43, 22, 62, 0.45);
+  display: grid;
+  place-items: center;
+}
+
+.find-dedot-beacon {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #ffdf4d;
+  border: 2px solid #2b163e;
+  box-shadow: 0 0 8px rgba(255, 223, 77, 0.95);
+  animation: dedotDotPulse 1.2s ease-in-out infinite;
+}
+
+.find-dedot-copy {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  line-height: 1.14;
+  padding-right: 3px;
+}
+
+.find-dedot-copy strong {
+  font-family: var(--font-display);
+  font-size: 14.8px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: #fffdf7;
+  text-shadow: 0 2px 0 rgba(43, 22, 62, 0.72);
+  white-space: nowrap;
+}
+
+.find-dedot-copy small {
+  font-family: var(--font-body);
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffea9e;
+  text-shadow: 0 1.2px 0 rgba(43, 22, 62, 0.55);
+  max-width: 138px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+  .world-bottom-right-dock.is-card-open {
+    right: 18px;
+    bottom: 18px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .world-compass-widget.is-card-open {
+    right: 18px;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
 
 .world-floating-hint {
   position: absolute;
@@ -4355,6 +5030,11 @@ input:focus-visible {
   font-family: var(--font-display);
   font-size: 15px;
   color: #2b163e;
+}
+
+.world-departure-toast .dep-wheel {
+  display: inline-flex;
+  align-items: center;
 }
 
 /* ==================== KARTU INFO STASIUN POP-IN / POP-OUT ELASTIS ==================== */
@@ -4418,6 +5098,18 @@ input:focus-visible {
   color: #fffdf7;
 }
 
+.popin-header-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.popin-header-stars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .popin-close-btn {
   width: 28px;
   height: 28px;
@@ -4454,6 +5146,9 @@ input:focus-visible {
 }
 
 .showcase-cloud-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
   padding: 8px 11px;
   background: #e8f7ff;
   border: 2px solid #2d8fd4;
@@ -4493,6 +5188,12 @@ input:focus-visible {
   font-family: var(--font-display);
   font-size: 15px;
   color: #2b163e;
+}
+
+.home-stat-box strong.inline-icon-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
 }
 
 .home-config-tag {
@@ -5237,7 +5938,14 @@ input:focus-visible {
   .music-float-note,
   .tissue-sheet.phase-open,
   .hint-nudge-bubble,
-  .bookmark-tab.is-nudged {
+  .bookmark-tab.is-nudged,
+  .world-find-dedot-fab.is-offscreen,
+  .find-dedot-beacon,
+  .region-jump-btn.is-current {
     animation: none !important;
+  }
+
+  .world-compass-widget .compass-needle-group {
+    transition: none !important;
   }
 }

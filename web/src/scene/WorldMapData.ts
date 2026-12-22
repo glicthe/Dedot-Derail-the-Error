@@ -1,10 +1,14 @@
 /**
- * Data Geometri Pulau Kepulauan Papercraft 2.5D — "Dedot: Derail the Error"
+ * Data Geometri & Topologi Benua Storybook 2.5D — "Dedot: Derail the Error"
  *
- * Satu pulau benua organik bergerigi & asimetris sejati (2600 × 2040) dengan teluk dalam,
- * fjord barat, semenanjung ngarai timur, tanjung salju barat-laut, laguna koral utara,
- * serta 7 pulau karang kecil & gosong pasir di perairan dangkal (ZERO bentuk oval/telur,
- * ZERO poligon oval pemisah wilayah, ZERO pulau mengapung, ZERO rel bersilangan kusut!).
+ * Arsitektur peta benua storybook 2.5D:
+ *  - Satu benua organik bergradasi lembut antar-bioma (ZERO garis batas kotak antar wilayah!)
+ *  - 17 jalur rel kereta 100% PLANAR & ASIMETRIS MURNI (setiap jalur diukir unik sendiri —
+ *    ZERO mirror kiri-kanan, ZERO wesel silang tengah jalan, ZERO rel bertumpuk/bersilangan!)
+ *  - Parameterisasi panjang busur (arc-length) presisi -> jarak bantalan rel 100% seragam (18 px)
+ *  - 2 sungai meliuk ekstrem dengan jembatan batu otomatis HANYA pada titik penyeberangan sungai
+ *  - 52 jenis prop unik khas tiap bioma dengan filter anti-tumpuk (prop-to-prop & infrastruktur)
+ *    sehingga seluruh wilayah kaya cerita & merata tanpa klaster menumpuk atau area kosong!
  */
 
 export const WORLD_W = 2600;
@@ -15,6 +19,14 @@ export const HOME_NODE_ID = 'home_castle';
 export interface WorldPoint {
   x: number;
   y: number;
+}
+
+export interface SplinePose {
+  x: number;
+  y: number;
+  tx: number;
+  ty: number;
+  dist: number;
 }
 
 export interface WorldStationSpec {
@@ -37,42 +49,70 @@ export interface WorldStationSpec {
     | 'somnus_citadel';
 }
 
-export interface CubicTrack {
+export interface ScenicTrack {
   id: string;
   from: string;
   to: string;
-  x0: number;
-  y0: number;
-  cx0: number;
-  cy0: number;
-  cx1: number;
-  cy1: number;
-  x1: number;
-  y1: number;
   stageMin: number;
   stageMax: number;
-  isBridge?: boolean;
-  bidirectional?: boolean;
+  waypoints: Array<[number, number]>;
+  /** Dense arc-length parameterized samples along the winding spline */
+  samples: SplinePose[];
+  totalLength: number;
+  /** Bridge intervals [distStart, distEnd] auto-detected strictly where track crosses a river */
+  bridgeSpans: Array<[number, number]>;
 }
 
-export interface GeologicalBiome {
+/** Smooth feathered watercolor/pastel biome wash (ZERO sharp border strokes!) */
+export interface BiomeColorWash {
   id: string;
   stage: number;
-  topFill: [string, string];
-  sideColor: string;
-  rimHighlight: string;
-  textureKind: 'meadow' | 'stone' | 'paper' | 'snow';
-  stepDepth: number;
-  /** Jagged geological contour vertices (never round ovals!) */
-  points: Array<[number, number]>;
+  cx: number;
+  cy: number;
+  rx: number;
+  ry: number;
+  rotation: number;
+  coreColor: string;
+  midColor: string;
+  edgeColor: string;
+  opacity: number;
+}
+
+export interface WindingRiver {
+  id: string;
+  name: string;
+  width: number;
+  bankWidth: number;
+  waterColor: string;
+  deepColor: string;
+  bankColor: string;
+  waypoints: Array<[number, number]>;
+  samples: SplinePose[];
+  totalLength: number;
+  waterfall?: { x: number; y: number; poolX: number; poolY: number; poolRx: number; poolRy: number };
 }
 
 export interface CoastalIslet {
   points: Array<[number, number]>;
   topColor: string;
   sideColor: string;
+  reefRadius: number;
   hasPalm?: boolean;
   hasRock?: boolean;
+  hasBeacon?: boolean;
+}
+
+export interface CoastalHarbor {
+  id: string;
+  /** Exact shoreline point where sand meets sea */
+  shoreX: number;
+  shoreY: number;
+  /** Outward angle into ocean (radians) */
+  outAngle: number;
+  length: number;
+  hasBoat: boolean;
+  boatColor: string;
+  regionStage: number;
 }
 
 export interface RegionMeta {
@@ -93,20 +133,21 @@ export type PropKind =
   | 'autumn_tree'
   | 'lavender_tree'
   | 'fairy_tree'
+  | 'palm'
   | 'cottage'
   | 'autumn_cottage'
   | 'snow_cabin'
   | 'windmill'
   | 'rock_mesa'
-  | 'cliff_rock'
+  | 'moss_crag'
+  | 'alpine_boulder'
+  | 'crystal_monolith'
   | 'snow_peak'
   | 'amethyst_peak'
-  | 'gear_monolith'
   | 'mushroom'
   | 'crystal_purple'
   | 'crystal_aqua'
   | 'lighthouse'
-  | 'palm'
   | 'bush'
   | 'flower_patch'
   | 'fence'
@@ -114,8 +155,31 @@ export type PropKind =
   | 'ruin_arch'
   | 'cactus'
   | 'starfish'
-  | 'wooden_dock'
-  | 'sailboat';
+  | 'carnival_tent'
+  | 'desert_oasis'
+  // 22 landmark & prop khas tiap bioma
+  | 'wooden_well'
+  | 'market_stall'
+  | 'orchard_wagon'
+  | 'beach_umbrella'
+  | 'sandcastle'
+  | 'water_tower'
+  | 'sundial_plaza'
+  | 'canyon_arch'
+  | 'nomad_camp'
+  | 'fossil_rib'
+  | 'snowman'
+  | 'ice_igloo'
+  | 'alpine_lodge'
+  | 'pumpkin_patch'
+  | 'maple_gazebo'
+  | 'timber_watchtower'
+  | 'coral_gazebo'
+  | 'giant_seashell'
+  | 'star_observatory'
+  | 'lavender_lantern'
+  | 'amethyst_spire'
+  | 'celestial_orrery';
 
 export interface WorldProp {
   kind: PropKind;
@@ -123,694 +187,1042 @@ export interface WorldProp {
   y: number;
   scale: number;
   variant: number;
-  regionStage: number;
   flip?: boolean;
+  regionStage: number;
+}
+
+export interface OceanVessel {
+  kind: 'sloop' | 'caravel' | 'origami' | 'tugboat';
+  x: number;
+  y: number;
+  scale: number;
+  variant: number;
+  dir: 1 | -1;
+  patrolAmp: number;
+  phase: number;
+}
+
+export interface CloudFogPuff {
+  stage: number;
+  x: number;
+  y: number;
+  scale: number;
+  variant: 0 | 1 | 2 | 3 | 4 | 5;
+  flip?: boolean;
+  driftSpeed: number;
+  driftAmp: number;
+  driftPhase: number;
+  layer: 'back' | 'mid' | 'front';
 }
 
 // ============================================================================
-// 1. KOORDINAT STASIUN ORGANIK ASIMETRIS DI ATAS PULAU
+// 0. CENTRIPETAL CATMULL-ROM SPLINE & TRUE ARC-LENGTH SAMPLING ENGINE
 // ============================================================================
+
+function evalCatmullRomPoint(
+  p0: [number, number],
+  p1: [number, number],
+  p2: [number, number],
+  p3: [number, number],
+  t: number,
+): [number, number] {
+  const t2 = t * t;
+  const t3 = t2 * t;
+  const x =
+    0.5 *
+    (2 * p1[0] +
+      (-p0[0] + p2[0]) * t +
+      (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 +
+      (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3);
+  const y =
+    0.5 *
+    (2 * p1[1] +
+      (-p0[1] + p2[1]) * t +
+      (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 +
+      (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3);
+  return [x, y];
+}
+
+export function buildArcLengthSpline(
+  waypoints: Array<[number, number]>,
+  subdivPerSeg = 36,
+): { samples: SplinePose[]; totalLength: number } {
+  const n = waypoints.length;
+  if (n < 2) {
+    const p = waypoints[0] ?? [0, 0];
+    return { samples: [{ x: p[0], y: p[1], tx: 1, ty: 0, dist: 0 }], totalLength: 0 };
+  }
+
+  const raw: Array<[number, number]> = [];
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = waypoints[Math.max(0, i - 1)];
+    const p1 = waypoints[i];
+    const p2 = waypoints[i + 1];
+    const p3 = waypoints[Math.min(n - 1, i + 2)];
+    for (let s = 0; s < subdivPerSeg; s++) {
+      raw.push(evalCatmullRomPoint(p0, p1, p2, p3, s / subdivPerSeg));
+    }
+  }
+  raw.push(waypoints[n - 1]);
+
+  const samples: SplinePose[] = [];
+  let accum = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const [x, y] = raw[i];
+    if (i > 0) {
+      accum += Math.hypot(x - raw[i - 1][0], y - raw[i - 1][1]);
+    }
+    const prev = raw[Math.max(0, i - 1)];
+    const next = raw[Math.min(raw.length - 1, i + 1)];
+    const dx = next[0] - prev[0];
+    const dy = next[1] - prev[1];
+    const len = Math.hypot(dx, dy) || 1;
+    samples.push({ x, y, tx: dx / len, ty: dy / len, dist: accum });
+  }
+  return { samples, totalLength: accum };
+}
+
+export function evalSplineAtDistance(
+  samples: SplinePose[],
+  totalLength: number,
+  d: number,
+): SplinePose {
+  if (samples.length === 0) return { x: 0, y: 0, tx: 1, ty: 0, dist: 0 };
+  if (d <= 0) return samples[0];
+  if (d >= totalLength) return samples[samples.length - 1];
+
+  let lo = 0;
+  let hi = samples.length - 1;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (samples[mid].dist <= d) lo = mid;
+    else hi = mid;
+  }
+  const a = samples[lo];
+  const b = samples[hi];
+  const span = Math.max(1e-5, b.dist - a.dist);
+  const u = (d - a.dist) / span;
+  const tx = a.tx + (b.tx - a.tx) * u;
+  const ty = a.ty + (b.ty - a.ty) * u;
+  const tl = Math.hypot(tx, ty) || 1;
+  return {
+    x: a.x + (b.x - a.x) * u,
+    y: a.y + (b.y - a.y) * u,
+    tx: tx / tl,
+    ty: ty / tl,
+    dist: d,
+  };
+}
+
+export function evalTrack(tr: ScenicTrack, t: number): { x: number; y: number; tx: number; ty: number } {
+  const clamped = Math.max(0, Math.min(1, t));
+  const pose = evalSplineAtDistance(tr.samples, tr.totalLength, clamped * tr.totalLength);
+  return { x: pose.x, y: pose.y, tx: pose.tx, ty: pose.ty };
+}
+
+// ============================================================================
+// 1. KOORDINAT 12 STASIUN ASIMETRIS ALAMI + 2 SUNGAI MELIUK EKSTREM
+// ============================================================================
+
 export const WORLD_STATIONS: Record<string, WorldStationSpec> = {
+  // Markas Awal — Teluk Kerajaan Selatan (Istana Agung Dedot!)
   [HOME_NODE_ID]: {
     id: HOME_NODE_ID,
-    x: 1210,
+    x: 1270,
     y: 1685,
     regionId: 0,
     landmarkKind: 'toy_castle',
   },
 
-  // Wilayah 1 — Lembah Padang Mainan & Desa Sungai (Stage 1)
+  // Wilayah 1 — Asimetris alami (barat lebih ke utara & tengah, timur lebih menjorok ke kebun pesisir)
   s1_quad: {
     id: 's1_quad',
-    x: 775,
-    y: 1435,
+    x: 725,
+    y: 1462,
     regionId: 1,
     landmarkKind: 'clock_bastion',
   },
   s1_trans: {
     id: 's1_trans',
-    x: 1725,
-    y: 1365,
+    x: 1862,
+    y: 1524,
     regionId: 1,
     landmarkKind: 'spring_workshop',
   },
 
-  // Wilayah 2 — Tebing Kincir · Sabana Jam · Semenanjung Ngarai Merah (Stage 2)
+  // Wilayah 2 — Tebing Kincir (agak selatan) · Sabana Oasis (sedikit timur) · Ngarai Merah (agak utara)
   s2_cubic: {
     id: 's2_cubic',
-    x: 560,
-    y: 1135,
+    x: 512,
+    y: 1128,
     regionId: 2,
     landmarkKind: 'tesla_tower',
   },
   s2_wave: {
     id: 's2_wave',
-    x: 1275,
-    y: 1180,
+    x: 1304,
+    y: 1152,
     regionId: 2,
     landmarkKind: 'music_gazebo',
   },
   s2_trig: {
     id: 's2_trig',
-    x: 1995,
-    y: 1065,
+    x: 2048,
+    y: 1068,
     regionId: 2,
     landmarkKind: 'sandstone_clock',
   },
 
-  // Wilayah 3 — Punggung Salju · Lembah Maple Musim Gugur · Tebing Roda Gigi (Stage 3)
+  // Wilayah 3 — Punggung Salju · Lembah Maple (sedikit timur-selatan) · Tebing Terakota
   s3_harmonic: {
     id: 's3_harmonic',
-    x: 640,
-    y: 775,
+    x: 632,
+    y: 788,
     regionId: 3,
     landmarkKind: 'chime_conservatory',
   },
   s3_ode: {
     id: 's3_ode',
-    x: 1315,
-    y: 835,
+    x: 1352,
+    y: 852,
     regionId: 3,
     landmarkKind: 'duck_watermill',
   },
   s3_quartic: {
     id: 's3_quartic',
-    x: 1995,
-    y: 760,
+    x: 1966,
+    y: 768,
     regionId: 3,
     landmarkKind: 'block_fortress',
   },
 
-  // Wilayah 4 — Teluk Laguna Koral & Teras Lavender Senja (Stage 4 ELITE)
+  // Wilayah 4 — Laguna Koral (lebih rendah dekat teluk) & Teras Lavender (lebih tinggi di teras batu)
   s4_ode: {
     id: 's4_ode',
-    x: 890,
-    y: 500,
+    x: 858,
+    y: 496,
     regionId: 4,
     landmarkKind: 'bath_lighthouse',
   },
   s4_cubic: {
     id: 's4_cubic',
-    x: 1720,
-    y: 475,
+    x: 1758,
+    y: 454,
     regionId: 4,
     landmarkKind: 'prism_obelisk',
   },
 
-  // Wilayah 5 — Puncak Gunung Kristal Ametis Lord Somnus (Stage 5 FINAL BOSS)
+  // Wilayah 5 — Puncak Gunung Kristal Ametis Lord Somnus
   s5_boss: {
     id: 's5_boss',
-    x: 1335,
-    y: 270,
+    x: 1326,
+    y: 252,
     regionId: 5,
     landmarkKind: 'somnus_citadel',
   },
 };
 
-/** Wesel Persimpangan Rel Realistis (ZERO hub bintang 6-cabang, ZERO rel bersilangan!) */
-export const RAILWAY_JUNCTIONS: Record<string, WorldPoint> = {
-  j01: { x: 1365, y: 1510 },   // Wesel Gerbang Timur Istana Mainan (jauh di atas mahkota istana!)
-  j23_w: { x: 945, y: 975 },   // Wesel Bukit Barat (2-in / 2-out)
-  j23_e: { x: 1670, y: 955 },  // Wesel Ngarai Timur (2-in / 2-out)
-  j34_w: { x: 1005, y: 650 },  // Kepala Jembatan Viaduk Sungai Barat
-  j34_e: { x: 1615, y: 640 },  // Kepala Jembatan Viaduk Sungai Timur
-};
-
-function pt(id: string): WorldPoint {
-  if (id === HOME_NODE_ID) {
-    return { x: WORLD_STATIONS[HOME_NODE_ID].x + 68, y: WORLD_STATIONS[HOME_NODE_ID].y - 12 };
-  }
-  if (WORLD_STATIONS[id]) return { x: WORLD_STATIONS[id].x, y: WORLD_STATIONS[id].y };
-  return RAILWAY_JUNCTIONS[id] ?? { x: 1300, y: 1000 };
+function makeRiver(cfg: Omit<WindingRiver, 'samples' | 'totalLength'>): WindingRiver {
+  const { samples, totalLength } = buildArcLengthSpline(cfg.waypoints, 42);
+  return { ...cfg, samples, totalLength };
 }
 
-function makeTrack(
+/** 2 Sungai Alami Meliuk Ekstrem dengan Oxbow, Air Terjun & Muara Pesisir! */
+export const WINDING_RIVERS: WindingRiver[] = [
+  makeRiver({
+    id: 'south_emerald_river',
+    name: 'Sungai Zamrud Lembah',
+    width: 38,
+    bankWidth: 56,
+    waterColor: '#3ec7f0',
+    deepColor: '#229bd0',
+    bankColor: '#e2d2a0',
+    waypoints: [
+      [485, 1300],
+      [605, 1338],
+      [755, 1358],
+      [940, 1318],
+      [1105, 1282],
+      [1265, 1362],
+      [1425, 1412],
+      [1585, 1325],
+      [1745, 1345],
+      [1915, 1418],
+      [2155, 1385],
+    ],
+    waterfall: {
+      x: 452,
+      y: 1242,
+      poolX: 488,
+      poolY: 1304,
+      poolRx: 54,
+      poolRy: 30,
+    },
+  }),
+  makeRiver({
+    id: 'north_crystal_river',
+    name: 'Sungai Kristal Ngarai',
+    width: 44,
+    bankWidth: 64,
+    waterColor: '#2ecbc8',
+    deepColor: '#199aa8',
+    bankColor: '#cce8de',
+    waypoints: [
+      [355, 588],
+      [515, 622],
+      [685, 608],
+      [855, 678],
+      [1045, 682],
+      [1215, 580],
+      [1395, 575],
+      [1565, 672],
+      [1745, 658],
+      [1925, 576],
+      [2185, 598],
+    ],
+    waterfall: {
+      x: 378,
+      y: 545,
+      poolX: 425,
+      poolY: 598,
+      poolRx: 44,
+      poolRy: 24,
+    },
+  }),
+];
+
+export function distanceToNearestRiver(x: number, y: number): { dist: number; riverWidth: number } {
+  let best = Infinity;
+  let bestW = 0;
+  for (const rv of WINDING_RIVERS) {
+    const step = 3;
+    for (let i = 0; i < rv.samples.length; i += step) {
+      const s = rv.samples[i];
+      const d = Math.hypot(x - s.x, y - s.y);
+      if (d < best) {
+        best = d;
+        bestW = rv.width;
+      }
+    }
+    if (rv.waterfall) {
+      const wf = rv.waterfall;
+      const dPool = Math.hypot((x - wf.poolX) / wf.poolRx, (y - wf.poolY) / wf.poolRy);
+      if (dPool < 1.15) {
+        const eff = Math.max(0, (dPool - 0.85) * 45);
+        if (eff < best) {
+          best = eff;
+          bestW = wf.poolRy * 2;
+        }
+      }
+    }
+  }
+  return { dist: best, riverWidth: bestW };
+}
+
+// ============================================================================
+// 2. 17 JALUR REL ASIMETRIS MURNI (TIAP JALUR DIUKIR UNIK — ZERO MIRROR!)
+// ============================================================================
+
+function detectRiverBridges(samples: SplinePose[], totalLength: number): Array<[number, number]> {
+  const spans: Array<[number, number]> = [];
+  let inBridge = false;
+  let startD = 0;
+  const step = 6;
+  for (let d = 24; d <= totalLength - 24; d += step) {
+    const p = evalSplineAtDistance(samples, totalLength, d);
+    const { dist, riverWidth } = distanceToNearestRiver(p.x, p.y);
+    const overWater = dist < riverWidth * 0.5 + 16;
+    if (overWater && !inBridge) {
+      inBridge = true;
+      startD = Math.max(18, d - 16);
+    } else if (!overWater && inBridge) {
+      inBridge = false;
+      const endD = Math.min(totalLength - 18, d + 12);
+      if (endD - startD >= 24) {
+        spans.push([startD, endD]);
+      }
+    }
+  }
+  if (inBridge) {
+    spans.push([startD, totalLength - 18]);
+  }
+  return spans;
+}
+
+function makeScenicTrack(
   from: string,
   to: string,
   stageMin: number,
   stageMax: number,
-  c0Off: [number, number],
-  c1Off: [number, number],
-  isBridge = false,
-  bidirectional = false,
-): CubicTrack {
-  const a = pt(from);
-  const b = pt(to);
+  innerWaypoints: Array<[number, number]>,
+  startOverride?: [number, number],
+  endOverride?: [number, number],
+): ScenicTrack {
+  const aSpec = WORLD_STATIONS[from];
+  const bSpec = WORLD_STATIONS[to];
+  const startPt: [number, number] = startOverride ?? [aSpec.x, aSpec.y];
+  const endPt: [number, number] = endOverride ?? [bSpec.x, bSpec.y];
+  const waypoints: Array<[number, number]> = [startPt, ...innerWaypoints, endPt];
+  const { samples, totalLength } = buildArcLengthSpline(waypoints, 40);
+  const bridgeSpans = detectRiverBridges(samples, totalLength);
   return {
     id: `${from}__${to}`,
     from,
     to,
-    x0: a.x,
-    y0: a.y,
-    cx0: a.x + c0Off[0],
-    cy0: a.y + c0Off[1],
-    cx1: b.x + c1Off[0],
-    cy1: b.y + c1Off[1],
-    x1: b.x,
-    y1: b.y,
     stageMin,
     stageMax,
-    isBridge,
-    bidirectional,
+    waypoints,
+    samples,
+    totalLength,
+    bridgeSpans,
   };
 }
 
-function reverseTrack(tr: CubicTrack): CubicTrack {
-  return {
-    ...tr,
-    from: tr.to,
-    to: tr.from,
-    x0: tr.x1,
-    y0: tr.y1,
-    cx0: tr.cx1,
-    cy0: tr.cy1,
-    cx1: tr.cx0,
-    cy1: tr.cy0,
-    x1: tr.x0,
-    y1: tr.y0,
-  };
-}
+/**
+ * 17 Jalur Rel Scenic 100% PLANAR & 100% ASIMETRIS (TIDAK ADA SATUPUN YANG DI-MIRROR!):
+ * Setiap lintasan memiliki ritme tikungan, panjang lengkung, dan kontur geografis sendiri!
+ */
+export const PLANAR_TRACKS: ScenicTrack[] = [
+  // Stage 0 -> Stage 1:
+  // Barat: turun menyusuri teluk pantai selatan yang landai lalu berbelok lebar mengitari desa barat!
+  makeScenicTrack(
+    HOME_NODE_ID,
+    's1_quad',
+    0,
+    1,
+    [
+      [1108, 1736],
+      [974, 1718],
+      [882, 1618],
+      [774, 1598],
+    ],
+    [1174, 1682],
+  ),
+  // Timur: langsung menanjak ke bukit padang rumput utara-timur dulu, baru menukik indah ke timur!
+  makeScenicTrack(
+    HOME_NODE_ID,
+    's1_trans',
+    0,
+    1,
+    [
+      [1425, 1650],
+      [1528, 1546],
+      [1656, 1596],
+      [1748, 1628],
+    ],
+    [1366, 1682],
+  ),
 
-/** Jaringan Rel Kereta 100% PLANAR (ZERO silang kusut, seluruh rute backend valid 100%!) */
-export const PLANAR_TRACKS: CubicTrack[] = [
-  // Home Istana Mainan -> Wesel Depan -> 2 Stasiun Stage 1
-  makeTrack(HOME_NODE_ID, 'j01', 0, 1, [82, -34], [28, 86]),
-  makeTrack('j01', 's1_quad', 0, 1, [-185, -62], [175, 65], true),
-  makeTrack('j01', 's1_trans', 0, 1, [160, -48], [-145, 86], true),
+  // Stage 1 -> Stage 2:
+  // s1_quad -> s2_cubic: tikungan tajam mengelilingi kaki tebing air terjun lalu berputar ke barat-utara
+  makeScenicTrack('s1_quad', 's2_cubic', 1, 2, [
+    [652, 1414],
+    [676, 1340],
+    [632, 1244],
+    [514, 1248],
+    [474, 1188],
+  ]),
+  // s1_quad -> s2_wave: melengkung landai di selatan sungai, menyeberang tajam, lalu mendaki tikungan S ke Sabana
+  makeScenicTrack('s1_quad', 's2_wave', 1, 2, [
+    [844, 1468],
+    [934, 1396],
+    [956, 1296],
+    [1082, 1272],
+    [1162, 1196],
+  ]),
+  // s1_trans -> s2_wave: menyusuri kebun timur ke utara dulu baru memotong ngarai tengah dengan lengkung lebar!
+  makeScenicTrack('s1_trans', 's2_wave', 1, 2, [
+    [1768, 1458],
+    [1648, 1408],
+    [1618, 1310],
+    [1478, 1268],
+    [1414, 1188],
+  ]),
+  // s1_trans -> s2_trig: lintasan gurun timur berundak aman DI DALAM DARATAN menuju semenanjung batu merah!
+  makeScenicTrack('s1_trans', 's2_trig', 1, 2, [
+    [1942, 1482],
+    [1932, 1384],
+    [1986, 1312],
+    [2004, 1226],
+    [2078, 1148],
+  ]),
 
-  // Stage 1 -> Stage 2
-  makeTrack('s1_quad', 's2_cubic', 1, 2, [-155, -100], [28, 135]),
-  makeTrack('s1_quad', 's2_wave', 1, 2, [165, -110], [-175, 98]),
-  makeTrack('s1_trans', 's2_wave', 1, 2, [-155, -78], [165, 78]),
-  makeTrack('s1_trans', 's2_trig', 1, 2, [165, -95], [-18, 138]),
+  // Stage 2 -> Stage 3 (5 jalur 100% unik & BERLIKU-LIKU ALAMI — ZERO garis lurus & ZERO mirror!):
+  // s2_cubic -> s3_harmonic: mendaki kaki pegunungan salju lewat kelokan S barat yang lega
+  makeScenicTrack('s2_cubic', 's3_harmonic', 2, 3, [
+    [434, 1072],
+    [464, 986],
+    [572, 944],
+    [512, 844],
+  ]),
+  // s2_wave -> s3_harmonic: menyapu jauh ke barat-tengah lalu membelok anggun naik ke Konservatori Salju
+  makeScenicTrack('s2_wave', 's3_harmonic', 2, 3, [
+    [1174, 1126],
+    [1064, 1022],
+    [908, 1054],
+    [822, 956],
+    [714, 876],
+  ]),
+  // s2_wave -> s3_ode: jalur pendek berliku-liku S-ganda melewati kaki lembah Maple
+  makeScenicTrack('s2_wave', 's3_ode', 2, 3, [
+    [1246, 1072],
+    [1366, 1018],
+    [1296, 938],
+  ]),
+  // s2_wave -> s3_quartic: meliuk-liuk S-ganda dramatis melewati sabana, bukit pasir & tebing timur!
+  makeScenicTrack('s2_wave', 's3_quartic', 2, 3, [
+    [1428, 1068],
+    [1536, 1094],
+    [1624, 964],
+    [1768, 978],
+    [1834, 848],
+    [1918, 824],
+  ]),
+  // s2_trig -> s3_quartic: kelokan S tebing timur aman di dalam daratan!
+  makeScenicTrack('s2_trig', 's3_quartic', 2, 3, [
+    [2144, 1008],
+    [2118, 916],
+    [2022, 888],
+    [2036, 818],
+  ]),
 
-  // Stage 2 -> Stage 3 (Pesisir luar + 2 Wesel 2-in/2-out `j23_w` & `j23_e`)
-  makeTrack('s2_cubic', 's3_harmonic', 2, 3, [-70, -135], [-85, 125]),
-  makeTrack('s2_cubic', 'j23_w', 2, 3, [130, -48], [-145, 58]),
-  makeTrack('s2_wave', 'j23_w', 2, 3, [-100, -78], [125, 78]),
-  makeTrack('j23_w', 's3_harmonic', 2, 3, [-118, -58], [112, 68]),
-  makeTrack('j23_w', 's3_ode', 2, 3, [122, -58], [-132, 58]),
+  // Stage 3 -> Stage 4 (4 lintasan menyeberang Sungai Kristal — tiap jembatan beda sudut & pendekatan!):
+  // s3_harmonic -> s4_ode: memutar agak ke barat dekat tebing salju sebelum meluncur ke Jembatan Laguna
+  makeScenicTrack('s3_harmonic', 's4_ode', 3, 4, [
+    [584, 712],
+    [662, 654],
+    [694, 578],
+    [774, 558],
+  ]),
+  // s3_ode -> s4_ode: menyusuri bukit maple barat lalu belok tajam menyeberang di tikungan tengah-barat
+  makeScenicTrack('s3_ode', 's4_ode', 3, 4, [
+    [1224, 824],
+    [1128, 742],
+    [1086, 656],
+    [982, 608],
+    [946, 534],
+  ]),
+  // s3_ode -> s4_cubic: menanjak lebih jauh ke timur-laut dulu baru menyeberang miring ke Teras Lavender!
+  makeScenicTrack('s3_ode', 's4_cubic', 3, 4, [
+    [1466, 796],
+    [1572, 746],
+    [1594, 646],
+    [1642, 542],
+    [1688, 512],
+  ]),
+  // s3_quartic -> s4_cubic: menyapu timur-utara mendekati teluk lavender lalu memutar ke barat masuk Obelisk!
+  makeScenicTrack('s3_quartic', 's4_cubic', 3, 4, [
+    [2022, 694],
+    [1948, 632],
+    [1932, 542],
+    [1848, 504],
+  ]),
 
-  makeTrack('s2_wave', 'j23_e', 2, 3, [130, -78], [-135, 78]),
-  makeTrack('s2_trig', 'j23_e', 2, 3, [-125, -48], [130, 48]),
-  makeTrack('j23_e', 's3_ode', 2, 3, [-120, -48], [132, 58]),
-  makeTrack('j23_e', 's3_quartic', 2, 3, [125, -62], [-112, 68]),
-  makeTrack('s2_trig', 's3_quartic', 2, 3, [85, -115], [70, 115]),
-
-  // Stage 3 -> Stage 4 (Kepala Jembatan + Viaduk Batu Agung menyeberangi Sungai Kristal!)
-  makeTrack('s3_harmonic', 'j34_w', 3, 4, [122, -56], [-128, 48]),
-  makeTrack('s3_ode', 'j34_w', 3, 4, [-122, -68], [102, 68]),
-  makeTrack('s3_ode', 'j34_e', 3, 4, [122, -68], [-102, 68]),
-  makeTrack('s3_quartic', 'j34_e', 3, 4, [-125, -52], [125, 42]),
-  makeTrack('j34_w', 'j34_e', 3, 4, [200, -26], [-200, -26], true, true),
-  makeTrack('j34_w', 's4_ode', 3, 4, [-58, -58], [48, 58], true),
-  makeTrack('j34_e', 's4_cubic', 3, 4, [58, -62], [-48, 58], true),
-
-  // Stage 4 -> Stage 5 BOSS
-  makeTrack('s4_ode', 's5_boss', 4, 5, [80, -120], [-172, 74], true),
-  makeTrack('s4_cubic', 's5_boss', 4, 5, [-80, -120], [172, 74], true),
+  // Stage 4 -> Stage 5 BOSS (barat mendaki lebar elegan, timur berliku zig-zag curam di tebing ametis!):
+  makeScenicTrack('s4_ode', 's5_boss', 4, 5, [
+    [908, 408],
+    [1018, 354],
+    [1132, 358],
+    [1218, 286],
+  ]),
+  makeScenicTrack('s4_cubic', 's5_boss', 4, 5, [
+    [1728, 376],
+    [1602, 386],
+    [1526, 308],
+    [1432, 294],
+  ]),
 ];
 
-const JUNCTION_SET = new Set(Object.keys(RAILWAY_JUNCTIONS));
-
-/** BFS rute kereta terpendek 100% DI ATAS REL ASLI (ZERO memotong daratan!). */
-export function getExactTrainRoute(fromId: string, toId: string): CubicTrack[] {
+export function getExactTrainRoute(fromId: string, toId: string): ScenicTrack[] {
   if (fromId === toId) return [];
-  const queue: Array<{ node: string; path: CubicTrack[] }> = [{ node: fromId, path: [] }];
-  const visited = new Set<string>([fromId]);
+  const direct = PLANAR_TRACKS.find((tr) => tr.from === fromId && tr.to === toId);
+  if (direct) return [direct];
 
+  const queue: Array<{ node: string; path: ScenicTrack[] }> = [{ node: fromId, path: [] }];
+  const visited = new Set<string>([fromId]);
   while (queue.length > 0) {
     const cur = queue.shift()!;
     for (const tr of PLANAR_TRACKS) {
-      let step: CubicTrack | null = null;
-      let nextNode = '';
-      if (tr.from === cur.node) {
-        step = tr;
-        nextNode = tr.to;
-      } else if (tr.bidirectional && tr.to === cur.node) {
-        step = reverseTrack(tr);
-        nextNode = tr.from;
-      }
-      if (!step) continue;
-
-      if (nextNode === toId) return [...cur.path, step];
-      if (JUNCTION_SET.has(nextNode) && !visited.has(nextNode)) {
-        visited.add(nextNode);
-        queue.push({ node: nextNode, path: [...cur.path, step] });
+      if (tr.from !== cur.node) continue;
+      if (tr.to === toId) return [...cur.path, tr];
+      if (!visited.has(tr.to)) {
+        visited.add(tr.to);
+        queue.push({ node: tr.to, path: [...cur.path, tr] });
       }
     }
   }
   return [];
 }
 
-/** Evaluasi titik & vektor tangen satuan pada kurva Cubic Bezier (0..1). */
-export function evalTrack(tr: CubicTrack, t: number): { x: number; y: number; tx: number; ty: number } {
-  const u = 1 - t;
-  const x =
-    u * u * u * tr.x0 + 3 * u * u * t * tr.cx0 + 3 * u * t * t * tr.cx1 + t * t * t * tr.x1;
-  const y =
-    u * u * u * tr.y0 + 3 * u * u * t * tr.cy0 + 3 * u * t * t * tr.cy1 + t * t * t * tr.y1;
-  const dx =
-    3 * u * u * (tr.cx0 - tr.x0) + 6 * u * t * (tr.cx1 - tr.cx0) + 3 * t * t * (tr.x1 - tr.cx1);
-  const dy =
-    3 * u * u * (tr.cy0 - tr.y0) + 6 * u * t * (tr.cy1 - tr.cy0) + 3 * t * t * (tr.y1 - tr.cy1);
-  const len = Math.hypot(dx, dy) || 1;
-  return { x, y, tx: dx / len, ty: dy / len };
+export function distanceToNearestTrack(x: number, y: number): number {
+  let best = Infinity;
+  for (const tr of PLANAR_TRACKS) {
+    const step = 4;
+    for (let i = 0; i < tr.samples.length; i += step) {
+      const s = tr.samples[i];
+      const d = Math.hypot(x - s.x, y - s.y);
+      if (d < best) best = d;
+    }
+  }
+  return best;
 }
 
 // ============================================================================
-// 2. SILUET PULAU ASLI BERGERIGI & TELUK DALAM (64 TITIK — ZERO BENTUK OVAL!)
+// 3. SILUET PULAU ASLI BERGERIGI & TELUK DALAM (64 TITIK)
 // ============================================================================
+
 export const ISLAND_COASTLINE: Array<[number, number]> = [
-  // Puncak Utara (Tebing Kristal Bergigi)
-  [1240, 128],
-  [1365, 114],
-  [1495, 146],
-  [1620, 128],
-  [1755, 170],
-  [1850, 232],
-  // Teluk Timur-Laut & Tanjung Lavender
-  [1925, 315],
-  [2045, 345],
-  [2130, 425],
-  [2165, 515],
-  [2080, 588], // Fjord Muara Sungai Kristal Timur!
-  [2185, 645],
-  [2265, 735],
-  [2220, 825], // Teluk Ngarai Atas
-  // Semenanjung Gurun Batu Pasir Timur (menonjol dramatis ke laut!)
-  [2345, 890],
-  [2395, 985],
-  [2365, 1095],
-  [2280, 1180],
-  [2165, 1215],
-  [2085, 1280], // Teluk Kebun Timur
-  [2140, 1375],
-  [2070, 1495],
-  [1960, 1585],
-  // Semenanjung Pantai Palem Tenggara
-  [1895, 1695],
-  [1780, 1770],
-  [1635, 1755],
-  [1520, 1815],
-  // Teluk Pelabuhan Emas Selatan (melengkung ke dalam di bawah Istana Mainan!)
-  [1370, 1865],
-  [1215, 1848],
-  [1075, 1882],
-  [930, 1835],
-  [810, 1775],
-  [680, 1795], // Tanjung Karang Barat-Daya
-  [545, 1715],
-  [455, 1615],
-  [370, 1515],
-  [410, 1420], // Teluk Desa Barat
-  [305, 1345],
-  [245, 1235],
-  // Tanjung Tebing Kincir Barat (menonjol keluar!)
-  [215, 1115],
-  [275, 1020],
-  [410, 965], // Fjord Barat yang dalam (memecah siluet oval!)
-  [380, 880],
-  // Tanjung Gletser Salju Barat-Laut (menonjol tajam ke kiri!)
-  [255, 815],
-  [215, 710],
-  [265, 610],
-  [385, 570],
-  // Teluk Laguna Koral Dalam Barat-Laut!
-  [520, 545],
-  [465, 455],
-  [510, 365],
-  [615, 340],
-  [685, 270],
-  [805, 255],
-  [905, 285], // Teluk Kecil Utara-Barat
-  [985, 195],
-  [1110, 158],
+  [1240, 124],
+  [1365, 112],
+  [1495, 144],
+  [1625, 128],
+  [1760, 172],
+  [1858, 232],
+  [1932, 315],
+  [2050, 345],
+  [2138, 425],
+  [2172, 515],
+  [2092, 588],
+  [2190, 645],
+  [2268, 735],
+  [2224, 825],
+  [2348, 892],
+  [2398, 988],
+  [2368, 1098],
+  [2282, 1182],
+  [2172, 1218],
+  [2092, 1282],
+  [2155, 1380],
+  [2085, 1495],
+  [1985, 1575],
+  [1902, 1695],
+  [1786, 1772],
+  [1640, 1758],
+  [1524, 1816],
+  [1374, 1864],
+  [1218, 1848],
+  [1078, 1882],
+  [932, 1835],
+  [828, 1758],
+  [688, 1796],
+  [578, 1726],
+  [512, 1622],
+  [448, 1528],
+  [364, 1450],
+  [382, 1344],
+  [298, 1270],
+  [236, 1170],
+  [218, 1052],
+  [296, 976],
+  [382, 920],
+  [262, 845],
+  [202, 745],
+  [248, 636],
+  [372, 586],
+  [468, 558],
+  [445, 456],
+  [508, 368],
+  [615, 345],
+  [702, 268],
+  [832, 245],
+  [948, 245],
+  [1045, 170],
+  [1140, 142],
 ];
 
-/** 7 Pulau Karang & Gosong Pasir Kecil yang Berpijak di Lautan Dangkal Sekitar Pulau Utama! */
+export const COASTAL_HARBORS: CoastalHarbor[] = [
+  {
+    id: 'royal_south_harbor',
+    shoreX: 1298,
+    shoreY: 1852,
+    outAngle: Math.PI * 0.51,
+    length: 76,
+    hasBoat: true,
+    boatColor: '#e85568',
+    regionStage: 0,
+  },
+  {
+    id: 'west_fisher_pier',
+    shoreX: 868,
+    shoreY: 1806,
+    outAngle: Math.PI * 0.65,
+    length: 66,
+    hasBoat: true,
+    boatColor: '#3ea4e8',
+    regionStage: 0,
+  },
+  {
+    id: 'east_orchard_pier',
+    shoreX: 2018,
+    shoreY: 1546,
+    outAngle: Math.PI * 0.23,
+    length: 66,
+    hasBoat: true,
+    boatColor: '#f5b83d',
+    regionStage: 1,
+  },
+];
+
 export const COASTAL_ISLETS: CoastalIslet[] = [
-  // Karang & Palem kecil di Teluk Tenggara
   {
-    points: [
-      [1965, 1765],
-      [2045, 1740],
-      [2085, 1795],
-      [2030, 1845],
-      [1950, 1825],
-    ],
-    topColor: '#fce4a0',
-    sideColor: '#b58b46',
+    points: [[485, 1792], [548, 1770], [588, 1812], [556, 1856], [492, 1844]],
+    topColor: '#f6df9d',
+    sideColor: '#b58d52',
+    reefRadius: 68,
     hasPalm: true,
   },
-  // Pulau Karang Mercusuar Mini di Teluk Barat-Laut
   {
-    points: [
-      [335, 425],
-      [410, 405],
-      [430, 465],
-      [370, 495],
-      [315, 465],
-    ],
-    topColor: '#8ad9cf',
-    sideColor: '#368a8a',
-    hasRock: true,
-  },
-  // Gosong Karang di Fjord Barat
-  {
-    points: [
-      [255, 920],
-      [315, 905],
-      [335, 945],
-      [285, 965],
-      [245, 948],
-    ],
-    topColor: '#d9d4be',
-    sideColor: '#8f8973',
-    hasRock: true,
-  },
-  // Karang Pasir Selatan-Barat
-  {
-    points: [
-      [435, 1775],
-      [505, 1760],
-      [525, 1805],
-      [470, 1830],
-      [420, 1808],
-    ],
-    topColor: '#f5da94',
-    sideColor: '#ad8644',
+    points: [[1918, 1762], [1986, 1742], [2024, 1786], [1988, 1834], [1922, 1818]],
+    topColor: '#f4dc96',
+    sideColor: '#b58d52',
+    reefRadius: 72,
     hasPalm: true,
   },
-  // Karang Batu Timur Laut
   {
-    points: [
-      [2205, 365],
-      [2270, 348],
-      [2295, 395],
-      [2245, 422],
-      [2190, 402],
-    ],
-    topColor: '#b08cd9',
-    sideColor: '#664396',
+    points: [[2312, 1312], [2368, 1298], [2398, 1340], [2356, 1372], [2308, 1352]],
+    topColor: '#e4c28e',
+    sideColor: '#9c7248',
+    reefRadius: 58,
     hasRock: true,
   },
-  // Karang Gurun Timur
   {
-    points: [
-      [2325, 1265],
-      [2385, 1255],
-      [2405, 1295],
-      [2355, 1320],
-      [2310, 1295],
-    ],
-    topColor: '#f0bd75',
-    sideColor: '#a6692c',
+    points: [[2212, 412], [2276, 396], [2306, 444], [2258, 478], [2206, 456]],
+    topColor: '#c9c2b8',
+    sideColor: '#7d7369',
+    reefRadius: 62,
+    hasRock: true,
+    hasBeacon: true,
+  },
+  {
+    points: [[364, 464], [426, 442], [456, 488], [412, 526], [358, 502]],
+    topColor: '#cfd8cc',
+    sideColor: '#768478',
+    reefRadius: 60,
     hasRock: true,
   },
-  // Karang Kristal Utara
   {
-    points: [
-      [815, 155],
-      [880, 138],
-      [905, 178],
-      [855, 200],
-      [805, 182],
-    ],
-    topColor: '#8d64c9',
-    sideColor: '#4c2b80',
+    points: [[852, 152], [912, 138], [944, 174], [898, 202], [848, 184]],
+    topColor: '#b8c4ce',
+    sideColor: '#697585',
+    reefRadius: 56,
+    hasRock: true,
+  },
+  {
+    points: [[235, 938], [286, 922], [308, 956], [276, 986], [232, 970]],
+    topColor: '#d9c5a2',
+    sideColor: '#8d7452',
+    reefRadius: 52,
     hasRock: true,
   },
 ];
 
 // ============================================================================
-// 3. WILAYAH GEOLOGIS BERGERIGI & ALAMI (ZERO BLOB OVAL! MENGIKUTI SUNGAI & TEBING!)
+// 4. GRADASI HALUS ANTAR-WILAYAH (ZERO GARIS KOTAK PEMISAH BIOMA!)
 // ============================================================================
-export const GEOLOGICAL_BIOMES: GeologicalBiome[] = [
-  // A. Pantai Pasir Emas Selatan & Semenanjung Palem Tenggara (mengikuti teluk pantai asli!)
+
+export const BIOME_COLOR_WASHES: BiomeColorWash[] = [
   {
-    id: 'south_crescent_beach',
+    id: 'south_golden_beach',
     stage: 0,
-    topFill: ['#fce4a0', '#e8c072'],
-    sideColor: '#b38942',
-    rimHighlight: '#fff7db',
-    textureKind: 'stone',
-    stepDepth: 5,
-    points: [
-      [485, 1690],
-      [620, 1655],
-      [785, 1675],
-      [965, 1605],
-      [1160, 1575],
-      [1345, 1595],
-      [1520, 1630],
-      [1685, 1590],
-      [1860, 1580],
-      [1975, 1635],
-      [1910, 1745],
-      [1775, 1810],
-      [1480, 1895],
-      [1080, 1920],
-      [680, 1840],
-      [495, 1755],
-    ],
+    cx: 1280,
+    cy: 1795,
+    rx: 780,
+    ry: 215,
+    rotation: 0,
+    coreColor: '#f5dc97',
+    midColor: '#efd182',
+    edgeColor: 'rgba(239, 209, 130, 0)',
+    opacity: 0.96,
   },
-
-  // B. Dataran Tinggi Batu Kapur & Kincir Angin Barat (bergerigi mengikuti fjord barat!)
   {
-    id: 'west_limestone_highlands',
+    id: 'sw_sand_cove',
+    stage: 0,
+    cx: 720,
+    cy: 1735,
+    rx: 280,
+    ry: 140,
+    rotation: -0.22,
+    coreColor: '#f6df9e',
+    midColor: '#ebd086',
+    edgeColor: 'rgba(235, 208, 134, 0)',
+    opacity: 0.92,
+  },
+  {
+    id: 'se_sand_cove',
+    stage: 0,
+    cx: 1840,
+    cy: 1710,
+    rx: 270,
+    ry: 145,
+    rotation: 0.24,
+    coreColor: '#f5db94',
+    midColor: '#e8c97a',
+    edgeColor: 'rgba(232, 201, 122, 0)',
+    opacity: 0.92,
+  },
+  {
+    id: 'w1_west_meadow',
+    stage: 1,
+    cx: 820,
+    cy: 1480,
+    rx: 520,
+    ry: 265,
+    rotation: -0.08,
+    coreColor: '#8cd665',
+    midColor: '#76c556',
+    edgeColor: 'rgba(118, 197, 86, 0)',
+    opacity: 0.94,
+  },
+  {
+    id: 'w1_east_orchard',
+    stage: 1,
+    cx: 1760,
+    cy: 1485,
+    rx: 510,
+    ry: 260,
+    rotation: 0.09,
+    coreColor: '#88d262',
+    midColor: '#6ec052',
+    edgeColor: 'rgba(110, 192, 82, 0)',
+    opacity: 0.94,
+  },
+  {
+    id: 'w1_center_lawn',
+    stage: 1,
+    cx: 1280,
+    cy: 1545,
+    rx: 430,
+    ry: 210,
+    rotation: 0,
+    coreColor: '#96dc72',
+    midColor: '#7ecd5c',
+    edgeColor: 'rgba(126, 205, 92, 0)',
+    opacity: 0.92,
+  },
+  {
+    id: 'w2_west_windmill_hills',
     stage: 2,
-    topFill: ['#ddd9ac', '#b6b37d'],
-    sideColor: '#7d7b4e',
-    rimHighlight: '#f5f2d0',
-    textureKind: 'stone',
-    stepDepth: 9,
-    points: [
-      [185, 1085],
-      [295, 970],
-      [440, 925],
-      [615, 955],
-      [795, 920],
-      [945, 955],
-      [980, 1065],
-      [930, 1185],
-      [885, 1275],
-      [715, 1295],
-      [560, 1245],
-      [415, 1285],
-      [255, 1245],
-      [195, 1165],
-    ],
+    cx: 560,
+    cy: 1125,
+    rx: 420,
+    ry: 255,
+    rotation: -0.1,
+    coreColor: '#cbd39e',
+    midColor: '#b9c68d',
+    edgeColor: 'rgba(185, 198, 141, 0)',
+    opacity: 0.94,
   },
-
-  // C. Sabana Jam Matahari Tengah (berliku organik antara bukit barat & ngarai timur!)
   {
-    id: 'central_amber_plains',
+    id: 'w2_central_savanna',
     stage: 2,
-    topFill: ['#f4dc98', '#deb668'],
-    sideColor: '#a67f3a',
-    rimHighlight: '#fff4cf',
-    textureKind: 'stone',
-    stepDepth: 7,
-    points: [
-      [935, 955],
-      [1120, 985],
-      [1285, 1015],
-      [1455, 970],
-      [1635, 950],
-      [1695, 1055],
-      [1650, 1185],
-      [1585, 1265],
-      [1410, 1305],
-      [1230, 1320],
-      [1055, 1285],
-      [895, 1265],
-      [925, 1135],
-    ],
+    cx: 1290,
+    cy: 1135,
+    rx: 470,
+    ry: 245,
+    rotation: 0,
+    coreColor: '#f2d98f',
+    midColor: '#e6c678',
+    edgeColor: 'rgba(230, 198, 120, 0)',
+    opacity: 0.94,
   },
-
-  // D. Semenanjung Gurun Batu Pasir & Mesa Terakota Timur (tegas bergerigi!)
   {
-    id: 'east_redrock_peninsula',
+    id: 'w2_east_red_canyon',
     stage: 2,
-    topFill: ['#f6c174', '#d88e42'],
-    sideColor: '#9c5a20',
-    rimHighlight: '#ffe5b2',
-    textureKind: 'stone',
-    stepDepth: 11,
-    points: [
-      [1635, 950],
-      [1810, 920],
-      [1985, 955],
-      [2165, 895],
-      [2385, 880],
-      [2445, 1015],
-      [2365, 1155],
-      [2210, 1245],
-      [2045, 1275],
-      [1870, 1240],
-      [1720, 1265],
-      [1605, 1225],
-      [1655, 1085],
-    ],
+    cx: 2040,
+    cy: 1090,
+    rx: 450,
+    ry: 270,
+    rotation: 0.08,
+    coreColor: '#e8ad66',
+    midColor: '#d9934c',
+    edgeColor: 'rgba(217, 147, 76, 0)',
+    opacity: 0.95,
   },
-
-  // E. Pegunungan Salju Alpin Barat-Laut (garis batas salju bergerigi alami!)
   {
-    id: 'nw_alpine_snow',
+    id: 'w3_west_alpine_snow',
     stage: 3,
-    topFill: ['#f7fbff', '#d4e5f7'],
-    sideColor: '#8eaac9',
-    rimHighlight: '#ffffff',
-    textureKind: 'snow',
-    stepDepth: 13,
-    points: [
-      [185, 695],
-      [285, 585],
-      [465, 565],
-      [645, 605],
-      [825, 635],
-      [975, 650],
-      [1005, 765],
-      [945, 875],
-      [920, 955],
-      [755, 940],
-      [610, 975],
-      [445, 945],
-      [330, 885],
-      [215, 815],
-    ],
+    cx: 560,
+    cy: 785,
+    rx: 440,
+    ry: 250,
+    rotation: -0.12,
+    coreColor: '#eef6ff',
+    midColor: '#dceafa',
+    edgeColor: 'rgba(220, 234, 250, 0)',
+    opacity: 0.96,
   },
-
-  // F. Lembah Hutan Maple Musim Gugur Tengah (berkelok mengikuti tepi sungai!)
   {
-    id: 'central_autumn_forest',
+    id: 'w3_center_maple_valley',
     stage: 3,
-    topFill: ['#fabf66', '#df8c3b'],
-    sideColor: '#a1581c',
-    rimHighlight: '#ffebb5',
-    textureKind: 'paper',
-    stepDepth: 10,
-    points: [
-      [970, 645],
-      [1155, 628],
-      [1345, 618],
-      [1545, 635],
-      [1685, 650],
-      [1705, 785],
-      [1655, 915],
-      [1620, 965],
-      [1445, 985],
-      [1285, 1020],
-      [1105, 985],
-      [930, 955],
-      [975, 825],
-    ],
+    cx: 1325,
+    cy: 815,
+    rx: 440,
+    ry: 235,
+    rotation: 0.02,
+    coreColor: '#e8a852',
+    midColor: '#dc9342',
+    edgeColor: 'rgba(220, 147, 66, 0)',
+    opacity: 0.94,
   },
-
-  // G. Tebing Batu Terakota & Roda Gigi Timur-Utara
   {
-    id: 'east_clockwork_ridge',
+    id: 'w3_east_amber_cliff',
     stage: 3,
-    topFill: ['#d2ae96', '#a47b64'],
-    sideColor: '#6e4c3a',
-    rimHighlight: '#f2d9c9',
-    textureKind: 'stone',
-    stepDepth: 12,
-    points: [
-      [1675, 640],
-      [1875, 615],
-      [2080, 600],
-      [2260, 665],
-      [2305, 775],
-      [2245, 875],
-      [2115, 935],
-      [1945, 965],
-      [1785, 935],
-      [1645, 950],
-      [1690, 805],
-    ],
+    cx: 1995,
+    cy: 770,
+    rx: 380,
+    ry: 230,
+    rotation: 0.1,
+    coreColor: '#caa37a',
+    midColor: '#b38b66',
+    edgeColor: 'rgba(179, 139, 102, 0)',
+    opacity: 0.94,
   },
-
-  // H. Teluk Laguna Koral & Tanjung Mercusuar Barat-Laut
   {
-    id: 'nw_coral_lagoon',
+    id: 'w4_nw_coral_lagoon',
     stage: 4,
-    topFill: ['#78e6da', '#3ebcb7'],
-    sideColor: '#1d7a7d',
-    rimHighlight: '#ccfff9',
-    textureKind: 'paper',
-    stepDepth: 11,
-    points: [
-      [435, 455],
-      [515, 345],
-      [660, 260],
-      [815, 240],
-      [965, 290],
-      [1055, 380],
-      [1265, 385],
-      [1320, 495],
-      [1285, 625],
-      [1045, 645],
-      [785, 635],
-      [555, 590],
-      [445, 545],
-    ],
+    cx: 855,
+    cy: 475,
+    rx: 495,
+    ry: 225,
+    rotation: -0.08,
+    coreColor: '#76dbcc',
+    midColor: '#58c7ba',
+    edgeColor: 'rgba(88, 199, 186, 0)',
+    opacity: 0.96,
   },
-
-  // I. Teras Lavender Senja Timur-Laut
   {
-    id: 'ne_twilight_terrace',
+    id: 'w4_ne_lavender_terrace',
     stage: 4,
-    topFill: ['#b28ce3', '#8157b8'],
-    sideColor: '#523282',
-    rimHighlight: '#e4ccff',
-    textureKind: 'paper',
-    stepDepth: 12,
-    points: [
-      [1265, 385],
-      [1495, 395],
-      [1695, 345],
-      [1855, 255],
-      [2035, 325],
-      [2175, 425],
-      [2180, 565],
-      [2035, 615],
-      [1765, 635],
-      [1520, 635],
-      [1280, 625],
-      [1315, 495],
-    ],
+    cx: 1755,
+    cy: 465,
+    rx: 490,
+    ry: 230,
+    rotation: 0.08,
+    coreColor: '#b993e8',
+    midColor: '#9c74d1',
+    edgeColor: 'rgba(156, 116, 209, 0)',
+    opacity: 0.96,
   },
-
-  // J. Puncak Gunung Kristal Ametis Lord Somnus (Tebing Bertingkat Bergigi!)
   {
-    id: 'north_crystal_summit',
+    id: 'w5_amethyst_summit',
     stage: 5,
-    topFill: ['#7c50bf', '#4e2a87'],
-    sideColor: '#2e1557',
-    rimHighlight: '#caa6ff',
-    textureKind: 'paper',
-    stepDepth: 16,
-    points: [
-      [945, 240],
-      [1065, 160],
-      [1235, 118],
-      [1385, 108],
-      [1555, 132],
-      [1735, 155],
-      [1865, 235],
-      [1785, 335],
-      [1615, 385],
-      [1425, 395],
-      [1245, 380],
-      [1065, 388],
-      [965, 315],
-    ],
+    cx: 1345,
+    cy: 235,
+    rx: 560,
+    ry: 205,
+    rotation: 0,
+    coreColor: '#7448ba',
+    midColor: '#5c339c',
+    edgeColor: 'rgba(92, 51, 156, 0)',
+    opacity: 0.98,
   },
 ];
 
-/** Metadata Wilayah untuk Navigasi HUD, Kabut Awan, & Label Pesisir (ZERO tabrakan stasiun!) */
+export interface WorldBiomePlaqueSpec {
+  stage: number;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  coastAnchorX: number;
+  title: string;
+  subtitle: string;
+  gradStart: string;
+  gradEnd: string;
+  rimColor: string;
+  glowColor: string;
+  tagBg: string;
+  tagText: string;
+}
+
+/**
+ * 5 Plakat Wilayah Bertema Bioma — sejajar seragam di sisi KIRI pulau tepat di samping
+ * masing-masing wilayah (menyatu dengan kanvas peta, bisa di-hover & diklik langsung
+ * menuju wilayahnya, dan otomatis hilang/tidak bisa diklik saat tertutup Kabut Awan!).
+ */
+export const WORLD_BIOME_PLAQUES: WorldBiomePlaqueSpec[] = [
+  {
+    stage: 5,
+    x: -8,
+    y: 252,
+    w: 356,
+    h: 82,
+    coastAnchorX: 815,
+    title: 'Puncak Kristal',
+    subtitle: 'Modul X · BOSS',
+    gradStart: '#492184',
+    gradEnd: '#854fd6',
+    rimColor: '#f6d2ff',
+    glowColor: 'rgba(182, 118, 255, 0.72)',
+    tagBg: '#ffcf56',
+    tagText: '#2b163e',
+  },
+  {
+    stage: 4,
+    x: -8,
+    y: 482,
+    w: 356,
+    h: 82,
+    coastAnchorX: 438,
+    title: 'Laguna & Senja',
+    subtitle: 'Modul VI & VII · ELITE',
+    gradStart: '#148580',
+    gradEnd: '#7750c4',
+    rimColor: '#c8fff5',
+    glowColor: 'rgba(92, 234, 218, 0.72)',
+    tagBg: '#a6fff0',
+    tagText: '#113c44',
+  },
+  {
+    stage: 3,
+    x: -8,
+    y: 785,
+    w: 356,
+    h: 82,
+    coastAnchorX: 205,
+    title: 'Salju & Maple',
+    subtitle: 'Modul II / V / VII',
+    gradStart: '#3c84c6',
+    gradEnd: '#d96926',
+    rimColor: '#fff0d6',
+    glowColor: 'rgba(255, 186, 102, 0.72)',
+    tagBg: '#e6f5ff',
+    tagText: '#1c3e68',
+  },
+  {
+    stage: 2,
+    x: -8,
+    y: 1125,
+    w: 356,
+    h: 82,
+    coastAnchorX: 226,
+    title: 'Kincir & Gurun',
+    subtitle: 'Modul II & III',
+    gradStart: '#c46222',
+    gradEnd: '#e8b03e',
+    rimColor: '#fff2be',
+    glowColor: 'rgba(255, 212, 102, 0.75)',
+    tagBg: '#fff0b8',
+    tagText: '#5c2a0a',
+  },
+  {
+    stage: 1,
+    x: -8,
+    y: 1485,
+    w: 356,
+    h: 82,
+    coastAnchorX: 378,
+    title: 'Padang Mainan',
+    subtitle: 'Modul III · Awal',
+    gradStart: '#268a43',
+    gradEnd: '#75cc45',
+    rimColor: '#e8ffbe',
+    glowColor: 'rgba(148, 240, 104, 0.72)',
+    tagBg: '#ffdf6e',
+    tagText: '#1e4214',
+  },
+];
+
 export const BIOME_REGIONS: RegionMeta[] = [
   {
     id: 5,
@@ -818,8 +1230,8 @@ export const BIOME_REGIONS: RegionMeta[] = [
     name: 'Puncak Kristal Senja',
     subtitle: 'Takhta Lembah Ganda Optimasi',
     moduleSummary: 'Modul X · BOSS',
-    center: { x: 1335, y: 270 },
-    labelPos: { x: 2045, y: 175 },
+    center: { x: 1326, y: 252 },
+    labelPos: { x: 2065, y: 198 },
     badgeColor: '#b82548',
   },
   {
@@ -828,8 +1240,8 @@ export const BIOME_REGIONS: RegionMeta[] = [
     name: 'Laguna Koral & Senja',
     subtitle: 'Zona Elite PDB & Singularitas',
     moduleSummary: 'Modul VI & VII · ELITE',
-    center: { x: 1300, y: 485 },
-    labelPos: { x: 355, y: 315 },
+    center: { x: 1305, y: 475 },
+    labelPos: { x: 375, y: 342 },
     badgeColor: '#137870',
   },
   {
@@ -838,8 +1250,8 @@ export const BIOME_REGIONS: RegionMeta[] = [
     name: 'Punggung Salju & Maple',
     subtitle: 'Harmonik Fourier & Dinamika',
     moduleSummary: 'Modul II / V / VII',
-    center: { x: 1315, y: 795 },
-    labelPos: { x: 185, y: 545 },
+    center: { x: 1310, y: 805 },
+    labelPos: { x: 185, y: 558 },
     badgeColor: '#6c38ba',
   },
   {
@@ -848,8 +1260,8 @@ export const BIOME_REGIONS: RegionMeta[] = [
     name: 'Ngarai Kincir & Gurun',
     subtitle: 'Gelombang & Akar Transenden',
     moduleSummary: 'Modul II & III',
-    center: { x: 1275, y: 1125 },
-    labelPos: { x: 2345, y: 1215 },
+    center: { x: 1280, y: 1115 },
+    labelPos: { x: 2365, y: 1240 },
     badgeColor: '#1c6ab0',
   },
   {
@@ -858,263 +1270,393 @@ export const BIOME_REGIONS: RegionMeta[] = [
     name: 'Lembah Padang Mainan',
     subtitle: 'Gerbang Akar Non-Linier',
     moduleSummary: 'Modul III · Awal',
-    center: { x: 1250, y: 1410 },
-    labelPos: { x: 250, y: 1585 },
+    center: { x: 1280, y: 1475 },
+    labelPos: { x: 360, y: 1650 },
     badgeColor: '#d9721e',
   },
   {
     id: 0,
     stage: 0,
-    name: 'Istana Mainan Dedot',
+    name: 'Istana Agung Dedot',
     subtitle: 'Stasiun Keberangkatan Utama',
     moduleSummary: 'Markas Awal',
-    center: { x: 1225, y: 1650 },
-    labelPos: { x: 1210, y: 1925 },
+    center: { x: 1270, y: 1685 },
+    labelPos: { x: 1270, y: 1945 },
     badgeColor: '#4b2d7d',
   },
 ];
 
 // ============================================================================
-// 4. 235+ PROPS 2.5D DETAIL RIMBUN (DESA, GUNUNG ORIGAMI, HUTAN, KRISTAL!)
-//    (Static props di-prebake ke Tile Canvas -> 0.0 ms/frame! Animated props tetap hidup 60fps!)
+// 5. PERAHU & KAPAL LAUT HIDUP
 // ============================================================================
-export const WORLD_PROPS: WorldProp[] = [
-  // --- Lautan: Perahu Layar & Dermaga Pelabuhan ---
-  { kind: 'sailboat', x: 310, y: 1735, scale: 1.05, variant: 0, regionStage: 0 },
-  { kind: 'sailboat', x: 2150, y: 1690, scale: 0.98, variant: 1, regionStage: 0, flip: true },
-  { kind: 'sailboat', x: 165, y: 435, scale: 0.92, variant: 0, regionStage: 0 },
-  { kind: 'sailboat', x: 2365, y: 495, scale: 0.94, variant: 1, regionStage: 0, flip: true },
-  { kind: 'sailboat', x: 145, y: 985, scale: 0.88, variant: 1, regionStage: 0 },
-  { kind: 'sailboat', x: 2450, y: 1420, scale: 0.85, variant: 0, regionStage: 0, flip: true },
-  { kind: 'wooden_dock', x: 1015, y: 1835, scale: 1.08, variant: 0, regionStage: 0 },
-  { kind: 'wooden_dock', x: 1455, y: 1825, scale: 0.95, variant: 0, regionStage: 0 },
 
-  // --- Wilayah 0: Teluk Pantai Emas & Teras Istana Mainan Dedot ---
-  { kind: 'palm', x: 765, y: 1755, scale: 1.12, variant: 0, regionStage: 0 },
-  { kind: 'palm', x: 835, y: 1790, scale: 0.94, variant: 1, regionStage: 0, flip: true },
-  { kind: 'palm', x: 695, y: 1735, scale: 0.92, variant: 0, regionStage: 0 },
-  { kind: 'palm', x: 615, y: 1745, scale: 0.84, variant: 1, regionStage: 0, flip: true },
-  { kind: 'palm', x: 1625, y: 1720, scale: 1.12, variant: 0, regionStage: 0, flip: true },
-  { kind: 'palm', x: 1705, y: 1705, scale: 0.98, variant: 1, regionStage: 0 },
-  { kind: 'palm', x: 1785, y: 1725, scale: 0.92, variant: 0, regionStage: 0, flip: true },
-  { kind: 'palm', x: 1555, y: 1765, scale: 0.86, variant: 0, regionStage: 0 },
-  { kind: 'starfish', x: 925, y: 1795, scale: 1.05, variant: 0, regionStage: 0 },
-  { kind: 'starfish', x: 1385, y: 1810, scale: 0.95, variant: 1, regionStage: 0 },
-  { kind: 'starfish', x: 1735, y: 1745, scale: 0.9, variant: 0, regionStage: 0 },
-  { kind: 'starfish', x: 670, y: 1765, scale: 0.85, variant: 1, regionStage: 0 },
-  { kind: 'bush', x: 1055, y: 1720, scale: 1.0, variant: 0, regionStage: 0 },
-  { kind: 'bush', x: 1365, y: 1715, scale: 1.0, variant: 1, regionStage: 0 },
-  { kind: 'bush', x: 970, y: 1675, scale: 0.92, variant: 1, regionStage: 0 },
-  { kind: 'flower_patch', x: 1085, y: 1650, scale: 1.0, variant: 0, regionStage: 0 },
-  { kind: 'flower_patch', x: 1345, y: 1655, scale: 1.0, variant: 1, regionStage: 0 },
-  { kind: 'oak', x: 1015, y: 1625, scale: 0.96, variant: 0, regionStage: 0 },
-  { kind: 'oak', x: 1475, y: 1635, scale: 0.94, variant: 0, regionStage: 0 },
-  { kind: 'fence', x: 1030, y: 1705, scale: 0.92, variant: 0, regionStage: 0 },
-  { kind: 'fence', x: 1395, y: 1700, scale: 0.92, variant: 0, regionStage: 0 },
-
-  // --- Wilayah 1: Lembah Padang Mainan, Air Terjun & Desa Kayu (SUPER RIMBUN!) ---
-  // Gugus Desa & Hutan Barat (sekitar Sir Pendulus & Danau Air Terjun!)
-  { kind: 'cottage', x: 545, y: 1495, scale: 1.0, variant: 0, regionStage: 1 },
-  { kind: 'cottage', x: 625, y: 1580, scale: 0.88, variant: 1, regionStage: 1, flip: true },
-  { kind: 'cottage', x: 470, y: 1580, scale: 0.82, variant: 2, regionStage: 1 },
-  { kind: 'fence', x: 560, y: 1535, scale: 0.95, variant: 0, regionStage: 1 },
-  { kind: 'hay_bale', x: 515, y: 1535, scale: 0.9, variant: 0, regionStage: 1 },
-  { kind: 'hay_bale', x: 660, y: 1595, scale: 0.85, variant: 1, regionStage: 1 },
-  { kind: 'oak', x: 445, y: 1445, scale: 1.18, variant: 0, regionStage: 1 },
-  { kind: 'oak', x: 495, y: 1375, scale: 1.02, variant: 0, regionStage: 1 },
-  { kind: 'oak', x: 375, y: 1370, scale: 0.96, variant: 0, regionStage: 1 },
-  { kind: 'pine', x: 335, y: 1315, scale: 1.16, variant: 0, regionStage: 1 },
-  { kind: 'pine', x: 415, y: 1295, scale: 1.05, variant: 1, regionStage: 1 },
-  { kind: 'pine', x: 485, y: 1275, scale: 0.96, variant: 0, regionStage: 1 },
-  { kind: 'oak', x: 695, y: 1605, scale: 1.08, variant: 0, regionStage: 1 },
-  { kind: 'pine', x: 750, y: 1625, scale: 0.94, variant: 1, regionStage: 1 },
-  { kind: 'cliff_rock', x: 450, y: 1310, scale: 1.15, variant: 0, regionStage: 1 },
-  { kind: 'cliff_rock', x: 385, y: 1475, scale: 0.95, variant: 0, regionStage: 1 },
-  { kind: 'bush', x: 525, y: 1555, scale: 0.95, variant: 0, regionStage: 1 },
-  { kind: 'bush', x: 650, y: 1470, scale: 0.9, variant: 1, regionStage: 1 },
-  { kind: 'flower_patch', x: 605, y: 1485, scale: 1.0, variant: 0, regionStage: 1 },
-  { kind: 'flower_patch', x: 855, y: 1565, scale: 1.0, variant: 1, regionStage: 1 },
-  { kind: 'mushroom', x: 645, y: 1455, scale: 0.95, variant: 0, regionStage: 1 },
-
-  // Lembah Sungai Tengah (Desa & Hutan di antara Sir Pendulus & Jack-o-Spring)
-  { kind: 'cottage', x: 1175, y: 1365, scale: 0.95, variant: 2, regionStage: 1 },
-  { kind: 'cottage', x: 1275, y: 1410, scale: 0.84, variant: 0, regionStage: 1, flip: true },
-  { kind: 'fence', x: 1215, y: 1405, scale: 0.95, variant: 0, regionStage: 1 },
-  { kind: 'hay_bale', x: 1130, y: 1385, scale: 0.88, variant: 0, regionStage: 1 },
-  { kind: 'oak', x: 1090, y: 1335, scale: 1.12, variant: 0, regionStage: 1 },
-  { kind: 'pine', x: 1035, y: 1365, scale: 0.98, variant: 1, regionStage: 1 },
-  { kind: 'oak', x: 1365, y: 1355, scale: 1.08, variant: 0, regionStage: 1 },
-  { kind: 'pine', x: 1445, y: 1330, scale: 0.98, variant: 0, regionStage: 1 },
-  { kind: 'oak', x: 965, y: 1395, scale: 0.92, variant: 0, regionStage: 1 },
-  { kind: 'ruin_arch', x: 955, y: 1555, scale: 0.98, variant: 0, regionStage: 1 },
-  { kind: 'bush', x: 1095, y: 1425, scale: 0.96, variant: 1, regionStage: 1 },
-  { kind: 'flower_patch', x: 1030, y: 1545, scale: 1.0, variant: 0, regionStage: 1 },
-  { kind: 'flower_patch', x: 1420, y: 1565, scale: 1.0, variant: 1, regionStage: 1 },
-  { kind: 'mushroom', x: 1005, y: 1445, scale: 0.92, variant: 1, regionStage: 1 },
-  { kind: 'mushroom', x: 1425, y: 1420, scale: 0.9, variant: 0, regionStage: 1 },
-
-  // Kebun Semanggi & Desa Timur (kanan Jack-o-Spring)
-  { kind: 'cottage', x: 1935, y: 1425, scale: 1.0, variant: 1, regionStage: 1, flip: true },
-  { kind: 'cottage', x: 1850, y: 1525, scale: 0.88, variant: 0, regionStage: 1 },
-  { kind: 'cottage', x: 1995, y: 1510, scale: 0.8, variant: 2, regionStage: 1, flip: true },
-  { kind: 'fence', x: 1900, y: 1465, scale: 0.95, variant: 0, regionStage: 1 },
-  { kind: 'hay_bale', x: 1815, y: 1540, scale: 0.85, variant: 1, regionStage: 1 },
-  { kind: 'oak', x: 2025, y: 1365, scale: 1.16, variant: 0, regionStage: 1 },
-  { kind: 'pine', x: 2080, y: 1315, scale: 1.1, variant: 0, regionStage: 1 },
-  { kind: 'oak', x: 1945, y: 1535, scale: 1.05, variant: 0, regionStage: 1 },
-  { kind: 'oak', x: 1735, y: 1575, scale: 1.1, variant: 0, regionStage: 1 },
-  { kind: 'pine', x: 1625, y: 1530, scale: 0.96, variant: 1, regionStage: 1 },
-  { kind: 'oak', x: 1560, y: 1575, scale: 0.92, variant: 0, regionStage: 1 },
-  { kind: 'bush', x: 1885, y: 1480, scale: 0.95, variant: 0, regionStage: 1 },
-  { kind: 'flower_patch', x: 1790, y: 1500, scale: 1.0, variant: 0, regionStage: 1 },
-  { kind: 'windmill', x: 2065, y: 1435, scale: 0.86, variant: 0, regionStage: 1 },
-
-  // --- Wilayah 2: Tebing Kincir · Sabana Jam · Semenanjung Gurun Merah ---
-  // Barat: Tebing Kincir & Karang Batu Kapur
-  { kind: 'windmill', x: 365, y: 1170, scale: 1.1, variant: 0, regionStage: 2 },
-  { kind: 'windmill', x: 430, y: 1020, scale: 0.88, variant: 0, regionStage: 2 },
-  { kind: 'cottage', x: 405, y: 1245, scale: 0.88, variant: 2, regionStage: 2 },
-  { kind: 'cliff_rock', x: 295, y: 1110, scale: 1.24, variant: 0, regionStage: 2 },
-  { kind: 'cliff_rock', x: 350, y: 1015, scale: 1.08, variant: 1, regionStage: 2 },
-  { kind: 'cliff_rock', x: 265, y: 1185, scale: 1.02, variant: 0, regionStage: 2 },
-  { kind: 'gear_monolith', x: 745, y: 1075, scale: 1.05, variant: 0, regionStage: 2 },
-  { kind: 'rock_mesa', x: 810, y: 1190, scale: 0.96, variant: 1, regionStage: 2 },
-  { kind: 'pine', x: 485, y: 975, scale: 0.94, variant: 1, regionStage: 2 },
-  { kind: 'pine', x: 335, y: 1225, scale: 0.9, variant: 0, regionStage: 2 },
-  { kind: 'bush', x: 695, y: 1185, scale: 0.92, variant: 1, regionStage: 2 },
-
-  // Tengah: Sabana Jam Matahari & Reruntuhan
-  { kind: 'ruin_arch', x: 1095, y: 1225, scale: 1.05, variant: 0, regionStage: 2 },
-  { kind: 'ruin_arch', x: 1465, y: 1215, scale: 0.98, variant: 1, regionStage: 2 },
-  { kind: 'gear_monolith', x: 1275, y: 1035, scale: 1.0, variant: 1, regionStage: 2 },
-  { kind: 'rock_mesa', x: 1125, y: 1055, scale: 0.9, variant: 0, regionStage: 2 },
-  { kind: 'rock_mesa', x: 1445, y: 1045, scale: 0.92, variant: 1, regionStage: 2, flip: true },
-  { kind: 'oak', x: 1035, y: 1125, scale: 0.88, variant: 0, regionStage: 2 },
-  { kind: 'bush', x: 1495, y: 1125, scale: 0.88, variant: 0, regionStage: 2 },
-  { kind: 'flower_patch', x: 1215, y: 1255, scale: 1.0, variant: 1, regionStage: 2 },
-
-  // Timur: Semenanjung Gurun Batu Pasir & Mesa Terakota (megah & kaya detail!)
-  { kind: 'rock_mesa', x: 2215, y: 1110, scale: 1.32, variant: 0, regionStage: 2 },
-  { kind: 'rock_mesa', x: 2265, y: 985, scale: 1.18, variant: 1, regionStage: 2, flip: true },
-  { kind: 'rock_mesa', x: 2150, y: 1205, scale: 1.08, variant: 0, regionStage: 2 },
-  { kind: 'rock_mesa', x: 1800, y: 1125, scale: 1.0, variant: 1, regionStage: 2 },
-  { kind: 'rock_mesa', x: 2335, y: 1055, scale: 1.04, variant: 0, regionStage: 2 },
-  { kind: 'windmill', x: 2175, y: 1020, scale: 0.9, variant: 0, regionStage: 2 },
-  { kind: 'cactus', x: 1835, y: 1195, scale: 1.02, variant: 0, regionStage: 2 },
-  { kind: 'cactus', x: 2115, y: 1145, scale: 0.98, variant: 1, regionStage: 2 },
-  { kind: 'cactus', x: 1885, y: 1005, scale: 0.94, variant: 0, regionStage: 2 },
-  { kind: 'cactus', x: 2295, y: 1085, scale: 0.92, variant: 1, regionStage: 2 },
-  { kind: 'cactus', x: 2175, y: 940, scale: 0.88, variant: 0, regionStage: 2 },
-  { kind: 'gear_monolith', x: 1785, y: 1020, scale: 0.94, variant: 0, regionStage: 2 },
-
-  // --- Wilayah 3: Pegunungan Salju Origami · Hutan Maple Gugur · Tebing Roda Gigi ---
-  // Barat: Punggung Salju Alpin (GUNUNG ORIGAMI SALJU + PONDOK SALJU + HUTAN CEMARA!)
-  { kind: 'snow_peak', x: 345, y: 710, scale: 1.28, variant: 0, regionStage: 3 },
-  { kind: 'snow_peak', x: 455, y: 645, scale: 1.06, variant: 1, regionStage: 3 },
-  { kind: 'snow_peak', x: 290, y: 790, scale: 0.96, variant: 0, regionStage: 3, flip: true },
-  { kind: 'snow_cabin', x: 445, y: 815, scale: 1.0, variant: 0, regionStage: 3 },
-  { kind: 'snow_cabin', x: 840, y: 795, scale: 0.86, variant: 1, regionStage: 3, flip: true },
-  { kind: 'snow_pine', x: 375, y: 760, scale: 1.18, variant: 0, regionStage: 3 },
-  { kind: 'snow_pine', x: 410, y: 885, scale: 1.12, variant: 0, regionStage: 3 },
-  { kind: 'snow_pine', x: 505, y: 895, scale: 0.98, variant: 1, regionStage: 3 },
-  { kind: 'snow_pine', x: 815, y: 745, scale: 1.1, variant: 0, regionStage: 3 },
-  { kind: 'snow_pine', x: 885, y: 815, scale: 0.96, variant: 1, regionStage: 3 },
-  { kind: 'snow_pine', x: 565, y: 655, scale: 1.0, variant: 0, regionStage: 3 },
-  { kind: 'snow_pine', x: 755, y: 665, scale: 0.92, variant: 1, regionStage: 3 },
-  { kind: 'cliff_rock', x: 345, y: 855, scale: 1.06, variant: 1, regionStage: 3 },
-
-  // Tengah: Lembah Hutan Maple Musim Gugur (Rimbun Emas & Koral!)
-  { kind: 'autumn_cottage', x: 1110, y: 805, scale: 0.96, variant: 0, regionStage: 3 },
-  { kind: 'autumn_cottage', x: 1525, y: 795, scale: 0.94, variant: 1, regionStage: 3, flip: true },
-  { kind: 'autumn_tree', x: 1035, y: 755, scale: 1.16, variant: 0, regionStage: 3 },
-  { kind: 'autumn_tree', x: 1090, y: 900, scale: 1.1, variant: 1, regionStage: 3 },
-  { kind: 'autumn_tree', x: 1190, y: 725, scale: 1.06, variant: 0, regionStage: 3 },
-  { kind: 'autumn_tree', x: 1455, y: 730, scale: 1.1, variant: 1, regionStage: 3 },
-  { kind: 'autumn_tree', x: 1585, y: 870, scale: 1.14, variant: 0, regionStage: 3 },
-  { kind: 'autumn_tree', x: 1495, y: 910, scale: 1.0, variant: 1, regionStage: 3 },
-  { kind: 'autumn_tree', x: 1210, y: 935, scale: 0.96, variant: 0, regionStage: 3 },
-  { kind: 'mushroom', x: 1165, y: 875, scale: 1.08, variant: 0, regionStage: 3 },
-  { kind: 'mushroom', x: 1445, y: 860, scale: 1.05, variant: 1, regionStage: 3 },
-  { kind: 'mushroom', x: 1280, y: 720, scale: 0.95, variant: 0, regionStage: 3 },
-
-  // Timur: Tebing Batu Terakota & Roda Gigi
-  { kind: 'autumn_cottage', x: 2175, y: 795, scale: 0.96, variant: 0, regionStage: 3, flip: true },
-  { kind: 'rock_mesa', x: 2210, y: 705, scale: 1.18, variant: 0, regionStage: 3 },
-  { kind: 'cliff_rock', x: 2215, y: 855, scale: 1.14, variant: 1, regionStage: 3 },
-  { kind: 'gear_monolith', x: 1785, y: 790, scale: 1.02, variant: 1, regionStage: 3 },
-  { kind: 'autumn_tree', x: 1820, y: 890, scale: 1.02, variant: 0, regionStage: 3 },
-  { kind: 'autumn_tree', x: 2110, y: 880, scale: 1.06, variant: 1, regionStage: 3 },
-  { kind: 'windmill', x: 2135, y: 705, scale: 0.88, variant: 0, regionStage: 3 },
-
-  // --- Wilayah 4: Teluk Laguna Koral & Teras Lavender Senja ---
-  // Barat: Laguna Koral & Tanjung Mercusuar
-  { kind: 'lighthouse', x: 590, y: 490, scale: 1.18, variant: 0, regionStage: 4 },
-  { kind: 'fairy_tree', x: 705, y: 380, scale: 1.12, variant: 0, regionStage: 4 },
-  { kind: 'fairy_tree', x: 780, y: 345, scale: 0.98, variant: 1, regionStage: 4 },
-  { kind: 'fairy_tree', x: 645, y: 425, scale: 0.92, variant: 1, regionStage: 4 },
-  { kind: 'snow_pine', x: 525, y: 550, scale: 1.04, variant: 0, regionStage: 4 },
-  { kind: 'snow_pine', x: 665, y: 570, scale: 0.94, variant: 1, regionStage: 4 },
-  { kind: 'crystal_aqua', x: 1065, y: 475, scale: 1.16, variant: 0, regionStage: 4 },
-  { kind: 'crystal_aqua', x: 1150, y: 525, scale: 0.96, variant: 1, regionStage: 4 },
-  { kind: 'crystal_aqua', x: 705, y: 540, scale: 1.02, variant: 0, regionStage: 4 },
-  { kind: 'crystal_aqua', x: 830, y: 375, scale: 0.88, variant: 1, regionStage: 4 },
-  { kind: 'mushroom', x: 650, y: 445, scale: 0.95, variant: 1, regionStage: 4 },
-
-  // Timur: Teras Lavender Senja
-  { kind: 'lavender_tree', x: 1965, y: 445, scale: 1.18, variant: 0, regionStage: 4 },
-  { kind: 'lavender_tree', x: 2055, y: 505, scale: 1.08, variant: 1, regionStage: 4 },
-  { kind: 'lavender_tree', x: 1900, y: 550, scale: 0.98, variant: 0, regionStage: 4 },
-  { kind: 'lavender_tree', x: 1515, y: 500, scale: 1.06, variant: 1, regionStage: 4 },
-  { kind: 'crystal_purple', x: 1475, y: 435, scale: 1.08, variant: 0, regionStage: 4 },
-  { kind: 'crystal_purple', x: 2005, y: 385, scale: 1.18, variant: 1, regionStage: 4, flip: true },
-  { kind: 'crystal_purple', x: 2105, y: 455, scale: 0.94, variant: 0, regionStage: 4 },
-  { kind: 'ruin_arch', x: 1375, y: 500, scale: 0.96, variant: 1, regionStage: 4 },
-
-  // --- Wilayah 5: Puncak Gunung Kristal Ametis Lord Somnus (GUNUNG ORIGAMI + RIMBA KRISTAL!) ---
-  { kind: 'amethyst_peak', x: 1045, y: 265, scale: 1.26, variant: 0, regionStage: 5 },
-  { kind: 'amethyst_peak', x: 1645, y: 260, scale: 1.28, variant: 1, regionStage: 5, flip: true },
-  { kind: 'amethyst_peak', x: 1535, y: 190, scale: 0.96, variant: 0, regionStage: 5 },
-  { kind: 'amethyst_peak', x: 1145, y: 192, scale: 0.94, variant: 1, regionStage: 5 },
-  { kind: 'crystal_purple', x: 965, y: 295, scale: 1.32, variant: 0, regionStage: 5 },
-  { kind: 'crystal_purple', x: 1095, y: 235, scale: 1.12, variant: 1, regionStage: 5 },
-  { kind: 'crystal_purple', x: 1715, y: 285, scale: 1.32, variant: 1, regionStage: 5, flip: true },
-  { kind: 'crystal_purple', x: 1585, y: 225, scale: 1.14, variant: 0, regionStage: 5 },
-  { kind: 'crystal_purple', x: 1790, y: 245, scale: 1.08, variant: 0, regionStage: 5, flip: true },
-  { kind: 'lavender_tree', x: 985, y: 340, scale: 0.92, variant: 0, regionStage: 5 },
-  { kind: 'lavender_tree', x: 1765, y: 325, scale: 0.94, variant: 1, regionStage: 5 },
+export const OCEAN_VESSELS: OceanVessel[] = [
+  { kind: 'caravel', x: 355, y: 1795, scale: 1.12, variant: 0, dir: 1, patrolAmp: 28, phase: 0.2 },
+  { kind: 'sloop', x: 2175, y: 1690, scale: 1.0, variant: 1, dir: -1, patrolAmp: 24, phase: 1.4 },
+  { kind: 'origami', x: 385, y: 318, scale: 1.05, variant: 2, dir: 1, patrolAmp: 20, phase: 2.3 },
+  { kind: 'tugboat', x: 2372, y: 492, scale: 1.04, variant: 0, dir: -1, patrolAmp: 22, phase: 3.1 },
+  { kind: 'sloop', x: 248, y: 1315, scale: 0.92, variant: 3, dir: 1, patrolAmp: 22, phase: 4.2 },
+  { kind: 'origami', x: 2450, y: 1435, scale: 0.94, variant: 1, dir: -1, patrolAmp: 22, phase: 5.0 },
+  { kind: 'caravel', x: 645, y: 192, scale: 0.92, variant: 2, dir: 1, patrolAmp: 25, phase: 0.8 },
 ];
 
-/** Kelompok Awan Papercraft untuk Mode "Kabut Awan" menutupi stage belum terbuka! */
-export interface CloudFogCluster {
-  stage: number;
-  x: number;
-  y: number;
-  scale: number;
-  driftPhase: number;
+// ============================================================================
+// 6. 52 JENIS PROP BIOMA UNIK & MERATA (ZERO TUMPUKAN, ZERO AREA KOSONG!)
+// ============================================================================
+
+const RAW_WORLD_PROPS: WorldProp[] = [
+  // =========================================================================
+  // WILAYAH 0 — Teluk Pantai Emas & Taman Istana Agung Dedot
+  // =========================================================================
+  { kind: 'beach_umbrella', x: 1020, y: 1806, scale: 1.06, variant: 0, regionStage: 0 },
+  { kind: 'sandcastle', x: 1138, y: 1812, scale: 1.08, variant: 0, regionStage: 0 },
+  { kind: 'beach_umbrella', x: 1516, y: 1762, scale: 1.0, variant: 1, flip: true, regionStage: 0 },
+  { kind: 'sandcastle', x: 1428, y: 1788, scale: 0.95, variant: 1, regionStage: 0 },
+  { kind: 'palm', x: 636, y: 1718, scale: 1.18, variant: 0, regionStage: 0 },
+  { kind: 'palm', x: 742, y: 1742, scale: 0.94, variant: 1, flip: true, regionStage: 0 },
+  { kind: 'palm', x: 1628, y: 1712, scale: 1.14, variant: 1, flip: true, regionStage: 0 },
+  { kind: 'palm', x: 1774, y: 1728, scale: 0.96, variant: 0, regionStage: 0 },
+  { kind: 'moss_crag', x: 836, y: 1748, scale: 0.88, variant: 0, regionStage: 0 },
+  { kind: 'moss_crag', x: 1704, y: 1748, scale: 0.84, variant: 1, flip: true, regionStage: 0 },
+  { kind: 'starfish', x: 696, y: 1768, scale: 1.0, variant: 0, regionStage: 0 },
+  { kind: 'starfish', x: 1084, y: 1842, scale: 0.95, variant: 1, regionStage: 0 },
+  { kind: 'starfish', x: 1592, y: 1756, scale: 0.92, variant: 0, regionStage: 0 },
+  { kind: 'starfish', x: 1838, y: 1702, scale: 0.88, variant: 1, regionStage: 0 },
+  { kind: 'oak', x: 1068, y: 1648, scale: 1.02, variant: 0, regionStage: 0 },
+  { kind: 'oak', x: 1468, y: 1682, scale: 0.98, variant: 2, regionStage: 0 },
+  { kind: 'flower_patch', x: 1142, y: 1766, scale: 1.06, variant: 0, regionStage: 0 },
+  { kind: 'flower_patch', x: 1384, y: 1768, scale: 1.06, variant: 1, regionStage: 0 },
+  { kind: 'bush', x: 1208, y: 1792, scale: 0.92, variant: 0, regionStage: 0 },
+
+  // =========================================================================
+  // WILAYAH 1 — Desa Padang Mainan, Pasar Desa, Sumur & Kebun Semanggi
+  // =========================================================================
+  { kind: 'market_stall', x: 1072, y: 1546, scale: 1.08, variant: 0, regionStage: 1 },
+  { kind: 'wooden_well', x: 1206, y: 1502, scale: 1.06, variant: 0, regionStage: 1 },
+  { kind: 'orchard_wagon', x: 1446, y: 1528, scale: 1.04, variant: 0, regionStage: 1 },
+  { kind: 'market_stall', x: 1668, y: 1526, scale: 1.02, variant: 1, flip: true, regionStage: 1 },
+  { kind: 'wooden_well', x: 562, y: 1554, scale: 1.0, variant: 1, regionStage: 1 },
+  { kind: 'orchard_wagon', x: 1938, y: 1612, scale: 1.02, variant: 1, flip: true, regionStage: 1 },
+
+  { kind: 'cottage', x: 548, y: 1472, scale: 1.04, variant: 0, regionStage: 1 },
+  { kind: 'cottage', x: 642, y: 1618, scale: 0.94, variant: 1, flip: true, regionStage: 1 },
+  { kind: 'cottage', x: 1138, y: 1428, scale: 0.98, variant: 2, regionStage: 1 },
+  { kind: 'cottage', x: 1338, y: 1492, scale: 0.92, variant: 0, flip: true, regionStage: 1 },
+  { kind: 'cottage', x: 1986, y: 1498, scale: 1.0, variant: 1, flip: true, regionStage: 1 },
+  { kind: 'cottage', x: 1832, y: 1648, scale: 0.94, variant: 2, regionStage: 1 },
+  { kind: 'windmill', x: 2056, y: 1438, scale: 0.92, variant: 0, regionStage: 1 },
+  { kind: 'fence', x: 1264, y: 1544, scale: 0.96, variant: 0, regionStage: 1 },
+  { kind: 'fence', x: 616, y: 1522, scale: 0.9, variant: 0, regionStage: 1 },
+  { kind: 'hay_bale', x: 1396, y: 1538, scale: 0.9, variant: 1, regionStage: 1 },
+  { kind: 'hay_bale', x: 506, y: 1534, scale: 0.88, variant: 0, regionStage: 1 },
+  { kind: 'pine', x: 422, y: 1408, scale: 1.18, variant: 0, regionStage: 1 },
+  { kind: 'pine', x: 472, y: 1468, scale: 1.02, variant: 1, regionStage: 1 },
+  { kind: 'oak', x: 538, y: 1392, scale: 1.04, variant: 1, regionStage: 1 },
+  { kind: 'oak', x: 868, y: 1534, scale: 1.04, variant: 2, regionStage: 1 },
+  { kind: 'oak', x: 998, y: 1446, scale: 1.02, variant: 0, regionStage: 1 },
+  { kind: 'oak', x: 1252, y: 1442, scale: 0.96, variant: 1, regionStage: 1 },
+  { kind: 'oak', x: 1566, y: 1488, scale: 1.04, variant: 2, regionStage: 1 },
+  { kind: 'oak', x: 1756, y: 1424, scale: 0.94, variant: 0, regionStage: 1 },
+  { kind: 'moss_crag', x: 468, y: 1546, scale: 0.96, variant: 2, regionStage: 1 },
+  { kind: 'moss_crag', x: 952, y: 1564, scale: 0.88, variant: 1, regionStage: 1 },
+  { kind: 'moss_crag', x: 1598, y: 1648, scale: 0.9, variant: 0, flip: true, regionStage: 1 },
+  { kind: 'mushroom', x: 814, y: 1512, scale: 1.06, variant: 0, regionStage: 1 },
+  { kind: 'mushroom', x: 1028, y: 1588, scale: 0.98, variant: 1, regionStage: 1 },
+  { kind: 'mushroom', x: 1518, y: 1442, scale: 1.02, variant: 0, regionStage: 1 },
+  { kind: 'flower_patch', x: 924, y: 1506, scale: 1.06, variant: 0, regionStage: 1 },
+  { kind: 'flower_patch', x: 1344, y: 1562, scale: 1.04, variant: 1, regionStage: 1 },
+  { kind: 'flower_patch', x: 1742, y: 1554, scale: 1.0, variant: 0, regionStage: 1 },
+  { kind: 'bush', x: 696, y: 1562, scale: 0.95, variant: 1, regionStage: 1 },
+
+  // =========================================================================
+  // WILAYAH 2 — Bukit Kincir · Sabana Jam Matahari · Gurun Ngarai Merah
+  // (Merata penuh dari barat ke timur, ZERO tumpukan batu!)
+  // =========================================================================
+  // 2A. Bukit Kincir Barat (sekitar Volt-Bot 99 & jembatan barat)
+  { kind: 'windmill', x: 342, y: 1142, scale: 1.12, variant: 0, regionStage: 2 },
+  { kind: 'water_tower', x: 678, y: 1054, scale: 1.06, variant: 0, regionStage: 2 },
+  { kind: 'cottage', x: 378, y: 1236, scale: 0.94, variant: 2, regionStage: 2 },
+  { kind: 'orchard_wagon', x: 752, y: 1188, scale: 1.02, variant: 0, regionStage: 2 },
+  { kind: 'moss_crag', x: 286, y: 1062, scale: 1.08, variant: 1, regionStage: 2 },
+  { kind: 'rock_mesa', x: 846, y: 1118, scale: 0.96, variant: 2, regionStage: 2 },
+  { kind: 'pine', x: 306, y: 1188, scale: 0.98, variant: 0, regionStage: 2 },
+  { kind: 'oak', x: 616, y: 1152, scale: 0.96, variant: 1, regionStage: 2 },
+  { kind: 'oak', x: 766, y: 1022, scale: 0.94, variant: 2, regionStage: 2 },
+  { kind: 'windmill', x: 368, y: 982, scale: 0.88, variant: 1, regionStage: 2 },
+  { kind: 'hay_bale', x: 432, y: 1196, scale: 0.88, variant: 1, regionStage: 2 },
+  { kind: 'bush', x: 582, y: 1044, scale: 0.92, variant: 0, regionStage: 2 },
+  { kind: 'flower_patch', x: 672, y: 1146, scale: 1.0, variant: 1, regionStage: 2 },
+
+  // 2B. Sabana Tengah (kaya cerita: Oasis, Paviliun Karnaval, Plaza Jam Matahari, Kemah, Mesa tersebar!)
+  { kind: 'desert_oasis', x: 1038, y: 1144, scale: 1.12, variant: 0, regionStage: 2 },
+  { kind: 'carnival_tent', x: 1524, y: 1168, scale: 1.08, variant: 0, regionStage: 2 },
+  { kind: 'sundial_plaza', x: 1208, y: 1236, scale: 1.08, variant: 0, regionStage: 2 },
+  { kind: 'water_tower', x: 1412, y: 1048, scale: 0.98, variant: 1, flip: true, regionStage: 2 },
+  { kind: 'oak', x: 924, y: 1196, scale: 0.98, variant: 0, regionStage: 2 },
+  { kind: 'oak', x: 1146, y: 1032, scale: 0.94, variant: 2, regionStage: 2 },
+  { kind: 'rock_mesa', x: 988, y: 992, scale: 0.94, variant: 1, regionStage: 2 },
+  { kind: 'rock_mesa', x: 1512, y: 982, scale: 0.92, variant: 0, flip: true, regionStage: 2 },
+  { kind: 'fence', x: 1448, y: 1212, scale: 0.94, variant: 0, regionStage: 2 },
+  { kind: 'hay_bale', x: 1588, y: 1212, scale: 0.88, variant: 0, regionStage: 2 },
+  { kind: 'cactus', x: 1638, y: 1138, scale: 0.94, variant: 1, regionStage: 2 },
+  { kind: 'bush', x: 1094, y: 1222, scale: 0.92, variant: 1, regionStage: 2 },
+  { kind: 'flower_patch', x: 1326, y: 1254, scale: 1.02, variant: 0, regionStage: 2 },
+
+  // 2C. Gurun Ngarai Merah Timur
+  { kind: 'canyon_arch', x: 1796, y: 1152, scale: 1.14, variant: 0, regionStage: 2 },
+  { kind: 'nomad_camp', x: 1924, y: 1236, scale: 1.08, variant: 0, regionStage: 2 },
+  { kind: 'fossil_rib', x: 1852, y: 1036, scale: 1.08, variant: 0, regionStage: 2 },
+  { kind: 'rock_mesa', x: 2238, y: 1126, scale: 1.16, variant: 0, regionStage: 2 },
+  { kind: 'rock_mesa', x: 2284, y: 974, scale: 1.08, variant: 2, flip: true, regionStage: 2 },
+  { kind: 'canyon_arch', x: 2152, y: 1206, scale: 1.0, variant: 1, flip: true, regionStage: 2 },
+  { kind: 'windmill', x: 2156, y: 996, scale: 0.94, variant: 1, regionStage: 2 },
+  { kind: 'nomad_camp', x: 1708, y: 1054, scale: 0.96, variant: 1, flip: true, regionStage: 2 },
+  { kind: 'cactus', x: 1742, y: 1216, scale: 1.02, variant: 0, regionStage: 2 },
+  { kind: 'cactus', x: 1998, y: 1188, scale: 0.98, variant: 2, regionStage: 2 },
+  { kind: 'cactus', x: 2206, y: 1062, scale: 0.96, variant: 1, regionStage: 2 },
+  { kind: 'cactus', x: 2334, y: 1052, scale: 0.94, variant: 0, regionStage: 2 },
+  { kind: 'cactus', x: 1924, y: 966, scale: 0.92, variant: 2, regionStage: 2 },
+  { kind: 'fossil_rib', x: 2044, y: 1298, scale: 0.94, variant: 1, flip: true, regionStage: 2 },
+
+  // =========================================================================
+  // WILAYAH 3 — Pegunungan Salju Alpin · Lembah Maple Gugur · Tebing Amber
+  // =========================================================================
+  // 3A. Pegunungan Salju Barat (Chalet Alpin, Igloo Bercahaya, Boneka Salju, Puncak & Cemara!)
+  { kind: 'snow_peak', x: 326, y: 716, scale: 1.3, variant: 0, regionStage: 3 },
+  { kind: 'snow_peak', x: 452, y: 668, scale: 1.06, variant: 1, regionStage: 3 },
+  { kind: 'alpine_lodge', x: 422, y: 814, scale: 1.06, variant: 0, regionStage: 3 },
+  { kind: 'ice_igloo', x: 804, y: 842, scale: 1.08, variant: 0, regionStage: 3 },
+  { kind: 'snowman', x: 742, y: 768, scale: 1.12, variant: 0, regionStage: 3 },
+  { kind: 'snowman', x: 504, y: 888, scale: 1.02, variant: 1, flip: true, regionStage: 3 },
+  { kind: 'snow_cabin', x: 878, y: 758, scale: 0.94, variant: 1, flip: true, regionStage: 3 },
+  { kind: 'ice_igloo', x: 312, y: 802, scale: 0.96, variant: 1, flip: true, regionStage: 3 },
+  { kind: 'snow_pine', x: 368, y: 762, scale: 1.16, variant: 0, regionStage: 3 },
+  { kind: 'snow_pine', x: 396, y: 886, scale: 1.1, variant: 1, regionStage: 3 },
+  { kind: 'snow_pine', x: 536, y: 716, scale: 1.02, variant: 0, regionStage: 3 },
+  { kind: 'snow_pine', x: 742, y: 702, scale: 1.0, variant: 1, regionStage: 3 },
+  { kind: 'snow_pine', x: 924, y: 846, scale: 1.04, variant: 0, regionStage: 3 },
+  { kind: 'alpine_boulder', x: 644, y: 904, scale: 1.02, variant: 0, regionStage: 3 },
+  { kind: 'alpine_boulder', x: 836, y: 704, scale: 0.94, variant: 1, regionStage: 3 },
+
+  // 3B. Lembah Maple Tengah (Gazebo Teh Maple, Kebun Labu, Pondok Musim Gugur & Rimbun Maple!)
+  { kind: 'maple_gazebo', x: 1348, y: 716, scale: 1.1, variant: 0, regionStage: 3 },
+  { kind: 'pumpkin_patch', x: 1478, y: 896, scale: 1.12, variant: 0, regionStage: 3 },
+  { kind: 'pumpkin_patch', x: 1146, y: 892, scale: 1.04, variant: 1, flip: true, regionStage: 3 },
+  { kind: 'autumn_cottage', x: 1054, y: 814, scale: 1.0, variant: 0, regionStage: 3 },
+  { kind: 'autumn_cottage', x: 1564, y: 834, scale: 0.98, variant: 1, flip: true, regionStage: 3 },
+  { kind: 'autumn_tree', x: 992, y: 742, scale: 1.16, variant: 0, regionStage: 3 },
+  { kind: 'autumn_tree', x: 1042, y: 912, scale: 1.1, variant: 2, regionStage: 3 },
+  { kind: 'autumn_tree', x: 1264, y: 722, scale: 1.08, variant: 1, regionStage: 3 },
+  { kind: 'autumn_tree', x: 1436, y: 726, scale: 1.14, variant: 0, regionStage: 3 },
+  { kind: 'autumn_tree', x: 1624, y: 906, scale: 1.12, variant: 2, regionStage: 3 },
+  { kind: 'autumn_tree', x: 1212, y: 952, scale: 1.0, variant: 1, regionStage: 3 },
+  { kind: 'mushroom', x: 1148, y: 822, scale: 1.08, variant: 0, regionStage: 3 },
+  { kind: 'mushroom', x: 1468, y: 828, scale: 1.04, variant: 1, regionStage: 3 },
+  { kind: 'hay_bale', x: 1388, y: 928, scale: 0.9, variant: 1, regionStage: 3 },
+
+  // 3C. Tebing Amber Timur (Menara Pengawas Kayu, Pondok Gugur, Kincir Tebing, Pohon Amber!)
+  { kind: 'timber_watchtower', x: 1794, y: 766, scale: 1.12, variant: 0, regionStage: 3 },
+  { kind: 'autumn_cottage', x: 2158, y: 794, scale: 1.0, variant: 0, flip: true, regionStage: 3 },
+  { kind: 'pumpkin_patch', x: 1742, y: 848, scale: 1.04, variant: 0, regionStage: 3 },
+  { kind: 'windmill', x: 2124, y: 696, scale: 0.92, variant: 0, regionStage: 3 },
+  { kind: 'rock_mesa', x: 2216, y: 734, scale: 1.08, variant: 1, regionStage: 3 },
+  { kind: 'autumn_tree', x: 1694, y: 768, scale: 1.06, variant: 1, regionStage: 3 },
+  { kind: 'autumn_tree', x: 1858, y: 834, scale: 1.02, variant: 2, regionStage: 3 },
+  { kind: 'autumn_tree', x: 2096, y: 874, scale: 1.06, variant: 0, regionStage: 3 },
+  { kind: 'moss_crag', x: 2208, y: 858, scale: 1.02, variant: 2, regionStage: 3 },
+
+  // =========================================================================
+  // WILAYAH 4 — Teluk Laguna Koral (Barat) & Teras Lavender Senja (Timur)
+  // =========================================================================
+  // 4A. Laguna Koral Barat (Mercusuar, Paviliun Koral, Kerang Raksasa Bermutiara, Kristal Aqua!)
+  { kind: 'lighthouse', x: 582, y: 472, scale: 1.24, variant: 0, regionStage: 4 },
+  { kind: 'coral_gazebo', x: 758, y: 374, scale: 1.1, variant: 0, regionStage: 4 },
+  { kind: 'giant_seashell', x: 642, y: 544, scale: 1.12, variant: 0, regionStage: 4 },
+  { kind: 'giant_seashell', x: 1018, y: 472, scale: 1.04, variant: 1, flip: true, regionStage: 4 },
+  { kind: 'fairy_tree', x: 668, y: 378, scale: 1.12, variant: 0, regionStage: 4 },
+  { kind: 'fairy_tree', x: 846, y: 318, scale: 1.02, variant: 1, regionStage: 4 },
+  { kind: 'fairy_tree', x: 1126, y: 422, scale: 1.06, variant: 0, regionStage: 4 },
+  { kind: 'snow_pine', x: 512, y: 534, scale: 1.02, variant: 0, regionStage: 4 },
+  { kind: 'crystal_aqua', x: 1106, y: 516, scale: 1.16, variant: 0, regionStage: 4 },
+  { kind: 'crystal_aqua', x: 1212, y: 492, scale: 1.02, variant: 1, regionStage: 4 },
+  { kind: 'crystal_aqua', x: 754, y: 526, scale: 0.98, variant: 0, regionStage: 4 },
+  { kind: 'mushroom', x: 632, y: 428, scale: 0.98, variant: 1, regionStage: 4 },
+
+  // 4B. Teras Lavender Senja Timur (Observatorium Bintang, Lentera Lavender, Monolit & Pohon Lavender!)
+  { kind: 'star_observatory', x: 1966, y: 446, scale: 1.14, variant: 0, regionStage: 4 },
+  { kind: 'lavender_lantern', x: 1528, y: 446, scale: 1.08, variant: 0, regionStage: 4 },
+  { kind: 'lavender_lantern', x: 1852, y: 412, scale: 1.04, variant: 1, regionStage: 4 },
+  { kind: 'lavender_lantern', x: 1384, y: 468, scale: 1.04, variant: 0, regionStage: 4 },
+  { kind: 'crystal_monolith', x: 1456, y: 506, scale: 1.06, variant: 0, regionStage: 4 },
+  { kind: 'ruin_arch', x: 1296, y: 446, scale: 1.04, variant: 1, regionStage: 4 },
+  { kind: 'lavender_tree', x: 1586, y: 512, scale: 1.08, variant: 1, regionStage: 4 },
+  { kind: 'lavender_tree', x: 2058, y: 508, scale: 1.12, variant: 0, regionStage: 4 },
+  { kind: 'lavender_tree', x: 1906, y: 534, scale: 0.98, variant: 1, regionStage: 4 },
+  { kind: 'lavender_tree', x: 1872, y: 344, scale: 1.04, variant: 0, regionStage: 4 },
+  { kind: 'crystal_purple', x: 1446, y: 398, scale: 1.1, variant: 0, regionStage: 4 },
+  { kind: 'crystal_purple', x: 2046, y: 394, scale: 1.16, variant: 1, flip: true, regionStage: 4 },
+  { kind: 'crystal_purple', x: 2116, y: 462, scale: 0.96, variant: 0, regionStage: 4 },
+
+  // =========================================================================
+  // WILAYAH 5 — Puncak Gunung Kristal Ametis Lord Somnus (Megah & Penuh Detail!)
+  // =========================================================================
+  { kind: 'celestial_orrery', x: 1126, y: 274, scale: 1.12, variant: 0, regionStage: 5 },
+  { kind: 'celestial_orrery', x: 1516, y: 222, scale: 1.08, variant: 1, flip: true, regionStage: 5 },
+  { kind: 'amethyst_spire', x: 1022, y: 238, scale: 1.24, variant: 0, regionStage: 5 },
+  { kind: 'amethyst_spire', x: 1652, y: 234, scale: 1.24, variant: 1, flip: true, regionStage: 5 },
+  { kind: 'amethyst_peak', x: 1152, y: 182, scale: 1.06, variant: 1, regionStage: 5 },
+  { kind: 'amethyst_peak', x: 1528, y: 178, scale: 1.06, variant: 0, regionStage: 5 },
+  { kind: 'crystal_purple', x: 948, y: 288, scale: 1.24, variant: 0, regionStage: 5 },
+  { kind: 'crystal_purple', x: 1736, y: 278, scale: 1.24, variant: 1, flip: true, regionStage: 5 },
+  { kind: 'lavender_lantern', x: 1202, y: 318, scale: 1.04, variant: 0, regionStage: 5 },
+  { kind: 'lavender_lantern', x: 1468, y: 318, scale: 1.04, variant: 1, regionStage: 5 },
+  { kind: 'crystal_monolith', x: 1026, y: 326, scale: 0.98, variant: 1, regionStage: 5 },
+  { kind: 'crystal_monolith', x: 1662, y: 316, scale: 0.98, variant: 0, flip: true, regionStage: 5 },
+];
+
+const TINY_GROUND_KINDS = new Set<PropKind>([
+  'flower_patch',
+  'starfish',
+  'bush',
+  'mushroom',
+  'hay_bale',
+  'fence',
+  'sandcastle',
+  'snowman',
+  'lavender_lantern',
+]);
+
+const LARGE_LANDMARK_KINDS = new Set<PropKind>([
+  'cottage',
+  'autumn_cottage',
+  'snow_cabin',
+  'alpine_lodge',
+  'windmill',
+  'lighthouse',
+  'carnival_tent',
+  'desert_oasis',
+  'rock_mesa',
+  'canyon_arch',
+  'nomad_camp',
+  'water_tower',
+  'sundial_plaza',
+  'market_stall',
+  'ice_igloo',
+  'maple_gazebo',
+  'timber_watchtower',
+  'coral_gazebo',
+  'star_observatory',
+  'snow_peak',
+  'amethyst_peak',
+  'amethyst_spire',
+  'celestial_orrery',
+]);
+
+/**
+ * Automated Geometric & Anti-Clumping Spatial Filter:
+ * 1. Menjamin ZERO prop menembus rel kereta, stasiun, atau badan sungai.
+ * 2. Menjamin ZERO penumpukan (prop-to-prop minimum spacing) sehingga seluruh bioma rapi & merata!
+ */
+function buildBalancedProps(raw: WorldProp[]): WorldProp[] {
+  const accepted: WorldProp[] = [];
+  for (const prop of raw) {
+    const isTiny = TINY_GROUND_KINDS.has(prop.kind);
+    const isLarge = LARGE_LANDMARK_KINDS.has(prop.kind);
+
+    const minTrackDist = isTiny ? 26 : 44;
+    if (distanceToNearestTrack(prop.x, prop.y) < minTrackDist) continue;
+
+    const { dist: rDist, riverWidth } = distanceToNearestRiver(prop.x, prop.y);
+    const minRiverDist = riverWidth * 0.5 + (isTiny ? 12 : 24);
+    if (rDist < minRiverDist) continue;
+
+    let tooCloseStation = false;
+    for (const st of Object.values(WORLD_STATIONS)) {
+      const minSt = st.id === HOME_NODE_ID ? 144 : st.id === 's5_boss' ? 114 : 84;
+      if (Math.hypot(prop.x - st.x, prop.y - st.y) < minSt) {
+        tooCloseStation = true;
+        break;
+      }
+    }
+    if (tooCloseStation) continue;
+
+    // Anti-clumping prop-to-prop check!
+    let tooClumped = false;
+    for (const other of accepted) {
+      const otherTiny = TINY_GROUND_KINDS.has(other.kind);
+      const otherLarge = LARGE_LANDMARK_KINDS.has(other.kind);
+      const minSep = isLarge && otherLarge ? 64 : isTiny && otherTiny ? 28 : 42;
+      if (Math.hypot(prop.x - other.x, prop.y - other.y) < minSep) {
+        tooClumped = true;
+        break;
+      }
+    }
+    if (tooClumped) continue;
+
+    accepted.push(prop);
+  }
+  return accepted;
 }
 
-export const CLOUD_FOG_CLUSTERS: CloudFogCluster[] = [
-  // Stage 2 clouds
-  { stage: 2, x: 560, y: 1125, scale: 1.66, driftPhase: 0.3 },
-  { stage: 2, x: 930, y: 1165, scale: 1.54, driftPhase: 1.2 },
-  { stage: 2, x: 1280, y: 1185, scale: 1.76, driftPhase: 2.1 },
-  { stage: 2, x: 1640, y: 1140, scale: 1.54, driftPhase: 3.0 },
-  { stage: 2, x: 2010, y: 1075, scale: 1.72, driftPhase: 3.9 },
+export const WORLD_PROPS: WorldProp[] = buildBalancedProps(RAW_WORLD_PROPS);
 
-  // Stage 3 clouds
-  { stage: 3, x: 615, y: 780, scale: 1.74, driftPhase: 0.8 },
-  { stage: 3, x: 975, y: 815, scale: 1.56, driftPhase: 1.7 },
-  { stage: 3, x: 1320, y: 825, scale: 1.76, driftPhase: 2.6 },
-  { stage: 3, x: 1675, y: 800, scale: 1.56, driftPhase: 3.4 },
-  { stage: 3, x: 2020, y: 760, scale: 1.74, driftPhase: 4.3 },
+// ============================================================================
+// 7. SELIMUT AWAN SULAMAN EMAS ORGANIK (38 AWAN INDIVIDUAL BERLAPIS, 100% COVER!)
+// ============================================================================
 
-  // Stage 4 clouds
-  { stage: 4, x: 830, y: 500, scale: 1.8, driftPhase: 0.5 },
-  { stage: 4, x: 1300, y: 515, scale: 1.66, driftPhase: 1.9 },
-  { stage: 4, x: 1765, y: 480, scale: 1.8, driftPhase: 3.2 },
+export const STAGE_FOG_SOUTH_FRONTIER_Y: Record<number, number> = {
+  2: 1265,
+  3: 945,
+  4: 655,
+  5: 375,
+};
 
-  // Stage 5 Boss Citadel clouds
-  { stage: 5, x: 1085, y: 265, scale: 1.65, driftPhase: 1.1 },
-  { stage: 5, x: 1340, y: 238, scale: 1.98, driftPhase: 2.4 },
-  { stage: 5, x: 1600, y: 265, scale: 1.65, driftPhase: 3.7 },
+export const CLOUD_FOG_PUFFS: CloudFogPuff[] = [
+  // Stage 2 Canopy
+  { stage: 2, x: 340, y: 1135, scale: 1.65, variant: 0, driftSpeed: 0.34, driftAmp: 18, driftPhase: 0.2, layer: 'back' },
+  { stage: 2, x: 645, y: 1090, scale: 1.82, variant: 2, flip: true, driftSpeed: 0.28, driftAmp: 15, driftPhase: 1.1, layer: 'mid' },
+  { stage: 2, x: 955, y: 1168, scale: 1.68, variant: 4, driftSpeed: 0.42, driftAmp: 21, driftPhase: 1.9, layer: 'front' },
+  { stage: 2, x: 1265, y: 1112, scale: 1.92, variant: 1, driftSpeed: 0.30, driftAmp: 16, driftPhase: 2.7, layer: 'mid' },
+  { stage: 2, x: 1585, y: 1176, scale: 1.74, variant: 5, flip: true, driftSpeed: 0.38, driftAmp: 19, driftPhase: 3.4, layer: 'front' },
+  { stage: 2, x: 1895, y: 1102, scale: 1.86, variant: 3, driftSpeed: 0.31, driftAmp: 17, driftPhase: 4.2, layer: 'mid' },
+  { stage: 2, x: 2215, y: 1092, scale: 1.78, variant: 0, flip: true, driftSpeed: 0.36, driftAmp: 18, driftPhase: 5.1, layer: 'front' },
+  { stage: 2, x: 475, y: 1205, scale: 1.48, variant: 3, flip: true, driftSpeed: 0.44, driftAmp: 22, driftPhase: 0.9, layer: 'front' },
+  { stage: 2, x: 2075, y: 1185, scale: 1.52, variant: 4, driftSpeed: 0.40, driftAmp: 20, driftPhase: 2.2, layer: 'front' },
+
+  // Interstitial Bridge W2-W3
+  { stage: 2, x: 460, y: 975, scale: 1.72, variant: 5, driftSpeed: 0.30, driftAmp: 16, driftPhase: 1.4, layer: 'back' },
+  { stage: 2, x: 820, y: 995, scale: 1.84, variant: 1, flip: true, driftSpeed: 0.35, driftAmp: 18, driftPhase: 2.6, layer: 'mid' },
+  { stage: 2, x: 1185, y: 965, scale: 1.76, variant: 3, driftSpeed: 0.29, driftAmp: 15, driftPhase: 3.9, layer: 'back' },
+  { stage: 2, x: 1555, y: 992, scale: 1.86, variant: 0, flip: true, driftSpeed: 0.33, driftAmp: 17, driftPhase: 0.8, layer: 'mid' },
+  { stage: 2, x: 1935, y: 972, scale: 1.78, variant: 2, driftSpeed: 0.37, driftAmp: 19, driftPhase: 4.5, layer: 'back' },
+  { stage: 2, x: 2230, y: 985, scale: 1.56, variant: 4, flip: true, driftSpeed: 0.31, driftAmp: 15, driftPhase: 1.7, layer: 'mid' },
+
+  // Stage 3 Canopy
+  { stage: 3, x: 315, y: 785, scale: 1.86, variant: 1, driftSpeed: 0.32, driftAmp: 16, driftPhase: 0.4, layer: 'mid' },
+  { stage: 3, x: 585, y: 848, scale: 1.72, variant: 4, flip: true, driftSpeed: 0.41, driftAmp: 20, driftPhase: 1.3, layer: 'front' },
+  { stage: 3, x: 865, y: 760, scale: 1.88, variant: 2, driftSpeed: 0.29, driftAmp: 15, driftPhase: 2.1, layer: 'back' },
+  { stage: 3, x: 1145, y: 842, scale: 1.80, variant: 5, driftSpeed: 0.37, driftAmp: 19, driftPhase: 2.9, layer: 'front' },
+  { stage: 3, x: 1435, y: 775, scale: 1.94, variant: 0, flip: true, driftSpeed: 0.31, driftAmp: 16, driftPhase: 3.8, layer: 'mid' },
+  { stage: 3, x: 1735, y: 838, scale: 1.76, variant: 3, driftSpeed: 0.43, driftAmp: 21, driftPhase: 4.5, layer: 'front' },
+  { stage: 3, x: 2035, y: 768, scale: 1.88, variant: 1, flip: true, driftSpeed: 0.33, driftAmp: 17, driftPhase: 5.3, layer: 'mid' },
+  { stage: 3, x: 2215, y: 826, scale: 1.56, variant: 4, flip: true, driftSpeed: 0.39, driftAmp: 18, driftPhase: 1.8, layer: 'front' },
+  { stage: 3, x: 425, y: 690, scale: 1.66, variant: 5, driftSpeed: 0.27, driftAmp: 14, driftPhase: 3.2, layer: 'back' },
+
+  // Stage 4 Canopy
+  { stage: 4, x: 535, y: 498, scale: 1.86, variant: 2, driftSpeed: 0.35, driftAmp: 17, driftPhase: 0.7, layer: 'mid' },
+  { stage: 4, x: 825, y: 565, scale: 1.78, variant: 0, flip: true, driftSpeed: 0.40, driftAmp: 19, driftPhase: 1.6, layer: 'front' },
+  { stage: 4, x: 1125, y: 492, scale: 1.92, variant: 3, driftSpeed: 0.30, driftAmp: 15, driftPhase: 2.4, layer: 'mid' },
+  { stage: 4, x: 1425, y: 572, scale: 1.82, variant: 5, flip: true, driftSpeed: 0.42, driftAmp: 21, driftPhase: 3.3, layer: 'front' },
+  { stage: 4, x: 1725, y: 488, scale: 1.90, variant: 1, driftSpeed: 0.32, driftAmp: 16, driftPhase: 4.1, layer: 'mid' },
+  { stage: 4, x: 2035, y: 518, scale: 1.76, variant: 4, flip: true, driftSpeed: 0.37, driftAmp: 18, driftPhase: 5.0, layer: 'front' },
+  { stage: 4, x: 675, y: 398, scale: 1.62, variant: 5, driftSpeed: 0.28, driftAmp: 14, driftPhase: 2.0, layer: 'back' },
+  { stage: 4, x: 1945, y: 398, scale: 1.64, variant: 2, flip: true, driftSpeed: 0.29, driftAmp: 14, driftPhase: 4.6, layer: 'back' },
+
+  // Stage 5 Summit Canopy
+  { stage: 5, x: 965, y: 262, scale: 1.78, variant: 3, flip: true, driftSpeed: 0.33, driftAmp: 16, driftPhase: 0.5, layer: 'mid' },
+  { stage: 5, x: 1235, y: 215, scale: 2.04, variant: 1, driftSpeed: 0.26, driftAmp: 14, driftPhase: 1.7, layer: 'back' },
+  { stage: 5, x: 1515, y: 224, scale: 1.98, variant: 0, flip: true, driftSpeed: 0.29, driftAmp: 15, driftPhase: 2.8, layer: 'mid' },
+  { stage: 5, x: 1765, y: 268, scale: 1.74, variant: 4, driftSpeed: 0.36, driftAmp: 18, driftPhase: 3.9, layer: 'front' },
+  { stage: 5, x: 1125, y: 318, scale: 1.72, variant: 5, driftSpeed: 0.41, driftAmp: 20, driftPhase: 4.7, layer: 'front' },
+  { stage: 5, x: 1445, y: 324, scale: 1.76, variant: 2, flip: true, driftSpeed: 0.38, driftAmp: 19, driftPhase: 1.2, layer: 'front' },
 ];

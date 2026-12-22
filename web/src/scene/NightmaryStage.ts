@@ -1520,7 +1520,7 @@ export class NightmaryStage {
         c.stroke();
       } else if (spec.moteKind === 'note') {
         c.fillStyle = spec.moteColor;
-        c.font = `700 ${Math.round(11 + m.r * 2)}px "Fredoka", sans-serif`;
+        c.font = `700 ${Math.round(11 + m.r * 2)}px "DynaPuff", sans-serif`;
         c.fillText('♪', mx, my);
       } else {
         c.fillStyle = spec.moteColor;
@@ -1656,7 +1656,7 @@ export class NightmaryStage {
   ): void {
     const { x, y, w, h } = this.boardRect;
     c.save();
-    c.font = '700 10.5px "Fredoka", sans-serif';
+    c.font = '700 10.5px "DynaPuff", sans-serif';
     const textW = c.measureText(text).width;
     const pillW = Math.min(w - 16, Math.ceil(textW + 14));
     const pillH = 19;
@@ -3002,7 +3002,7 @@ export class NightmaryStage {
       c.fill();
       c.stroke();
       c.fillStyle = '#fff9e6';
-      c.font = `700 ${Math.max(18, Math.abs(fTR.x - fTL.x) * 0.5).toFixed(0)}px "Fredoka", sans-serif`;
+      c.font = `700 ${Math.max(18, Math.abs(fTR.x - fTL.x) * 0.5).toFixed(0)}px "DynaPuff", sans-serif`;
       c.textAlign = 'center';
       c.textBaseline = 'middle';
       c.fillText(ch, (fTL.x + fBR.x) * 0.5, (fTL.y + fBR.y) * 0.5 + 2);

@@ -1,54 +1,62 @@
 /**
- * Renderer Pulau Kepulauan Papercraft 2.5D Berubin 60 FPS — "Dedot: Derail the Error"
+ * Renderer Benua Storybook 2.5D Generasi Baru — "Dedot: Derail the Error"
  *
- * Arsitektur Tiled Pre-Baked 60 FPS (RINGAN DI SEMUA LAPTOP TANPA MENURUNKAN KUALITAS!):
- *  1. Seluruh Pulau Kepulauan 64-titik bergerigi + 7 pulau karang + tebing stratifikasi 3D (+52px)
- *     + 10 bioma geologis alami (ZERO oval!) + air terjun + 2 sungai + jalan batu desa + seluruh
- *     rel statis + 215+ prop 2.5D (desa, hutan rimbun, gunung salju/ametis origami, mesa, kristal)
- *     di-bake SEKALI saat muat ke grid ubin kecil (tile 512×512) sehingga:
- *       - Detail visual 10× lebih padat, tajam, dan kaya cerita!
- *       - Biaya render per-frame HANYA ~1.2 ms (60 FPS mulus bahkan pada laptop grafis terintegrasi!).
- *  2. Lapisan Dinamis Per-Frame HANYA menggambar elemen yang benar-benar hidup:
- *       - Kilau rel rute aktif/pilihan (1–3 segmen) + percikan emas mengalir
- *       - ~22 prop hidup (kincir angin berputar, roda gigi, cahaya mercusuar, palem, perahu layar)
- *       - Istana Mainan Dedot + Stasiun & Chibi Bos (viewport-culled!)
- *       - Kereta Ekspres Dedot (Lokomotif + Tender Batubara Bintang) & kepulan uap ringan
- *       - Mode Kabut Awan via `drawCachedVolumetricCloud` (ZERO `shadowBlur`, 1 `drawImage`/awan!)
+ * Arsitektur modular & 60 FPS terkunci pada seluruh perangkat:
+ *  - `MapTerrainAndWater.ts`   : Bioma gradasi halus (ZERO garis kotak!), sungai meliuk ekstrem,
+ *                                terumbu karang, ombak pantai hidup, paus mainan, kompas emas, kapal
+ *  - `MapRailwayRenderer.ts`   : 17 rel planar arc-length seragam (18px/bantalan), jembatan batu pendek
+ *                                khusus sungai, percikan emas arah aktif & Lokomotif Dedot
+ *  - `MapCastleAndProps.ts`    : Istana Agung Dedot bertingkat + 2 gerbang terowongan rel, dermaga air
+ *                                berlabuh di pantai, 30 prop bioma non-generik (ZERO gear acak!)
+ *  - `MapCloudFogAndLife.ts`   : 6 siluet awan organik berjahit benang emas mengikuti lekukan 100% cover
+ *                                + dunia hidup (asap cerobong, burung terbang, partikel bioma, mercusuar)
  */
 
-import {
-  INK,
-  createCraftPatterns,
-  drawCachedVolumetricCloud,
-  drawHalfTimberCottage,
-  drawLayeredConifer,
-  drawStorybookOak,
-  drawWoodenWindmillBase,
-  drawWoodenWindmillSails,
-  mulberry32,
-} from './MenuCraftTextures.ts';
+import type { MapNodeData, MapPayload } from '../types/game.ts';
 import { drawChibiGuardian } from './MenuDioramaArt.ts';
+import { createCraftPatterns } from './MenuCraftTextures.ts';
 import { FLOOR_THEMES, getGuardianLore } from './ToyboxLore.ts';
 import {
-  BIOME_REGIONS,
-  CLOUD_FOG_CLUSTERS,
-  COASTAL_ISLETS,
-  CubicTrack,
-  GEOLOGICAL_BIOMES,
+  COASTAL_HARBORS,
   HOME_NODE_ID,
-  ISLAND_COASTLINE,
   PLANAR_TRACKS,
-  RAILWAY_JUNCTIONS,
+  ScenicTrack,
+  SplinePose,
+  WORLD_BIOME_PLAQUES,
   WORLD_H,
   WORLD_PROPS,
   WORLD_STATIONS,
   WORLD_W,
-  WorldProp,
+  WorldBiomePlaqueSpec,
   WorldStationSpec,
-  evalTrack,
+  evalSplineAtDistance,
   getExactTrainRoute,
 } from './WorldMapData.ts';
-import type { MapNodeData, MapPayload } from '../types/game.ts';
+import {
+  BakedPropAnchors,
+  drawCoastalHarborPier,
+  drawGrandDedotCastle,
+  drawLuxuryWorldProp,
+  drawWindmillSails,
+} from './map/MapCastleAndProps.ts';
+import {
+  LivingWorldController,
+  drawLuxuryEmbroideredCloudFog,
+} from './map/MapCloudFogAndLife.ts';
+import {
+  ArticulatedTrainPose,
+  drawArticulatedDedotTrain,
+  drawScenicTrack,
+} from './map/MapRailwayRenderer.ts';
+import {
+  MAP_INK,
+  bakeTerrainAndRiversStatic,
+  drawAnimatedWaterAndOceanLife,
+  drawGroundedShadow,
+  drawInfiniteOceanBackdropDetails,
+} from './map/MapTerrainAndWater.ts';
+
+const INK = MAP_INK;
 
 export interface MapCameraState {
   x: number;
@@ -59,7 +67,7 @@ export interface MapCameraState {
 export interface DepartureState {
   fromId: string;
   toId: string;
-  route: CubicTrack[];
+  route: ScenicTrack[];
   progress: number;
 }
 
@@ -67,6 +75,7 @@ export interface MapRenderState {
   map: MapPayload;
   selectedId: string | null;
   hoveredId: string | null;
+  hoveredRegionStage?: number | null;
   cloudFogEnabled: boolean;
   departure: DepartureState | null;
   camera: MapCameraState;
@@ -85,1652 +94,90 @@ interface MapSteamPuff {
 }
 
 interface WorldTile {
+  canvas: HTMLCanvasElement;
   wx: number;
   wy: number;
   ww: number;
   wh: number;
+}
+
+interface StationStamp {
   canvas: HTMLCanvasElement;
+  anchorX: number;
+  anchorY: number;
+  w: number;
+  h: number;
 }
 
-const ANIMATED_PROP_KINDS = new Set<string>([
-  'gear_monolith',
-  'lighthouse',
-  'palm',
-  'sailboat',
-]);
-
-interface WindmillSailAnchor {
-  x: number;
-  y: number;
-  hubX: number;
-  hubY: number;
-  scale: number;
-  regionStage: number;
-}
-
-/**
- * Trace a geological jagged island/biome polyline with crisp corner fillets (0.20),
- * preserving dramatic capes, bays, coves, and cliffs — NEVER rounding into unnatural ovals!
- */
-function traceJaggedCoast(
-  c: CanvasRenderingContext2D,
-  pts: Array<[number, number]>,
-  fillet = 0.2,
-): void {
-  const n = pts.length;
-  if (n < 3) return;
-  const lerpPt = (a: [number, number], b: [number, number], t: number): [number, number] => [
-    a[0] + (b[0] - a[0]) * t,
-    a[1] + (b[1] - a[1]) * t,
-  ];
-  const firstStart = lerpPt(pts[n - 1], pts[0], 1 - fillet);
-  c.beginPath();
-  c.moveTo(firstStart[0], firstStart[1]);
-  for (let i = 0; i < n; i++) {
-    const prev = pts[(i - 1 + n) % n];
-    const curr = pts[i];
-    const next = pts[(i + 1) % n];
-    const pIn = lerpPt(prev, curr, 1 - fillet);
-    const pOut = lerpPt(curr, next, fillet);
-    c.lineTo(pIn[0], pIn[1]);
-    c.quadraticCurveTo(curr[0], curr[1], pOut[0], pOut[1]);
-  }
-  c.closePath();
-}
-
-/** Sunlit directional cast shadow pointing lower-right (top-left sunlight!). */
-function drawGroundedShadow(
-  c: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  rx: number,
-  ry: number,
-): void {
-  c.fillStyle = 'rgba(28, 14, 48, 0.25)';
-  c.beginPath();
-  c.ellipse(x + rx * 0.42, y + ry * 0.34, rx * 1.08, ry * 0.94, 0.2, 0, Math.PI * 2);
-  c.fill();
-}
-
-/** Draw a single cubic railway segment (either baked static OR highlighted active overlay!). */
-function drawSingleTrack(
-  c: CanvasRenderingContext2D,
-  tr: CubicTrack,
-  mode: 'static' | 'highlighted' | 'cleared',
-  elapsed = 0,
-): void {
-  const steps = tr.isBridge ? 24 : 22;
-  const trackHalfW = 7.8;
-  const sleeperHalfW = 12.8;
-  const isHi = mode === 'highlighted';
-  const isCl = mode === 'cleared';
-
-  c.save();
-  if (tr.isBridge) {
-    // Grand Carved Sandstone Arch Viaduct Parapet & River Shadow!
-    c.lineCap = 'round';
-    c.strokeStyle = 'rgba(26, 14, 46, 0.28)';
-    c.lineWidth = 42;
-    c.beginPath();
-    c.moveTo(tr.x0 + 7, tr.y0 + 11);
-    c.bezierCurveTo(tr.cx0 + 7, tr.cy0 + 11, tr.cx1 + 7, tr.cy1 + 11, tr.x1 + 7, tr.y1 + 11);
-    c.stroke();
-
-    c.strokeStyle = INK;
-    c.lineWidth = 37;
-    c.beginPath();
-    c.moveTo(tr.x0, tr.y0);
-    c.bezierCurveTo(tr.cx0, tr.cy0, tr.cx1, tr.cy1, tr.x1, tr.y1);
-    c.stroke();
-    c.strokeStyle = isHi ? '#fff2cc' : '#f0e0bd';
-    c.lineWidth = 30;
-    c.stroke();
-
-    // Stone parapet crenellation pillars along bridge edges
-    c.fillStyle = '#d9c096';
-    c.strokeStyle = INK;
-    c.lineWidth = 1.8;
-    for (let i = 2; i < steps; i += 4) {
-      const s = evalTrack(tr, i / steps);
-      const nx = -s.ty * 16.5;
-      const ny = s.tx * 16.5;
-      for (const side of [-1, 1]) {
-        c.beginPath();
-        c.arc(s.x + nx * side, s.y + ny * side, 3.6, 0, Math.PI * 2);
-        c.fill();
-        c.stroke();
-      }
-    }
-  } else {
-    // Warm Gravel Railway Ballast Bed
-    c.lineCap = 'round';
-    c.strokeStyle = 'rgba(43, 22, 62, 0.16)';
-    c.lineWidth = isHi ? 30 : 24;
-    c.beginPath();
-    c.moveTo(tr.x0, tr.y0);
-    c.bezierCurveTo(tr.cx0, tr.cy0, tr.cx1, tr.cy1, tr.x1, tr.y1);
-    c.stroke();
-    c.strokeStyle = isHi ? 'rgba(255, 246, 206, 0.96)' : 'rgba(245, 234, 210, 0.84)';
-    c.lineWidth = isHi ? 24 : 19;
-    c.stroke();
-  }
-
-  // Wooden Railway Sleepers
-  for (let i = 1; i < steps; i++) {
-    const s = evalTrack(tr, i / steps);
-    const nx = -s.ty;
-    const ny = s.tx;
-    c.strokeStyle = INK;
-    c.lineWidth = 5.4;
-    c.lineCap = 'round';
-    c.beginPath();
-    c.moveTo(s.x - nx * sleeperHalfW, s.y - ny * sleeperHalfW);
-    c.lineTo(s.x + nx * sleeperHalfW, s.y + ny * sleeperHalfW);
-    c.stroke();
-
-    c.strokeStyle = isHi ? '#d48432' : isCl ? '#9c602e' : '#85654e';
-    c.lineWidth = 3.0;
-    c.beginPath();
-    c.moveTo(s.x - nx * (sleeperHalfW - 0.8), s.y - ny * (sleeperHalfW - 0.8));
-    c.lineTo(s.x + nx * (sleeperHalfW - 0.8), s.y + ny * (sleeperHalfW - 0.8));
-    c.stroke();
-  }
-
-  // Twin Steel / Golden Rails
-  const railCol = isHi ? '#ffdf66' : isCl ? '#5ce6b8' : '#dde6f5';
-  for (const side of [-1, 1]) {
-    const traceSide = () => {
-      c.beginPath();
-      for (let i = 0; i <= steps; i++) {
-        const s = evalTrack(tr, i / steps);
-        const rx = s.x + -s.ty * side * trackHalfW;
-        const ry = s.y + s.tx * side * trackHalfW;
-        if (i === 0) c.moveTo(rx, ry);
-        else c.lineTo(rx, ry);
-      }
-    };
-    c.strokeStyle = INK;
-    c.lineWidth = 4.6;
-    traceSide();
-    c.stroke();
-    c.strokeStyle = railCol;
-    c.lineWidth = 2.3;
-    traceSide();
-    c.stroke();
-  }
-
-  // Animated golden sparkle glinting along active route
-  if (isHi) {
-    for (let k = 0; k < 2; k++) {
-      const u = (elapsed * 0.45 + k * 0.5) % 1;
-      const s = evalTrack(tr, u);
-      c.fillStyle = '#fff9d6';
-      c.strokeStyle = '#e8961c';
-      c.lineWidth = 2;
-      c.beginPath();
-      c.arc(s.x, s.y, 4.8, 0, Math.PI * 2);
-      c.fill();
-      c.stroke();
-    }
-  }
-  c.restore();
-}
-
-// ============================================================================
-// 2.5D PAPERCRAFT PROPS (STATIC PROPS PRE-BAKED ON TILES, ANIMATED PROPS LIVE!)
-// ============================================================================
-function drawWorldProp(
-  c: CanvasRenderingContext2D,
-  prop: WorldProp,
-  t: number,
-  tiltX: number,
-  woodPattern: CanvasPattern | null,
-): void {
-  const { kind, x, y, scale, variant, flip } = prop;
-  c.save();
-  c.translate(x, y);
-  if (tiltX !== 0) {
-    c.transform(1, 0, tiltX * 0.04, 1, 0, 0);
-  }
-
-  switch (kind) {
-    case 'pine':
-      drawGroundedShadow(c, 0, 0, 21 * scale, 7.5 * scale);
-      drawLayeredConifer(c, 0, 0, scale * 0.96, variant);
-      break;
-
-    case 'snow_pine': {
-      const s = scale * 0.96;
-      drawGroundedShadow(c, 0, 0, 22 * s, 7.5 * s);
-      drawLayeredConifer(c, 0, 0, s, 0);
-      c.save();
-      c.scale(s, s);
-      c.fillStyle = '#ffffff';
-      c.strokeStyle = INK;
-      c.lineWidth = 1.8;
-      for (const [ty, tw] of [
-        [-74, 11],
-        [-57, 16],
-        [-40, 21],
-      ]) {
-        c.beginPath();
-        c.moveTo(0, ty - 14);
-        c.lineTo(tw * 0.75, ty - 2);
-        c.quadraticCurveTo(0, ty + 4, -tw * 0.75, ty - 2);
-        c.closePath();
-        c.fill();
-        c.stroke();
-      }
-      c.restore();
-      break;
-    }
-
-    case 'oak':
-      drawGroundedShadow(c, 0, 0, 27 * scale, 9 * scale);
-      drawStorybookOak(c, 0, 0, scale * 1.04);
-      break;
-
-    case 'autumn_tree':
-    case 'lavender_tree':
-    case 'fairy_tree': {
-      const s = scale * 0.98;
-      drawGroundedShadow(c, 0, 0, 26 * s, 8.5 * s);
-      c.save();
-      c.scale(s, s);
-      c.fillStyle = '#6e4226';
-      c.strokeStyle = INK;
-      c.lineWidth = 2.6;
-      c.beginPath();
-      c.moveTo(-6.5, 2);
-      c.lineTo(-4.5, -30);
-      c.lineTo(4.5, -30);
-      c.lineTo(7.5, 2);
-      c.closePath();
-      c.fill();
-      c.stroke();
-
-      const pal =
-        kind === 'autumn_tree'
-          ? variant === 0
-            ? ['#ffd254', '#e87c2c', '#b54216']
-            : ['#ff8866', '#d94545', '#96222c']
-          : kind === 'fairy_tree'
-            ? variant === 0
-              ? ['#8ff7ff', '#38c7d4', '#1b7a8c']
-              : ['#ffb5e8', '#e868b8', '#a3327c']
-            : variant === 0
-              ? ['#dfbfff', '#9c68e8', '#5e34a6']
-              : ['#ffb2e4', '#d462b0', '#8c3274'];
-
-      const puffs = [
-        { x: -17, y: -38, r: 17 },
-        { x: 17, y: -36, r: 16 },
-        { x: 0, y: -54, r: 22.5 },
-        { x: -2, y: -33, r: 17 },
-      ];
-      for (const p of puffs) {
-        const g = c.createRadialGradient(p.x - 6, p.y - 7, 2, p.x, p.y, p.r * 1.15);
-        g.addColorStop(0, pal[0]);
-        g.addColorStop(0.62, pal[1]);
-        g.addColorStop(1, pal[2]);
-        c.fillStyle = g;
-        c.beginPath();
-        c.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        c.fill();
-        c.stroke();
-      }
-      c.restore();
-      break;
-    }
-
-    case 'snow_peak':
-    case 'amethyst_peak': {
-      // Sculpted 3D Origami-Folded Papercraft Mountain Peak (Sunlit Left Face + Cool Shaded Right Face!)
-      const s = scale * 1.05;
-      const isSnow = kind === 'snow_peak';
-      drawGroundedShadow(c, 0, 4, 58 * s, 18 * s);
-      c.save();
-      c.scale(flip ? -s : s, s);
-
-      // Left sunlit mountain slope
-      c.fillStyle = isSnow ? '#9db6cf' : '#6c42ab';
-      c.strokeStyle = INK;
-      c.lineWidth = 2.8;
-      c.beginPath();
-      c.moveTo(-60, 6);
-      c.lineTo(-22, -46);
-      c.lineTo(0, -86);
-      c.lineTo(8, 6);
-      c.closePath();
-      c.fill();
-      c.stroke();
-
-      // Right shadowed origami fold face
-      c.fillStyle = isSnow ? '#6e89a8' : '#3e1e70';
-      c.beginPath();
-      c.moveTo(0, -86);
-      c.lineTo(28, -42);
-      c.lineTo(62, 6);
-      c.lineTo(8, 6);
-      c.closePath();
-      c.fill();
-      c.stroke();
-
-      // Jagged Snow Cap OR Glowing Amethyst Crown!
-      c.fillStyle = isSnow ? '#ffffff' : '#d29eff';
-      c.beginPath();
-      c.moveTo(0, -86);
-      c.lineTo(-18, -50);
-      c.lineTo(-7, -45);
-      c.lineTo(3, -53);
-      c.lineTo(4, -53);
-      c.closePath();
-      c.fill();
-      c.fillStyle = isSnow ? '#d8eafc' : '#a869f0';
-      c.beginPath();
-      c.moveTo(0, -86);
-      c.lineTo(20, -48);
-      c.lineTo(9, -44);
-      c.lineTo(2, -53);
-      c.closePath();
-      c.fill();
-
-      // Crisp outline around jagged cap
-      c.strokeStyle = INK;
-      c.lineWidth = 2.2;
-      c.beginPath();
-      c.moveTo(-18, -50);
-      c.lineTo(0, -86);
-      c.lineTo(20, -48);
-      c.stroke();
-      c.restore();
-      break;
-    }
-
-    case 'cottage':
-      drawGroundedShadow(c, 0, 0, 35 * scale, 11 * scale);
-      drawHalfTimberCottage(
-        c,
-        0,
-        0,
-        scale * 0.96,
-        variant === 0 ? 'terracotta' : variant === 1 ? 'crimson' : 'ochre',
-        Boolean(flip),
-      );
-      break;
-
-    case 'autumn_cottage':
-      drawGroundedShadow(c, 0, 0, 35 * scale, 11 * scale);
-      drawHalfTimberCottage(
-        c,
-        0,
-        0,
-        scale * 0.94,
-        variant === 0 ? 'crimson' : 'ochre',
-        Boolean(flip),
-      );
-      break;
-
-    case 'snow_cabin': {
-      const s = scale * 0.96;
-      drawGroundedShadow(c, 0, 0, 32 * s, 10 * s);
-      c.save();
-      c.scale(flip ? -s : s, s);
-      c.fillStyle = '#b5743e';
-      c.strokeStyle = INK;
-      c.lineWidth = 2.6;
-      c.beginPath();
-      c.roundRect(-24, -30, 48, 32, 4);
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#ffe278';
-      c.fillRect(-16, -21, 10, 10);
-      c.strokeRect(-16, -21, 10, 10);
-      c.fillRect(6, -21, 10, 10);
-      c.strokeRect(6, -21, 10, 10);
-      c.fillStyle = '#ffffff';
-      c.beginPath();
-      c.moveTo(-32, -26);
-      c.lineTo(0, -54);
-      c.lineTo(32, -26);
-      c.quadraticCurveTo(16, -20, 0, -25);
-      c.quadraticCurveTo(-16, -20, -32, -26);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#994040';
-      c.fillRect(10, -50, 9, 14);
-      c.strokeRect(10, -50, 9, 14);
-      c.restore();
-      break;
-    }
-
-    case 'fence': {
-      const s = scale;
-      c.save();
-      c.scale(s, s);
-      c.fillStyle = '#d99e5c';
-      c.strokeStyle = INK;
-      c.lineWidth = 2;
-      c.fillRect(-26, -12, 52, 4);
-      c.strokeRect(-26, -12, 52, 4);
-      c.fillRect(-26, -6, 52, 4);
-      c.strokeRect(-26, -6, 52, 4);
-      for (const px of [-22, -8, 8, 22]) {
-        c.fillStyle = '#e8b674';
-        c.beginPath();
-        c.roundRect(px - 3, -17, 6, 18, 2);
-        c.fill();
-        c.stroke();
-      }
-      c.restore();
-      break;
-    }
-
-    case 'hay_bale': {
-      const s = scale;
-      drawGroundedShadow(c, 0, 0, 16 * s, 6 * s);
-      c.save();
-      c.scale(s, s);
-      c.fillStyle = '#f2c852';
-      c.strokeStyle = INK;
-      c.lineWidth = 2.2;
-      c.beginPath();
-      c.roundRect(-14, -14, 28, 16, 6);
-      c.fill();
-      c.stroke();
-      c.strokeStyle = '#c48622';
-      c.lineWidth = 2;
-      c.beginPath();
-      c.moveTo(-5, -14);
-      c.lineTo(-5, 2);
-      c.moveTo(5, -14);
-      c.lineTo(5, 2);
-      c.stroke();
-      c.restore();
-      break;
-    }
-
-    case 'flower_patch': {
-      const s = scale;
-      c.save();
-      c.scale(s, s);
-      const cols = variant === 0 ? ['#fff599', '#ff85a2', '#ffffff'] : ['#a8e6ff', '#ffdf66', '#ffb5d8'];
-      const pts: Array<[number, number]> = [
-        [-14, -4],
-        [-4, -10],
-        [8, -6],
-        [15, 2],
-        [-6, 4],
-        [4, 3],
-      ];
-      pts.forEach(([fx, fy], idx) => {
-        c.fillStyle = cols[idx % cols.length];
-        c.strokeStyle = INK;
-        c.lineWidth = 1.4;
-        c.beginPath();
-        c.arc(fx, fy, 3.6, 0, Math.PI * 2);
-        c.fill();
-        c.stroke();
-      });
-      c.restore();
-      break;
-    }
-
-    case 'windmill': {
-      drawGroundedShadow(c, 0, 0, 32 * scale, 11 * scale);
-      const hub = drawWoodenWindmillBase(c, 0, 0, scale * 0.82, woodPattern);
-      drawWoodenWindmillSails(c, hub.hubX, hub.hubY, scale * 0.82, t * 0.58 + x * 0.01);
-      break;
-    }
-
-    case 'rock_mesa': {
-      const s = scale * 1.06;
-      drawGroundedShadow(c, 0, 0, 44 * s, 14 * s);
-      c.save();
-      c.scale(flip ? -s : s, s);
-      const rg = c.createLinearGradient(-36, -54, 36, 4);
-      rg.addColorStop(0, '#f5b072');
-      rg.addColorStop(0.55, '#d17640');
-      rg.addColorStop(1, '#8a4020');
-      c.fillStyle = rg;
-      c.strokeStyle = INK;
-      c.lineWidth = 2.6;
-      c.beginPath();
-      c.moveTo(-40, 4);
-      c.lineTo(-29, -37);
-      c.lineTo(-10, -50);
-      c.lineTo(17, -45);
-      c.lineTo(31, -24);
-      c.lineTo(40, 4);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.strokeStyle = 'rgba(255, 236, 192, 0.56)';
-      c.lineWidth = 2.6;
-      c.beginPath();
-      c.moveTo(-25, -25);
-      c.lineTo(21, -25);
-      c.moveTo(-31, -11);
-      c.lineTo(27, -11);
-      c.stroke();
-      c.restore();
-      break;
-    }
-
-    case 'cliff_rock': {
-      const s = scale * 1.02;
-      drawGroundedShadow(c, 0, 0, 32 * s, 10 * s);
-      c.save();
-      c.scale(s, s);
-      const g = c.createLinearGradient(-24, -38, 24, 4);
-      g.addColorStop(0, variant === 0 ? '#dbd7cf' : '#e6eef5');
-      g.addColorStop(1, variant === 0 ? '#8c8682' : '#96a8ba');
-      c.fillStyle = g;
-      c.strokeStyle = INK;
-      c.lineWidth = 2.5;
-      c.beginPath();
-      c.moveTo(-30, 4);
-      c.lineTo(-21, -26);
-      c.lineTo(-2, -37);
-      c.lineTo(19, -23);
-      c.lineTo(30, 4);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      // Facet shadow split
-      c.fillStyle = 'rgba(43, 22, 62, 0.16)';
-      c.beginPath();
-      c.moveTo(-2, -37);
-      c.lineTo(19, -23);
-      c.lineTo(30, 4);
-      c.lineTo(4, 4);
-      c.closePath();
-      c.fill();
-      c.restore();
-      break;
-    }
-
-    case 'cactus': {
-      const s = scale * 0.96;
-      drawGroundedShadow(c, 0, 0, 14 * s, 5 * s);
-      c.save();
-      c.scale(s, s);
-      c.fillStyle = '#4fb85e';
-      c.strokeStyle = INK;
-      c.lineWidth = 2.3;
-      c.beginPath();
-      c.roundRect(-6, -34, 12, 36, 6);
-      c.fill();
-      c.stroke();
-      c.beginPath();
-      c.roundRect(-17, -26, 9, 14, 4.5);
-      c.fill();
-      c.stroke();
-      c.beginPath();
-      c.roundRect(8, -22, 9, 13, 4.5);
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#ff7ca8';
-      c.beginPath();
-      c.arc(0, -35, 4, 0, Math.PI * 2);
-      c.fill();
-      c.stroke();
-      c.restore();
-      break;
-    }
-
-    case 'gear_monolith': {
-      const s = scale * 0.96;
-      drawGroundedShadow(c, 0, 0, 28 * s, 9 * s);
-      c.save();
-      c.scale(s, s);
-      c.save();
-      c.translate(0, -26);
-      c.rotate(t * (variant === 0 ? 0.5 : -0.45));
-      c.beginPath();
-      for (let i = 0; i < 16; i++) {
-        const a = (i * Math.PI) / 8;
-        const rad = i % 2 === 0 ? 25 : 19;
-        if (i === 0) c.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
-        else c.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
-      }
-      c.closePath();
-      c.fillStyle = variant === 0 ? '#ffcf56' : '#e69452';
-      c.fill();
-      c.strokeStyle = INK;
-      c.lineWidth = 2.5;
-      c.stroke();
-      c.fillStyle = '#fff9e0';
-      c.beginPath();
-      c.arc(0, 0, 7.5, 0, Math.PI * 2);
-      c.fill();
-      c.stroke();
-      c.restore();
-      c.fillStyle = '#d9b584';
-      c.strokeStyle = INK;
-      c.lineWidth = 2.5;
-      c.beginPath();
-      c.roundRect(-25, -10, 50, 14, 5);
-      c.fill();
-      c.stroke();
-      c.restore();
-      break;
-    }
-
-    case 'ruin_arch': {
-      const s = scale * 0.96;
-      drawGroundedShadow(c, 0, 0, 30 * s, 9.5 * s);
-      c.save();
-      c.scale(s, s);
-      c.fillStyle = '#f2e6cf';
-      c.strokeStyle = INK;
-      c.lineWidth = 2.5;
-      c.fillRect(-24, -36, 11, 38);
-      c.strokeRect(-24, -36, 11, 38);
-      c.fillRect(13, -36, 11, 38);
-      c.strokeRect(13, -36, 11, 38);
-      c.beginPath();
-      c.roundRect(-29, -45, 58, 11, 3);
-      c.fill();
-      c.stroke();
-      c.restore();
-      break;
-    }
-
-    case 'mushroom': {
-      const s = scale * 0.98;
-      drawGroundedShadow(c, 0, 0, 17 * s, 6 * s);
-      c.save();
-      c.scale(s, s);
-      c.fillStyle = '#fff5df';
-      c.strokeStyle = INK;
-      c.lineWidth = 2.2;
-      c.beginPath();
-      c.roundRect(-5.5, -15, 11, 17, 3);
-      c.fill();
-      c.stroke();
-      c.fillStyle = variant === 0 ? '#eb4b62' : '#9c68eb';
-      c.beginPath();
-      c.arc(0, -15, 16, Math.PI, 0);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#fffaf0';
-      c.beginPath();
-      c.arc(-5.5, -21, 3, 0, Math.PI * 2);
-      c.arc(5.5, -19, 2.5, 0, Math.PI * 2);
-      c.arc(0, -25, 2.2, 0, Math.PI * 2);
-      c.fill();
-      c.restore();
-      break;
-    }
-
-    case 'crystal_purple':
-    case 'crystal_aqua': {
-      const s = scale * 1.05;
-      drawGroundedShadow(c, 0, 0, 28 * s, 9.5 * s);
-      c.save();
-      c.scale(flip ? -s : s, s);
-      const isPurple = kind === 'crystal_purple';
-      const cHi = isPurple ? '#dcb4ff' : '#b2fff8';
-      const cMid = isPurple ? '#8e4eeb' : '#32c7c0';
-      const cLo = isPurple ? '#4d2099' : '#18787a';
-      const shards = [
-        { ox: -13, h: 38, w: 10.5, rot: -0.24 },
-        { ox: 13, h: 34, w: 9.5, rot: 0.26 },
-        { ox: 0, h: 62, w: 14, rot: 0.03 },
-      ];
-      for (const sh of shards) {
-        c.save();
-        c.translate(sh.ox, 2);
-        c.rotate(sh.rot);
-        const g = c.createLinearGradient(-sh.w, -sh.h, sh.w, 0);
-        g.addColorStop(0, cHi);
-        g.addColorStop(0.5, cMid);
-        g.addColorStop(1, cLo);
-        c.fillStyle = g;
-        c.strokeStyle = INK;
-        c.lineWidth = 2.4;
-        c.beginPath();
-        c.moveTo(-sh.w, 0);
-        c.lineTo(-sh.w * 0.72, -sh.h * 0.72);
-        c.lineTo(0, -sh.h);
-        c.lineTo(sh.w * 0.72, -sh.h * 0.72);
-        c.lineTo(sh.w, 0);
-        c.closePath();
-        c.fill();
-        c.stroke();
-        c.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-        c.lineWidth = 1.8;
-        c.beginPath();
-        c.moveTo(0, -sh.h + 3);
-        c.lineTo(-sh.w * 0.22, -4);
-        c.stroke();
-        c.restore();
-      }
-      c.restore();
-      break;
-    }
-
-    case 'lighthouse': {
-      const s = scale * 1.02;
-      drawGroundedShadow(c, 0, 0, 30 * s, 10.5 * s);
-      c.save();
-      c.scale(s, s);
-      c.beginPath();
-      c.moveTo(-19, 2);
-      c.lineTo(-11.5, -72);
-      c.lineTo(11.5, -72);
-      c.lineTo(19, 2);
-      c.closePath();
-      c.fillStyle = '#fffbf0';
-      c.fill();
-      c.save();
-      c.clip();
-      c.fillStyle = '#e04156';
-      c.fillRect(-22, -59, 44, 15);
-      c.fillRect(-22, -30, 44, 15);
-      c.restore();
-      c.strokeStyle = INK;
-      c.lineWidth = 2.6;
-      c.stroke();
-      const pulse = 0.8 + Math.sin(t * 3.2) * 0.2;
-      const bg = c.createRadialGradient(0, -80, 3, 0, -80, 40 * pulse);
-      bg.addColorStop(0, 'rgba(255, 248, 178, 0.94)');
-      bg.addColorStop(1, 'rgba(255, 224, 112, 0)');
-      c.fillStyle = bg;
-      c.beginPath();
-      c.arc(0, -80, 40 * pulse, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = '#fff5a6';
-      c.fillRect(-10.5, -88, 21, 16);
-      c.strokeRect(-10.5, -88, 21, 16);
-      c.fillStyle = '#d4334b';
-      c.beginPath();
-      c.arc(0, -88, 13, Math.PI, 0);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.restore();
-      break;
-    }
-
-    case 'palm': {
-      const s = scale * 1.0;
-      drawGroundedShadow(c, 0, 0, 24 * s, 8 * s);
-      c.save();
-      c.scale(flip ? -s : s, s);
-      c.strokeStyle = INK;
-      c.lineWidth = 8.5;
-      c.lineCap = 'round';
-      c.beginPath();
-      c.moveTo(0, 2);
-      c.quadraticCurveTo(11, -24, 7, -46);
-      c.stroke();
-      c.strokeStyle = '#c48342';
-      c.lineWidth = 4.6;
-      c.stroke();
-      c.fillStyle = '#58c456';
-      c.strokeStyle = INK;
-      c.lineWidth = 2.2;
-      for (const ang of [-2.4, -1.6, -0.7, 0.1, 0.85]) {
-        c.save();
-        c.translate(7, -46);
-        c.rotate(ang + Math.sin(t * 1.8 + x) * 0.04);
-        c.beginPath();
-        c.moveTo(0, 0);
-        c.quadraticCurveTo(15, -11, 29, 2);
-        c.quadraticCurveTo(13, 3, 0, 0);
-        c.fill();
-        c.stroke();
-        c.restore();
-      }
-      c.restore();
-      break;
-    }
-
-    case 'starfish': {
-      c.save();
-      c.scale(scale, scale * 0.65);
-      c.fillStyle = variant === 0 ? '#f25e4b' : '#ff993b';
-      c.strokeStyle = INK;
-      c.lineWidth = 2;
-      c.beginPath();
-      for (let i = 0; i < 10; i++) {
-        const a = (i * Math.PI) / 5 - Math.PI / 2;
-        const r = i % 2 === 0 ? 11 : 4.6;
-        if (i === 0) c.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-        else c.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-      }
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.restore();
-      break;
-    }
-
-    case 'wooden_dock': {
-      c.save();
-      c.scale(scale, scale);
-      c.fillStyle = '#b57842';
-      c.strokeStyle = INK;
-      c.lineWidth = 2.4;
-      for (const px of [-24, 0, 24]) {
-        c.fillRect(px - 3.5, 4, 7, 16);
-        c.strokeRect(px - 3.5, 4, 7, 16);
-      }
-      c.fillStyle = '#d99e62';
-      c.beginPath();
-      c.roundRect(-34, -8, 68, 16, 4);
-      c.fill();
-      c.stroke();
-      for (let px = -22; px <= 22; px += 11) {
-        c.beginPath();
-        c.moveTo(px, -8);
-        c.lineTo(px, 8);
-        c.stroke();
-      }
-      c.restore();
-      break;
-    }
-
-    case 'bush': {
-      const s = scale * 0.96;
-      drawGroundedShadow(c, 0, 0, 20 * s, 7 * s);
-      c.save();
-      c.scale(s, s);
-      const blobs = [
-        { x: -10, y: -5, r: 10.5 },
-        { x: 10, y: -5, r: 10.5 },
-        { x: 0, y: -11.5, r: 12.5 },
-        { x: 0, y: -3, r: 10 },
-      ];
-      c.fillStyle = INK;
-      for (const b of blobs) {
-        c.beginPath();
-        c.arc(b.x, b.y, b.r + 2.4, 0, Math.PI * 2);
-        c.fill();
-      }
-      c.fillStyle = variant === 0 ? '#4ca84a' : '#5db852';
-      for (const b of blobs) {
-        c.beginPath();
-        c.arc(b.x, b.y, b.r, 0, Math.PI * 2);
-        c.fill();
-      }
-      c.fillStyle = variant === 0 ? '#7ae06c' : '#94ed78';
-      c.beginPath();
-      c.arc(-3, -13, 7.5, 0, Math.PI * 2);
-      c.arc(-10, -7, 5.2, 0, Math.PI * 2);
-      c.fill();
-      c.fillStyle = '#ffe566';
-      c.strokeStyle = INK;
-      c.lineWidth = 1.2;
-      for (const [fx, fy] of [
-        [-6, -10],
-        [6, -7],
-        [1, -15],
-      ]) {
-        c.beginPath();
-        c.arc(fx, fy, 2.4, 0, Math.PI * 2);
-        c.fill();
-        c.stroke();
-      }
-      c.restore();
-      break;
-    }
-
-    case 'sailboat': {
-      const s = scale * 0.98;
-      const bob = Math.sin(t * 2.1 + x * 0.02) * 3.8;
-      c.save();
-      c.translate(0, bob);
-      c.scale(flip ? -s : s, s);
-      c.strokeStyle = 'rgba(255, 255, 255, 0.72)';
-      c.lineWidth = 2.4;
-      c.beginPath();
-      c.ellipse(0, 6, 30, 7.5, 0, 0, Math.PI * 2);
-      c.stroke();
-      c.fillStyle = '#c47238';
-      c.strokeStyle = INK;
-      c.lineWidth = 2.5;
-      c.beginPath();
-      c.moveTo(-24, -4);
-      c.lineTo(26, -4);
-      c.lineTo(17, 7);
-      c.lineTo(-17, 7);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.beginPath();
-      c.moveTo(0, -4);
-      c.lineTo(0, -45);
-      c.stroke();
-      c.fillStyle = variant === 0 ? '#fffaf0' : '#ffdf78';
-      c.beginPath();
-      c.moveTo(2, -43);
-      c.quadraticCurveTo(24, -27, 22, -9);
-      c.lineTo(2, -9);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#eb4b62';
-      c.beginPath();
-      c.moveTo(-2, -38);
-      c.lineTo(-15, -10);
-      c.lineTo(-2, -10);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.restore();
-      break;
-    }
-  }
-  c.restore();
-}
-
-// ============================================================================
-// PRE-BAKE ENTIRE ULTRA-DETAILED ISLAND + STATIC RAILS + 215 STATIC PROPS INTO 512×512 TILES!
-// ============================================================================
-const TILE_WORLD_SIZE = 650; // 4×4 grid = 16 compact crisp tiles covering 2600×2040!
-const TILE_SCALE = 0.78;     // 507px per tile — razor crisp AND tiny VRAM footprint!
-
-function paintFullStaticIsland(c: CanvasRenderingContext2D): WindmillSailAnchor[] {
-  const patterns = createCraftPatterns(c);
-  const rand = mulberry32(20261222);
-
-  // 1. Seamless Vertical Sunlit Cerulean Ocean Backdrop
-  const seaG = c.createLinearGradient(0, 0, 0, WORLD_H);
-  seaG.addColorStop(0, '#2a90cf');
-  seaG.addColorStop(0.45, '#3aa7e0');
-  seaG.addColorStop(1, '#4dbcee');
-  c.fillStyle = seaG;
-  c.fillRect(0, 0, WORLD_W, WORLD_H);
-
-  // Sunlit gentle ocean currents & white wave ripples
-  c.strokeStyle = 'rgba(255, 255, 255, 0.14)';
-  c.lineWidth = 4;
-  c.lineCap = 'round';
-  for (let row = 0; row < 16; row++) {
-    const wy = 90 + row * 124;
-    for (let col = 0; col < 11; col++) {
-      const wx = 70 + col * 245 + (row % 2) * 115;
-      c.beginPath();
-      c.moveTo(wx, wy);
-      c.quadraticCurveTo(wx + 28, wy - 8, wx + 56, wy);
-      c.quadraticCurveTo(wx + 84, wy + 8, wx + 112, wy);
-      c.stroke();
-    }
-  }
-
-  // 2. Grounded Coastal Sea-Rock Islets & Coral Sandbars in Turquoise Shallows!
-  for (const isl of COASTAL_ISLETS) {
-    // Shallow aqua reef ring around islet
-    c.save();
-    c.translate(4, 14);
-    traceJaggedCoast(c, isl.points, 0.22);
-    c.strokeStyle = 'rgba(132, 240, 248, 0.5)';
-    c.lineWidth = 30;
-    c.lineJoin = 'round';
-    c.stroke();
-    c.restore();
-
-    // Sea shadow
-    c.save();
-    c.translate(14, 24);
-    traceJaggedCoast(c, isl.points, 0.22);
-    c.fillStyle = 'rgba(14, 54, 96, 0.28)';
-    c.fill();
-    c.restore();
-
-    // 3D extruded islet cliff
-    c.save();
-    c.translate(0, 14);
-    traceJaggedCoast(c, isl.points, 0.22);
-    c.fillStyle = isl.sideColor;
-    c.fill();
-    c.strokeStyle = INK;
-    c.lineWidth = 3.5;
-    c.stroke();
-    c.restore();
-
-    // Top surface
-    traceJaggedCoast(c, isl.points, 0.22);
-    c.fillStyle = isl.topColor;
-    c.fill();
-    c.strokeStyle = INK;
-    c.lineWidth = 3.2;
-    c.stroke();
-
-    // Center point for tiny islet decoration
-    const cx = isl.points.reduce((a, p) => a + p[0], 0) / isl.points.length;
-    const cy = isl.points.reduce((a, p) => a + p[1], 0) / isl.points.length;
-    if (isl.hasRock) {
-      drawWorldProp(c, { kind: 'cliff_rock', x: cx, y: cy + 4, scale: 0.56, variant: 0, regionStage: 0 }, 0, 0, null);
-    } else if (isl.hasPalm) {
-      drawWorldProp(c, { kind: 'palm', x: cx, y: cy + 5, scale: 0.65, variant: 0, regionStage: 0 }, 0, 0, null);
-    }
-  }
-
-  // 3. Bold Diagonal Sunlit Ocean Cast Shadow beneath Main Island (+38, +64)
-  c.save();
-  c.translate(38, 64);
-  traceJaggedCoast(c, ISLAND_COASTLINE, 0.2);
-  c.fillStyle = 'rgba(12, 52, 92, 0.34)';
-  c.fill();
-  c.restore();
-
-  // 4. Multi-Ring Turquoise Coastal Reef Shelf & Sparkling Surf Foam Ring
-  c.save();
-  c.translate(6, 26);
-  traceJaggedCoast(c, ISLAND_COASTLINE, 0.2);
-  c.strokeStyle = 'rgba(104, 228, 244, 0.42)';
-  c.lineWidth = 76;
-  c.lineJoin = 'round';
-  c.stroke();
-  c.strokeStyle = 'rgba(176, 250, 255, 0.65)';
-  c.lineWidth = 32;
-  c.stroke();
-  c.strokeStyle = 'rgba(255, 255, 255, 0.55)';
-  c.lineWidth = 10;
-  c.stroke();
-  c.restore();
-
-  // 5. Stratified 3D Vertical Papercraft Sea-Cliff Skirt (+50px depth wall grounded in ocean!)
-  for (let step = 50; step >= 6; step -= 7) {
-    c.save();
-    c.translate(0, step);
-    traceJaggedCoast(c, ISLAND_COASTLINE, 0.2);
-    const ratio = step / 50;
-    const cliffG = c.createLinearGradient(0, 140, 0, WORLD_H - 120);
-    cliffG.addColorStop(0, ratio > 0.55 ? '#261345' : '#4a2a75');
-    cliffG.addColorStop(0.28, ratio > 0.55 ? '#21666e' : '#3a9499');
-    cliffG.addColorStop(0.55, ratio > 0.55 ? '#754624' : '#b87a42');
-    cliffG.addColorStop(0.82, ratio > 0.55 ? '#576b39' : '#859c57');
-    cliffG.addColorStop(1, ratio > 0.55 ? '#9c733a' : '#d6ad67');
-    c.fillStyle = cliffG;
-    c.fill();
-    if (step === 50) {
-      c.strokeStyle = INK;
-      c.lineWidth = 5.5;
-      c.stroke();
-    }
-    c.restore();
-  }
-
-  // Vertical geological cliff fracture striations along lower coastline cliffs!
-  c.save();
-  c.strokeStyle = 'rgba(43, 22, 62, 0.26)';
-  c.lineWidth = 2.4;
-  for (let i = 0; i < ISLAND_COASTLINE.length; i++) {
-    const [vx, vy] = ISLAND_COASTLINE[i];
-    if (vy > 600) {
-      c.beginPath();
-      c.moveTo(vx, vy + 4);
-      c.lineTo(vx, vy + 44);
-      c.stroke();
-    }
-  }
-  c.restore();
-
-  // 6. Clip Island Top Surface & Paint Lush Emerald Heartland + 10 Jagged Geological Biomes!
-  c.save();
-  traceJaggedCoast(c, ISLAND_COASTLINE, 0.2);
-  const baseG = c.createLinearGradient(0, 1200, 0, 1850);
-  baseG.addColorStop(0, '#96de64');
-  baseG.addColorStop(0.65, '#68ba4e');
-  baseG.addColorStop(1, '#4f9e42');
-  c.fillStyle = baseG;
-  c.fill();
-  c.clip();
-
-  if (patterns.meadowGrain) {
-    c.fillStyle = patterns.meadowGrain;
-    c.fillRect(0, 0, WORLD_W, WORLD_H);
-  }
-
-  // Paint all 10 Jagged Non-Oval Geological Biomes with 3D Beveled Papercraft Steps!
-  for (const bio of GEOLOGICAL_BIOMES) {
-    // Grounded directional drop shadow under biome ledge
-    c.save();
-    c.translate(6, bio.stepDepth + 3);
-    traceJaggedCoast(c, bio.points, 0.22);
-    c.fillStyle = 'rgba(34, 16, 52, 0.2)';
-    c.fill();
-    c.restore();
-
-    // 3D cut-paper cliff bevel rim
-    c.save();
-    c.translate(0, bio.stepDepth * 0.72);
-    traceJaggedCoast(c, bio.points, 0.22);
-    c.fillStyle = bio.sideColor;
-    c.fill();
-    c.restore();
-
-    // Main biome surface gradient + craft grain texture
-    c.save();
-    traceJaggedCoast(c, bio.points, 0.22);
-    const minY = Math.min(...bio.points.map((p) => p[1]));
-    const maxY = Math.max(...bio.points.map((p) => p[1]));
-    const bg = c.createLinearGradient(0, minY, 0, maxY);
-    bg.addColorStop(0, bio.topFill[0]);
-    bg.addColorStop(1, bio.topFill[1]);
-    c.fillStyle = bg;
-    c.fill();
-
-    c.clip();
-    if (bio.textureKind === 'meadow' && patterns.meadowGrain) {
-      c.fillStyle = patterns.meadowGrain;
-      c.fillRect(0, minY, WORLD_W, maxY - minY);
-    } else if (bio.textureKind === 'stone' && patterns.stoneSpeckle) {
-      c.fillStyle = patterns.stoneSpeckle;
-      c.fillRect(0, minY, WORLD_W, maxY - minY);
-    } else if (patterns.paperGrain) {
-      c.fillStyle = patterns.paperGrain;
-      c.fillRect(0, minY, WORLD_W, maxY - minY);
-    }
-
-    // Sunlit inner rim bevel
-    traceJaggedCoast(c, bio.points, 0.22);
-    c.strokeStyle = bio.rimHighlight;
-    c.globalAlpha = 0.5;
-    c.lineWidth = 8;
-    c.stroke();
-    c.restore();
-
-    // Crisp geological seam contour
-    traceJaggedCoast(c, bio.points, 0.22);
-    c.strokeStyle = 'rgba(43, 22, 62, 0.34)';
-    c.lineWidth = 2.8;
-    c.stroke();
-  }
-
-  // 7. Irregular Stepped Papercraft Terraces (Jagged Natural Polygons — ZERO OVALS!)
-  const drawSteppedLedge = (
-    pts: Array<[number, number]>,
-    topCol: string,
-    sideCol: string,
-    depth = 12,
-  ) => {
-    c.save();
-    c.translate(8, depth + 4);
-    traceJaggedCoast(c, pts, 0.22);
-    c.fillStyle = 'rgba(30, 14, 48, 0.18)';
-    c.fill();
-    c.restore();
-
-    c.save();
-    c.translate(0, depth);
-    traceJaggedCoast(c, pts, 0.22);
-    c.fillStyle = sideCol;
-    c.fill();
-    c.restore();
-
-    traceJaggedCoast(c, pts, 0.22);
-    c.fillStyle = topCol;
-    c.fill();
-    c.strokeStyle = 'rgba(43, 22, 62, 0.28)';
-    c.lineWidth = 2.4;
-    c.stroke();
-  };
-
-  // Carved Castle Royal Terrace under Istana Mainan Dedot (hexagonal/bastion terrace, NOT an oval!)
-  drawSteppedLedge(
-    [
-      [1015, 1650],
-      [1085, 1585],
-      [1215, 1568],
-      [1355, 1585],
-      [1425, 1655],
-      [1385, 1730],
-      [1215, 1758],
-      [1055, 1732],
-    ],
-    '#8ee068',
-    '#499142',
-    15,
-  );
-
-  // Double-stepped Jagged Royal Crystal Summit Terrace under Lord Somnus!
-  drawSteppedLedge(
-    [
-      [1035, 255],
-      [1155, 175],
-      [1345, 155],
-      [1525, 178],
-      [1645, 255],
-      [1585, 345],
-      [1345, 368],
-      [1105, 342],
-    ],
-    '#8f5ed9',
-    '#492480',
-    16,
-  );
-  drawSteppedLedge(
-    [
-      [1135, 250],
-      [1235, 196],
-      [1345, 185],
-      [1455, 198],
-      [1535, 255],
-      [1475, 315],
-      [1335, 326],
-      [1195, 312],
-    ],
-    '#a678f0',
-    '#5e339e',
-    12,
-  );
-
-  // 8. Intricate Cobblestone Village Lanes & Meadow Footpaths (Zero per-frame cost!)
-  c.save();
-  c.lineCap = 'round';
-  c.strokeStyle = 'rgba(235, 214, 172, 0.85)';
-  c.lineWidth = 14;
-  c.beginPath();
-  c.moveTo(545, 1500);
-  c.quadraticCurveTo(635, 1485, 735, 1455);
-  c.moveTo(1180, 1375);
-  c.quadraticCurveTo(1235, 1415, 1310, 1455);
-  c.moveTo(1920, 1435);
-  c.quadraticCurveTo(1825, 1415, 1755, 1385);
-  c.stroke();
-  c.strokeStyle = 'rgba(150, 118, 82, 0.45)';
-  c.lineWidth = 2;
-  c.setLineDash([6, 8]);
-  c.stroke();
-  c.setLineDash([]);
-  c.restore();
-
-  // 9. Rushing Western Cliff Waterfall + Emerald Valley River + Crystal Canyon River!
-  // 9A. Western Cliff Waterfall & Emerald Plunge Pool
-  c.save();
-  // Plunge pool sandy bank + bright aqua basin
-  c.fillStyle = '#dec992';
-  c.beginPath();
-  c.ellipse(575, 1300, 82, 46, -0.18, 0, Math.PI * 2);
-  c.fill();
-  c.fillStyle = '#4ad1f5';
-  c.strokeStyle = '#d8fbff';
-  c.lineWidth = 4;
-  c.beginPath();
-  c.ellipse(575, 1300, 66, 35, -0.18, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-
-  // Winding Emerald Valley River flowing to the Eastern Cove!
-  c.lineCap = 'round';
-  c.strokeStyle = '#dec994';
-  c.lineWidth = 60;
-  c.beginPath();
-  c.moveTo(615, 1310);
-  c.bezierCurveTo(885, 1510, 1085, 1485, 1245, 1470);
-  c.bezierCurveTo(1485, 1445, 1710, 1525, 2130, 1380);
-  c.stroke();
-  c.strokeStyle = '#4ac8f2';
-  c.lineWidth = 42;
-  c.stroke();
-  c.strokeStyle = 'rgba(255, 255, 255, 0.56)';
-  c.lineWidth = 4.5;
-  c.setLineDash([20, 22]);
-  c.stroke();
-  c.setLineDash([]);
-
-  // White foaming waterfall tumbling down cliff rock into the plunge pool!
-  c.fillStyle = '#e8fbff';
-  c.strokeStyle = INK;
-  c.lineWidth = 2.4;
-  c.beginPath();
-  c.roundRect(512, 1235, 30, 56, 8);
-  c.fill();
-  c.stroke();
-  c.strokeStyle = '#62d8f8';
-  c.lineWidth = 3;
-  c.beginPath();
-  c.moveTo(522, 1242);
-  c.lineTo(522, 1284);
-  c.moveTo(532, 1246);
-  c.lineTo(532, 1286);
-  c.stroke();
-  // Splash foam puffs at base of waterfall
-  c.fillStyle = '#ffffff';
-  for (const [fx, fy, fr] of [
-    [515, 1290, 9],
-    [528, 1294, 11],
-    [542, 1289, 8.5],
-  ]) {
-    c.beginPath();
-    c.arc(fx, fy, fr, 0, Math.PI * 2);
-    c.fill();
-  }
-
-  // Oasis pool in SE Clover Orchard
-  c.fillStyle = '#4ac8f2';
-  c.strokeStyle = '#e0fbff';
-  c.lineWidth = 4;
-  c.beginPath();
-  c.ellipse(1585, 1500, 58, 30, 0.14, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-  c.restore();
-
-  // 9B. Deep Turquoise Crystal Canyon River under Grand Stone Viaduct (Between Stage 3 & 4!)
-  c.save();
-  c.lineCap = 'round';
-  c.strokeStyle = '#b4ece4';
-  c.lineWidth = 86;
-  c.beginPath();
-  c.moveTo(420, 565);
-  c.bezierCurveTo(840, 675, 1680, 585, 2195, 625);
-  c.stroke();
-  c.strokeStyle = '#30c7cf';
-  c.lineWidth = 62;
-  c.stroke();
-  c.strokeStyle = 'rgba(255, 255, 255, 0.56)';
-  c.lineWidth = 5;
-  c.setLineDash([24, 24]);
-  c.stroke();
-  c.setLineDash([]);
-
-  // Coral Lagoon Bay beside NW Lighthouse
-  c.fillStyle = '#30c7cf';
-  c.strokeStyle = '#e4fffb';
-  c.lineWidth = 5;
-  c.beginPath();
-  c.ellipse(725, 495, 102, 54, -0.15, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-
-  // Frozen Alpine Glacier Pond in NW Snow Mountains
-  c.fillStyle = '#8ce2ff';
-  c.strokeStyle = '#ffffff';
-  c.lineWidth = 4;
-  c.beginPath();
-  c.ellipse(565, 845, 56, 28, 0.18, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-  c.restore();
-
-  // 10. Subtle Hand-Crafted Micro Grass Tufts, Sand Pebbles & Fallen Autumn Leaves
-  c.save();
-  for (let i = 0; i < 140; i++) {
-    const gx = 320 + rand() * 1960;
-    const gy = 280 + rand() * 1480;
-    if (gy > 1250 && gy < 1640) {
-      // Grass blade tuft
-      c.strokeStyle = 'rgba(42, 108, 44, 0.32)';
-      c.lineWidth = 2;
-      c.beginPath();
-      c.moveTo(gx, gy);
-      c.lineTo(gx - 4, gy - 7);
-      c.moveTo(gx, gy);
-      c.lineTo(gx + 4, gy - 6);
-      c.stroke();
-    } else if (gy > 650 && gy < 920 && gx > 980 && gx < 1660) {
-      // Tiny autumn leaf dot
-      c.fillStyle = i % 2 === 0 ? 'rgba(220, 74, 38, 0.45)' : 'rgba(255, 190, 56, 0.52)';
-      c.beginPath();
-      c.ellipse(gx, gy, 4.5, 2.4, rand() * Math.PI, 0, Math.PI * 2);
-      c.fill();
-    }
-  }
-  c.restore();
-
-  if (patterns.paperGrain) {
-    c.fillStyle = patterns.paperGrain;
-    c.fillRect(0, 0, WORLD_W, WORLD_H);
-  }
-
-  c.restore(); // end island clip
-
-  // Crisp outer ink coastline rim framing the entire island
-  traceJaggedCoast(c, ISLAND_COASTLINE, 0.2);
-  c.strokeStyle = INK;
-  c.lineWidth = 5.2;
-  c.stroke();
-
-  // 11. PRE-BAKE ALL 24 STATIC PLANAR RAILWAY TRACKS & TURNTABLE SWITCHES (0.0 ms/frame!!)
-  for (const tr of PLANAR_TRACKS) {
-    drawSingleTrack(c, tr, 'static', 0);
-  }
-  for (const jp of Object.values(RAILWAY_JUNCTIONS)) {
-    c.save();
-    c.translate(jp.x, jp.y);
-    c.fillStyle = '#e8c484';
-    c.strokeStyle = INK;
-    c.lineWidth = 2.8;
-    c.beginPath();
-    c.arc(0, 0, 17, 0, Math.PI * 2);
-    c.fill();
-    c.stroke();
-    c.fillStyle = '#ffdf75';
-    c.beginPath();
-    c.arc(0, 0, 7.5, 0, Math.PI * 2);
-    c.fill();
-    c.stroke();
-    c.restore();
-  }
-
-  // 12. PRE-BAKE ALL 220+ STATIC Y-SORTED 2.5D PROPS + WINDMILL TOWERS ONTO THE ISLAND (0.0 ms/frame!!)
-  const windmillHubs: WindmillSailAnchor[] = [];
-  const staticProps = WORLD_PROPS.filter((p) => !ANIMATED_PROP_KINDS.has(p.kind)).sort(
-    (a, b) => a.y - b.y,
-  );
-  for (const prop of staticProps) {
-    if (prop.kind === 'windmill') {
-      c.save();
-      c.translate(prop.x, prop.y);
-      drawGroundedShadow(c, 0, 0, 32 * prop.scale, 11 * prop.scale);
-      const hub = drawWoodenWindmillBase(c, 0, 0, prop.scale * 0.82, patterns.woodGrain);
-      c.restore();
-      windmillHubs.push({
-        x: prop.x,
-        y: prop.y,
-        hubX: prop.x + hub.hubX,
-        hubY: prop.y + hub.hubY,
-        scale: prop.scale * 0.82,
-        regionStage: prop.regionStage,
-      });
-    } else {
-      drawWorldProp(c, prop, 0, 0, patterns.woodGrain);
-    }
-  }
-  return windmillHubs;
-}
-
-/**
- * Bake the rich static island ONCE and slice it cleanly into compact `650×650` world tiles
- * (only 4×4 = 16 small canvases -> blits visible viewport in <0.4 ms/frame on ANY laptop!).
- */
-function buildTiledWorldBoard(): { tiles: WorldTile[]; windmillHubs: WindmillSailAnchor[] } {
-  const fullW = Math.round(WORLD_W * TILE_SCALE);
-  const fullH = Math.round(WORLD_H * TILE_SCALE);
+const TILE_GRID_X = 4;
+const TILE_GRID_Y = 4;
+const TILE_PX = 512;
+
+function buildTiledWorldBoard(): { tiles: WorldTile[]; anchors: BakedPropAnchors } {
   const master = document.createElement('canvas');
-  master.width = fullW;
-  master.height = fullH;
-  const mc = master.getContext('2d')!;
-  mc.scale(TILE_SCALE, TILE_SCALE);
-  const windmillHubs = paintFullStaticIsland(mc);
+  master.width = TILE_GRID_X * TILE_PX;
+  master.height = TILE_GRID_Y * TILE_PX;
+  const c = master.getContext('2d')!;
+  const sx = master.width / WORLD_W;
+  const sy = master.height / WORLD_H;
+  c.scale(sx, sy);
 
+  const patterns = createCraftPatterns(c);
+
+  // 1. Pre-bake seamless soft-gradient terrain, outer 3D coastal cliffs, ocean bathymetry & winding rivers
+  bakeTerrainAndRiversStatic(c, patterns);
+
+  // 2. Pre-bake all 17 arc-length uniform scenic railway tracks (with automatic river-only stone bridges)
+  for (const tr of PLANAR_TRACKS) {
+    drawScenicTrack(c, tr, 'static', 0);
+  }
+
+  // 3. Pre-bake all Y-sorted bespoke biome props while collecting exact live-animation anchor points!
+  const anchors: BakedPropAnchors = {
+    windmills: [],
+    chimneys: [],
+    lighthouses: [],
+    sways: [],
+  };
+  const sortedProps = WORLD_PROPS.slice().sort((a, b) => a.y - b.y);
+  for (const prop of sortedProps) {
+    drawLuxuryWorldProp(c, prop, 0, patterns.woodGrain, anchors);
+  }
+
+  // 4. Slice master canvas into 16 GPU-friendly 512×512 frustum-cullable tiles
   const tiles: WorldTile[] = [];
-  for (let wy = 0; wy < WORLD_H; wy += TILE_WORLD_SIZE) {
-    const wh = Math.min(TILE_WORLD_SIZE, WORLD_H - wy);
-    for (let wx = 0; wx < WORLD_W; wx += TILE_WORLD_SIZE) {
-      const ww = Math.min(TILE_WORLD_SIZE, WORLD_W - wx);
+  const tileWorldW = WORLD_W / TILE_GRID_X;
+  const tileWorldH = WORLD_H / TILE_GRID_Y;
+  for (let ty = 0; ty < TILE_GRID_Y; ty++) {
+    for (let tx = 0; tx < TILE_GRID_X; tx++) {
       const tc = document.createElement('canvas');
-      tc.width = Math.max(1, Math.ceil(ww * TILE_SCALE));
-      tc.height = Math.max(1, Math.ceil(wh * TILE_SCALE));
-      const tCtx = tc.getContext('2d')!;
-      tCtx.drawImage(
+      tc.width = TILE_PX;
+      tc.height = TILE_PX;
+      tc.getContext('2d')!.drawImage(
         master,
-        Math.floor(wx * TILE_SCALE),
-        Math.floor(wy * TILE_SCALE),
-        tc.width,
-        tc.height,
+        tx * TILE_PX,
+        ty * TILE_PX,
+        TILE_PX,
+        TILE_PX,
         0,
         0,
-        tc.width,
-        tc.height,
+        TILE_PX,
+        TILE_PX,
       );
-      tiles.push({ wx, wy, ww, wh, canvas: tc });
+      tiles.push({
+        canvas: tc,
+        wx: tx * tileWorldW,
+        wy: ty * tileWorldH,
+        ww: tileWorldW,
+        wh: tileWorldH,
+      });
     }
   }
-  // Free temporary master canvas immediately so RAM stays tiny!
+
+  // Free master immediately to keep RAM tiny
   master.width = 1;
   master.height = 1;
-  return { tiles, windmillHubs };
-}
-
-// ============================================================================
-// DYNAMIC FOREGROUND HERO ARCHITECTURE: ISTANA MAINAN DEDOT, STATIONS & TRAIN
-// ============================================================================
-
-function drawToyboxHomeCastle(
-  c: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  t: number,
-  tiltX: number,
-  hovered: boolean,
-  selected: boolean,
-): void {
-  c.save();
-  c.translate(x, y);
-  c.transform(1, 0, tiltX * 0.035, 1, 0, 0);
-
-  const pulse = hovered || selected ? 1.05 : 1;
-  c.scale(pulse, pulse);
-
-  if (hovered || selected) {
-    const hg = c.createRadialGradient(0, -44, 22, 0, -44, 142);
-    hg.addColorStop(0, 'rgba(255, 224, 96, 0.92)');
-    hg.addColorStop(1, 'rgba(255, 224, 96, 0)');
-    c.fillStyle = hg;
-    c.beginPath();
-    c.arc(0, -44, 142, 0, Math.PI * 2);
-    c.fill();
-  }
-
-  drawGroundedShadow(c, 0, 12, 108, 32);
-  c.fillStyle = '#f6e8cc';
-  c.strokeStyle = INK;
-  c.lineWidth = 3.2;
-  c.beginPath();
-  c.ellipse(0, 6, 98, 31, 0, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-
-  // Flanking Storybook Turrets + Fluttering Golden Pennants
-  for (const side of [-1, 1]) {
-    const tx = side * 58;
-    const wallG = c.createLinearGradient(tx - 19, -82, tx + 19, 4);
-    wallG.addColorStop(0, '#fffaf0');
-    wallG.addColorStop(0.65, '#ebd6b0');
-    wallG.addColorStop(1, '#c9a472');
-    c.fillStyle = wallG;
-    c.strokeStyle = INK;
-    c.lineWidth = 2.8;
-    c.beginPath();
-    c.roundRect(tx - 19, -80, 38, 82, 5);
-    c.fill();
-    c.stroke();
-
-    c.fillStyle = '#ffdf75';
-    c.beginPath();
-    c.roundRect(tx - 6.5, -58, 13, 19, [6.5, 6.5, 2, 2]);
-    c.fill();
-    c.stroke();
-
-    const roofG = c.createLinearGradient(tx - 26, -122, tx + 26, -76);
-    roofG.addColorStop(0, '#f25c6e');
-    roofG.addColorStop(1, '#a81c36');
-    c.fillStyle = roofG;
-    c.beginPath();
-    c.moveTo(tx - 26, -78);
-    c.lineTo(tx, -122);
-    c.lineTo(tx + 26, -78);
-    c.closePath();
-    c.fill();
-    c.stroke();
-
-    const wave = Math.sin(t * 4.5 + side) * 3.2;
-    c.fillStyle = '#ffcf56';
-    c.beginPath();
-    c.moveTo(tx, -122);
-    c.lineTo(tx, -140);
-    c.lineTo(tx + 21, -133 + wave);
-    c.lineTo(tx, -126);
-    c.closePath();
-    c.fill();
-    c.stroke();
-  }
-
-  // Central Royal Keep Wall & Battlements
-  const keepG = c.createLinearGradient(-48, -96, 48, 6);
-  keepG.addColorStop(0, '#fffdf7');
-  keepG.addColorStop(0.6, '#f0dfc0');
-  keepG.addColorStop(1, '#cfa974');
-  c.fillStyle = keepG;
-  c.strokeStyle = INK;
-  c.lineWidth = 3.2;
-  c.beginPath();
-  c.roundRect(-48, -94, 96, 98, 6);
-  c.fill();
-  c.stroke();
-
-  // Central Tall Royal Indigo Spire Dome + Golden Crown Finial
-  const spireG = c.createLinearGradient(-38, -156, 38, -92);
-  spireG.addColorStop(0, '#7245c4');
-  spireG.addColorStop(1, '#311761');
-  c.fillStyle = spireG;
-  c.beginPath();
-  c.moveTo(-40, -92);
-  c.quadraticCurveTo(0, -158, 0, -160);
-  c.quadraticCurveTo(0, -158, 40, -92);
-  c.closePath();
-  c.fill();
-  c.stroke();
-
-  c.fillStyle = '#ffcf56';
-  c.beginPath();
-  c.moveTo(-12, -158);
-  c.lineTo(-15, -172);
-  c.lineTo(-5.5, -165);
-  c.lineTo(0, -176);
-  c.lineTo(5.5, -165);
-  c.lineTo(15, -172);
-  c.lineTo(12, -158);
-  c.closePath();
-  c.fill();
-  c.stroke();
-
-  // Grand Arched Gate & Golden Station Clock
-  c.fillStyle = '#2b163e';
-  c.beginPath();
-  c.moveTo(-22, 4);
-  c.lineTo(-22, -31);
-  c.arc(0, -31, 22, Math.PI, 0);
-  c.lineTo(22, 4);
-  c.closePath();
-  c.fill();
-  c.stroke();
-
-  c.fillStyle = '#ffdf78';
-  c.beginPath();
-  c.arc(0, -66, 14, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-  c.strokeStyle = INK;
-  c.lineWidth = 2.2;
-  c.beginPath();
-  c.moveTo(0, -66);
-  c.lineTo(0, -74);
-  c.moveTo(0, -66);
-  c.lineTo(7, -63);
-  c.stroke();
-
-  c.restore();
+  return { tiles, anchors };
 }
 
 function drawWorldStation(
@@ -1752,14 +199,14 @@ function drawWorldStation(
   c.save();
   c.translate(spec.x, spec.y);
 
-  // 1. Radiant Backlight Aura for Selectable / Hovered Station
+  // 1. Radiant Backlight Aura + Pulsing Target Beacon Ring for Selectable / Hovered Station
   if (status === 'selectable' || hovered || selected) {
     const pulse = 1 + Math.sin(t * 3.4) * 0.08;
-    const rad = (isBoss ? 118 : 88) * pulse;
-    const hg = c.createRadialGradient(0, -10, 12, 0, -10, rad);
+    const rad = (isBoss ? 128 : 98) * pulse;
+    const hg = c.createRadialGradient(0, -10, 14, 0, -10, rad);
     hg.addColorStop(
       0,
-      status === 'selectable' ? 'rgba(255, 224, 96, 0.88)' : 'rgba(255, 242, 178, 0.68)',
+      status === 'selectable' ? 'rgba(255, 224, 86, 0.94)' : 'rgba(255, 242, 178, 0.72)',
     );
     hg.addColorStop(0.55, theme.glowRgba);
     hg.addColorStop(1, 'rgba(255, 224, 96, 0)');
@@ -1767,9 +214,43 @@ function drawWorldStation(
     c.beginPath();
     c.arc(0, -10, rad, 0, Math.PI * 2);
     c.fill();
+
+    if (status === 'selectable') {
+      c.save();
+      c.strokeStyle = '#ffdf4d';
+      c.lineWidth = 4.2;
+      c.setLineDash([10, 8]);
+      c.lineDashOffset = -t * 28;
+      c.beginPath();
+      c.ellipse(0, 4, platRx + 14, platRy + 9, 0, 0, Math.PI * 2);
+      c.stroke();
+      c.setLineDash([]);
+
+      const ringT = (t * 0.72) % 1;
+      c.globalAlpha = (1 - ringT) * 0.85;
+      c.strokeStyle = '#ffe56b';
+      c.lineWidth = 4.5 * (1 - ringT * 0.35);
+      c.beginPath();
+      c.ellipse(
+        0,
+        4,
+        platRx * (1.12 + ringT * 0.68),
+        platRy * (1.12 + ringT * 0.68),
+        0,
+        0,
+        Math.PI * 2,
+      );
+      c.stroke();
+      c.restore();
+    }
   }
 
-  // 2. 3D Extruded Papercraft Circular Station Platform
+  // Softly mute off-branch skipped stations so active (`▶`) & cleared (`✓`) stations lead the eye
+  if (status === 'skipped' && !hovered && !selected) {
+    c.globalAlpha *= 0.62;
+  }
+
+  // 2. 3D Extruded Storybook Circular Station Platform
   drawGroundedShadow(c, 0, 9, platRx + 8, platRy + 5);
 
   c.fillStyle = status === 'cleared' ? '#2c8c6c' : status === 'skipped' ? '#7a5c5e' : theme.badgeBg;
@@ -1798,7 +279,7 @@ function drawWorldStation(
   c.stroke();
   c.setLineDash([]);
 
-  // 3. Bespoke Papercraft Mini-Architecture Behind Platform
+  // 3. Bespoke Storybook Station Pavilion Architecture
   c.save();
   c.transform(1, 0, tiltX * 0.04, 1, 0, 0);
   const popScale = hovered || selected ? 1.09 : 1.0;
@@ -1856,7 +337,7 @@ function drawWorldStation(
     }
   }
 
-  // 4. Animated Chibi Boss Guardian Standing on Platform
+  // 4. Animated Chibi Guardian Standing on Platform
   c.save();
   if (status === 'skipped') c.globalAlpha = 0.62;
   drawChibiGuardian(c, node.enemy_id, 0, isBoss ? -48 : -32, isBoss ? 1.66 : 1.18, {
@@ -1869,26 +350,30 @@ function drawWorldStation(
   });
   c.restore();
 
-  // 5. Distinct Status Icon Badge (`▶` Ready, `✓` Cleared, `✕` Off-Branch Skipped, `🔒` Locked)
+  // 5. Distinct Status Icon Badge (`▶` Ready, `✓` Cleared, `✕` Skipped, `🔒` Locked)
   const badgeX = isBoss ? 56 : 38;
   const badgeY = isBoss ? -92 : -70;
   c.save();
   c.translate(badgeX, badgeY);
   if (status === 'selectable') {
-    const bob = Math.sin(t * 4.5) * 4.5;
+    const bob = Math.sin(t * 4.5) * 5.5;
     c.translate(0, bob);
-    c.fillStyle = '#eb3b54';
-    c.strokeStyle = INK;
-    c.lineWidth = 2.8;
+    c.fillStyle = 'rgba(255, 226, 98, 0.55)';
     c.beginPath();
-    c.arc(0, 0, 16, 0, Math.PI * 2);
+    c.arc(0, 0, 26, 0, Math.PI * 2);
+    c.fill();
+    c.fillStyle = '#eb324e';
+    c.strokeStyle = INK;
+    c.lineWidth = 3.2;
+    c.beginPath();
+    c.arc(0, 0, 19.5, 0, Math.PI * 2);
     c.fill();
     c.stroke();
-    c.fillStyle = '#fff7d4';
+    c.fillStyle = '#fff9d8';
     c.beginPath();
-    c.moveTo(-4.5, -6.5);
-    c.lineTo(7.5, 0);
-    c.lineTo(-4.5, 6.5);
+    c.moveTo(-5.5, -8);
+    c.lineTo(9.5, 0);
+    c.lineTo(-5.5, 8);
     c.closePath();
     c.fill();
   } else if (status === 'cleared') {
@@ -1896,7 +381,7 @@ function drawWorldStation(
     c.strokeStyle = INK;
     c.lineWidth = 2.8;
     c.beginPath();
-    c.arc(0, 0, 15, 0, Math.PI * 2);
+    c.arc(0, 0, 15.5, 0, Math.PI * 2);
     c.fill();
     c.stroke();
     c.strokeStyle = INK;
@@ -1908,21 +393,21 @@ function drawWorldStation(
     c.lineTo(6.5, -5);
     c.stroke();
   } else if (status === 'skipped') {
-    c.fillStyle = '#ff9848';
+    c.fillStyle = '#bfa8a4';
     c.strokeStyle = INK;
-    c.lineWidth = 2.7;
+    c.lineWidth = 2.2;
     c.beginPath();
-    c.arc(0, 0, 15.5, 0, Math.PI * 2);
+    c.arc(0, 0, 12.5, 0, Math.PI * 2);
     c.fill();
     c.stroke();
-    c.strokeStyle = '#9e192d';
-    c.lineWidth = 4;
+    c.strokeStyle = '#6b3b42';
+    c.lineWidth = 3;
     c.lineCap = 'round';
     c.beginPath();
-    c.moveTo(-6.5, -6.5);
-    c.lineTo(6.5, 6.5);
-    c.moveTo(6.5, -6.5);
-    c.lineTo(-6.5, 6.5);
+    c.moveTo(-4.8, -4.8);
+    c.lineTo(4.8, 4.8);
+    c.moveTo(4.8, -4.8);
+    c.lineTo(-4.8, 4.8);
     c.stroke();
   } else {
     c.fillStyle = '#f2e0ba';
@@ -1947,15 +432,16 @@ function drawWorldStation(
 
   c.restore();
 
-  // 6. Crisp Compact Storybook Station Nameplate (smoothly hidden under dense cloud fog!)
+  // 6. Crisp Storybook Station Nameplate (custom mini golden crown for Boss — ZERO emoji!)
   if (labelAlpha > 0.04) {
     const lore = getGuardianLore(node.enemy_id);
-    const labelText = isBoss ? `♛ ${lore.codename}` : lore.codename;
+    const labelText = lore.codename;
     c.save();
     c.globalAlpha *= labelAlpha;
-    c.font = `700 ${isBoss ? 16 : 14}px "Fredoka", sans-serif`;
+    c.font = `700 ${isBoss ? 16 : 14}px "DynaPuff", sans-serif`;
     const tw = c.measureText(labelText).width;
-    const pillW = tw + 24;
+    const crownSlot = isBoss ? 22 : 0;
+    const pillW = tw + crownSlot + 26;
     const pillH = isBoss ? 29 : 25;
     const py = platRy + 12;
 
@@ -1967,162 +453,481 @@ function drawWorldStation(
     c.fill();
     c.stroke();
 
-    c.fillStyle = INK;
-    c.textAlign = 'center';
-    c.textBaseline = 'middle';
-    c.fillText(labelText, 0, py + pillH * 0.52);
+    if (isBoss) {
+      // Hand-drawn miniature jeweled royal crown emblem
+      const cx = -tw * 0.5 - 10;
+      const cy = py + pillH * 0.52;
+      c.save();
+      c.translate(cx, cy);
+      c.fillStyle = '#ffcf56';
+      c.strokeStyle = INK;
+      c.lineWidth = 1.9;
+      c.lineJoin = 'round';
+      c.beginPath();
+      c.moveTo(-7.5, 5);
+      c.lineTo(-8.5, -4);
+      c.lineTo(-3.5, 0.5);
+      c.lineTo(0, -6.5);
+      c.lineTo(3.5, 0.5);
+      c.lineTo(8.5, -4);
+      c.lineTo(7.5, 5);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.fillStyle = '#c92e54';
+      c.beginPath();
+      c.arc(0, 1.8, 1.9, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+
+      c.fillStyle = INK;
+      c.textAlign = 'left';
+      c.textBaseline = 'middle';
+      c.fillText(labelText, cx + 13, cy + 0.5);
+    } else {
+      c.fillStyle = INK;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(labelText, 0, py + pillH * 0.52);
+    }
     c.restore();
   }
 
   c.restore();
 }
 
-function drawMapDedotLocomotive(
-  c: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  angle: number,
-  departing: boolean,
-  t: number,
-): void {
+/** Draw miniature bespoke biome artwork emblem inside each world-canvas left region plaque (ZERO emoji!). */
+function drawBiomePlaqueEmblem(c: CanvasRenderingContext2D, stage: number, elapsed: number): void {
   c.save();
-  c.translate(x, y);
-  c.rotate(angle + Math.PI / 2);
-
-  const chug = departing ? Math.sin(t * 28) * 1.6 : Math.sin(t * 4.5) * 0.5;
-  c.translate(0, chug);
-
-  const haloR = departing ? 58 : 48 + Math.sin(t * 3.5) * 5;
-  const hg = c.createRadialGradient(0, 6, 8, 0, 6, haloR);
-  hg.addColorStop(0, 'rgba(255, 234, 118, 0.72)');
-  hg.addColorStop(1, 'rgba(255, 234, 118, 0)');
-  c.fillStyle = hg;
-  c.beginPath();
-  c.arc(0, 6, haloR, 0, Math.PI * 2);
-  c.fill();
-
-  c.fillStyle = 'rgba(34, 16, 52, 0.38)';
-  c.beginPath();
-  c.ellipse(5, 14, 22, 46, 0, 0, Math.PI * 2);
-  c.fill();
-
-  const beam = c.createRadialGradient(0, -38, 3, 0, -68, 56);
-  beam.addColorStop(0, departing ? 'rgba(255, 250, 178, 0.94)' : 'rgba(255, 246, 184, 0.72)');
-  beam.addColorStop(1, 'rgba(255, 224, 110, 0)');
-  c.fillStyle = beam;
-  c.beginPath();
-  c.moveTo(-8, -28);
-  c.lineTo(-34, -88);
-  c.lineTo(34, -88);
-  c.lineTo(8, -28);
-  c.closePath();
-  c.fill();
-
-  // Royal Indigo-and-Gold Star-Coal Tender Car
-  c.fillStyle = '#4e2f8f';
   c.strokeStyle = INK;
-  c.lineWidth = 2.6;
-  c.beginPath();
-  c.roundRect(-14, 30, 28, 28, 5);
-  c.fill();
-  c.stroke();
-  c.fillStyle = '#ffcf56';
-  c.fillRect(-14, 41, 28, 4);
-  c.fillStyle = '#291a3d';
-  c.beginPath();
-  c.arc(-4, 38, 4.5, 0, Math.PI * 2);
-  c.arc(4, 39, 4.5, 0, Math.PI * 2);
-  c.arc(0, 48, 5, 0, Math.PI * 2);
-  c.fill();
-  c.strokeStyle = INK;
-  c.lineWidth = 3.5;
-  c.beginPath();
-  c.moveTo(0, 25);
-  c.lineTo(0, 32);
-  c.stroke();
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
 
-  // Brass cowcatcher prow
-  c.fillStyle = '#ffcf56';
-  c.strokeStyle = INK;
-  c.lineWidth = 2.6;
-  c.beginPath();
-  c.moveTo(-14, -24);
-  c.lineTo(0, -40);
-  c.lineTo(14, -24);
-  c.closePath();
-  c.fill();
-  c.stroke();
+  if (stage === 1) {
+    // W1: Sunlit emerald meadow hill + miniature red-roofed cottage + daisy
+    c.fillStyle = '#82d85a';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.arc(0, 15, 21, Math.PI, 0);
+    c.closePath();
+    c.fill();
+    c.stroke();
 
-  // Lacquered crimson iron boiler
-  const bG = c.createLinearGradient(-16, 0, 16, 0);
-  bG.addColorStop(0, '#ff7888');
-  bG.addColorStop(0.5, '#d4243e');
-  bG.addColorStop(1, '#851326');
-  c.fillStyle = bG;
-  c.beginPath();
-  c.roundRect(-15.5, -26, 31, 46, 9);
-  c.fill();
-  c.stroke();
-  c.fillStyle = '#ffcf56';
-  c.fillRect(-15.5, -16, 31, 4);
-  c.fillRect(-15.5, -4, 31, 4);
+    // Cute miniature cottage
+    c.fillStyle = '#fff5dc';
+    c.fillRect(-10, -3, 13, 11);
+    c.strokeRect(-10, -3, 13, 11);
+    c.fillStyle = '#e6495c';
+    c.beginPath();
+    c.moveTo(-13, -2);
+    c.lineTo(-3.5, -12);
+    c.lineTo(6, -2);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#ffcf56';
+    c.fillRect(-6, 1, 5, 5);
 
-  // Carved walnut engineer cab
-  c.fillStyle = '#995724';
-  c.beginPath();
-  c.roundRect(-17.5, 4, 35, 24, 6);
-  c.fill();
-  c.stroke();
-  c.fillStyle = '#ffdf78';
-  c.beginPath();
-  c.roundRect(-11.5, 9, 23, 13, 3.5);
-  c.fill();
-  c.stroke();
+    // Sunny yellow meadow flower on right
+    c.fillStyle = '#ffdf66';
+    c.beginPath();
+    c.arc(10, 4, 5.2, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#eb5e70';
+    c.beginPath();
+    c.arc(10, 4, 2.2, 0, Math.PI * 2);
+    c.fill();
+  } else if (stage === 2) {
+    // W2: Terracotta canyon mesa + spinning miniature wooden windmill
+    c.fillStyle = '#d96c30';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.moveTo(-19, 13);
+    c.lineTo(-14, -4);
+    c.lineTo(-2, -4);
+    c.lineTo(3, 13);
+    c.closePath();
+    c.fill();
+    c.stroke();
 
-  // Smokestack & brass dome
-  c.fillStyle = '#2d253d';
-  c.beginPath();
-  c.arc(0, -17, 7, 0, Math.PI * 2);
-  c.fill();
-  c.stroke();
-  c.fillStyle = '#ffcf56';
-  c.beginPath();
-  c.arc(0, -17, 3.4, 0, Math.PI * 2);
-  c.fill();
+    // Windmill tower
+    c.fillStyle = '#c48342';
+    c.beginPath();
+    c.moveTo(4, 13);
+    c.lineTo(7, -6);
+    c.lineTo(13, -6);
+    c.lineTo(16, 13);
+    c.closePath();
+    c.fill();
+    c.stroke();
 
+    // Gently spinning miniature windmill blades
+    c.save();
+    c.translate(10, -7);
+    c.rotate(elapsed * 1.1);
+    c.strokeStyle = INK;
+    c.lineWidth = 2.6;
+    for (let k = 0; k < 4; k++) {
+      c.rotate(Math.PI * 0.5);
+      c.fillStyle = '#fff5d8';
+      c.beginPath();
+      c.roundRect(-2, -13, 4, 12, 1.5);
+      c.fill();
+      c.stroke();
+    }
+    c.fillStyle = '#ffcf56';
+    c.beginPath();
+    c.arc(0, 0, 3, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+    c.restore();
+  } else if (stage === 3) {
+    // W3: Frosted alpine snow peak (left) + fiery crimson autumn maple leaf (right)
+    c.fillStyle = '#7bb8e8';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.moveTo(-19, 12);
+    c.lineTo(-7, -14);
+    c.lineTo(5, 12);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.moveTo(-12.5, -2);
+    c.lineTo(-7, -14);
+    c.lineTo(-1.5, -2);
+    c.lineTo(-4.5, 1);
+    c.lineTo(-7, -2.5);
+    c.lineTo(-9.5, 1);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    // Maple leaf on right
+    c.fillStyle = '#eb4c2d';
+    c.beginPath();
+    c.moveTo(9, 12);
+    c.lineTo(9, 6);
+    c.lineTo(2, 5);
+    c.lineTo(5, 0);
+    c.lineTo(2, -4);
+    c.lineTo(7, -4);
+    c.lineTo(9.5, -12);
+    c.lineTo(12, -4);
+    c.lineTo(17, -4);
+    c.lineTo(14, 0);
+    c.lineTo(17, 5);
+    c.lineTo(10, 6);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  } else if (stage === 4) {
+    // W4: Pearlescent coral seashell + glowing golden twilight crescent
+    c.fillStyle = '#ff9cb0';
+    c.lineWidth = 2.1;
+    c.beginPath();
+    c.moveTo(-15, 7);
+    c.quadraticCurveTo(-18, -8, -4, -10);
+    c.quadraticCurveTo(9, -8, 6, 7);
+    c.quadraticCurveTo(-4, 13, -15, 7);
+    c.closePath();
+    c.fill();
+    c.stroke();
+    c.fillStyle = '#fff9d6';
+    c.beginPath();
+    c.arc(-4.5, 2, 4.6, 0, Math.PI * 2);
+    c.fill();
+    c.stroke();
+
+    // Crescent moon upper-right
+    c.fillStyle = '#ffe170';
+    c.beginPath();
+    c.arc(10, -7, 7.5, 0.4, Math.PI * 1.85);
+    c.quadraticCurveTo(8, -7, 15.5, -3.5);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  } else {
+    // W5: Faceted amethyst crystal spires + golden royal crown
+    c.fillStyle = '#a96eff';
+    c.lineWidth = 2.2;
+    c.beginPath();
+    c.moveTo(-15, 13);
+    c.lineTo(-10, -8);
+    c.lineTo(-4, 13);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = '#7c42d9';
+    c.beginPath();
+    c.moveTo(4, 13);
+    c.lineTo(10, -6);
+    c.lineTo(16, 13);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    c.fillStyle = '#cf9eff';
+    c.beginPath();
+    c.moveTo(-7, 13);
+    c.lineTo(0, -15);
+    c.lineTo(7, 13);
+    c.closePath();
+    c.fill();
+    c.stroke();
+
+    // Mini royal crown perched on center crystal
+    c.fillStyle = '#ffcf56';
+    c.beginPath();
+    c.moveTo(-7, -10);
+    c.lineTo(-8, -18);
+    c.lineTo(-3, -13.5);
+    c.lineTo(0, -20);
+    c.lineTo(3, -13.5);
+    c.lineTo(8, -18);
+    c.lineTo(7, -10);
+    c.closePath();
+    c.fill();
+    c.stroke();
+  }
   c.restore();
 }
 
-interface StationStamp {
-  canvas: HTMLCanvasElement;
-  anchorX: number;
-  anchorY: number;
-  w: number;
-  h: number;
+/**
+ * Draw an interactive biome-themed cartographic signboard directly on the LEFT flank
+ * of the map canvas beside its region (moves & zooms naturally with the island!).
+ */
+function drawWorldBiomePlaque(
+  ctx: CanvasRenderingContext2D,
+  spec: WorldBiomePlaqueSpec,
+  isCurrent: boolean,
+  isHovered: boolean,
+  alpha: number,
+  elapsed: number,
+): void {
+  if (alpha <= 0.03) return;
+  const hw = spec.w * 0.5;
+  const hh = spec.h * 0.5;
+  const tipX = spec.x + hw + 18;
+  const hoverLift = isHovered ? 10 : 0;
+  const scale = isHovered ? 1.055 : 1;
+
+  ctx.save();
+  ctx.globalAlpha = alpha;
+
+  // 1. Subtle gilded cartographic tether line pointing horizontally to the biome's western coast
+  const coastTargetX = spec.coastAnchorX - 18;
+  if (coastTargetX > tipX + 24) {
+    const lineGrad = ctx.createLinearGradient(tipX, spec.y, coastTargetX, spec.y);
+    lineGrad.addColorStop(0, isHovered ? 'rgba(255, 224, 110, 0.92)' : 'rgba(255, 245, 210, 0.62)');
+    lineGrad.addColorStop(0.7, isHovered ? 'rgba(255, 224, 110, 0.55)' : 'rgba(255, 245, 210, 0.34)');
+    lineGrad.addColorStop(1, 'rgba(255, 245, 210, 0.72)');
+    ctx.strokeStyle = lineGrad;
+    ctx.lineWidth = isHovered ? 4 : 2.8;
+    ctx.setLineDash([10, 9]);
+    ctx.lineDashOffset = isHovered ? -elapsed * 28 : 0;
+    ctx.beginPath();
+    ctx.moveTo(tipX + hoverLift, spec.y);
+    ctx.lineTo(coastTargetX, spec.y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Small brass cartographic coast pin dot
+    ctx.fillStyle = isHovered || isCurrent ? '#ffdf66' : '#fff5d4';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.arc(coastTargetX, spec.y, isHovered ? 7.5 : 5.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // 2. Main Biome-Themed Swallowtail Banner Plaque
+  ctx.translate(spec.x + hoverLift, spec.y);
+  ctx.scale(scale, scale);
+
+  // Radiant glow halo behind active or hovered biome plaque
+  if (isHovered || isCurrent) {
+    const glowR = hw + 38;
+    const gg = ctx.createRadialGradient(0, 0, hh * 0.5, 0, 0, glowR);
+    gg.addColorStop(0, spec.glowColor);
+    gg.addColorStop(1, 'rgba(255, 224, 120, 0)');
+    ctx.fillStyle = gg;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, glowR, hh + 28, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  const traceBannerShape = (ox: number, oy: number, inset = 0) => {
+    const l = -hw + inset + ox;
+    const r = hw - inset + ox;
+    const t = -hh + inset + oy;
+    const b = hh - inset + oy;
+    const rad = Math.max(8, 22 - inset);
+    const pointTip = r + Math.max(8, 20 - inset * 0.7);
+    ctx.beginPath();
+    ctx.moveTo(l + rad, t);
+    ctx.lineTo(r - 4, t);
+    ctx.lineTo(pointTip, oy);
+    ctx.lineTo(r - 4, b);
+    ctx.lineTo(l + rad, b);
+    ctx.quadraticCurveTo(l, b, l, b - rad);
+    ctx.lineTo(l, t + rad);
+    ctx.quadraticCurveTo(l, t, l + rad, t);
+    ctx.closePath();
+  };
+
+  // Grounded deep shadow
+  ctx.fillStyle = 'rgba(20, 32, 68, 0.36)';
+  traceBannerShape(7, 9, 0);
+  ctx.fill();
+
+  // Tactile 3D dark ink extrusion lip
+  ctx.fillStyle = INK;
+  traceBannerShape(0, 7, 0);
+  ctx.fill();
+
+  // Biome-themed rich gradient fill
+  const bg = ctx.createLinearGradient(-hw, -hh, hw, hh);
+  bg.addColorStop(0, spec.gradStart);
+  bg.addColorStop(1, spec.gradEnd);
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 4.4;
+  ctx.lineJoin = 'round';
+  traceBannerShape(0, 0, 0);
+  ctx.fill();
+  ctx.stroke();
+
+  // Soft sunlit top sheen
+  ctx.save();
+  traceBannerShape(0, 0, 2);
+  ctx.clip();
+  const topSheen = ctx.createLinearGradient(0, -hh, 0, 0);
+  topSheen.addColorStop(0, 'rgba(255, 255, 255, 0.28)');
+  topSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+  ctx.fillStyle = topSheen;
+  ctx.fillRect(-hw, -hh, spec.w + 26, hh);
+  ctx.restore();
+
+  // Dashed embroidered storybook inner seam
+  ctx.strokeStyle = spec.rimColor;
+  ctx.lineWidth = 2.2;
+  ctx.setLineDash([8, 6]);
+  traceBannerShape(0, 0, 6.5);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // 3. Left Circular Cream-Gold Biome Crest Medallion
+  const medX = -hw + 44;
+  ctx.fillStyle = '#fff9e6';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3.4;
+  ctx.beginPath();
+  ctx.arc(medX, 0, 28, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.save();
+  ctx.translate(medX, 1);
+  drawBiomePlaqueEmblem(ctx, spec.stage, elapsed);
+  ctx.restore();
+
+  // 4. Stage Pill (`W1`..`W5`) + Bold Readable Title & Module Subtitle
+  const textX = medX + 38;
+  // W# Tag Pill
+  ctx.fillStyle = spec.tagBg;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(textX, -25, 42, 22, 999);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = spec.tagText;
+  ctx.font = '700 13.5px "DynaPuff", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`W${spec.stage}`, textX + 21, -13.5);
+
+  // Biome Title
+  ctx.font = '700 20.5px "DynaPuff", sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 4.5;
+  ctx.strokeStyle = 'rgba(43, 22, 62, 0.82)';
+  ctx.strokeText(spec.title, textX + 49, -13);
+  ctx.fillStyle = '#fffdf7';
+  ctx.fillText(spec.title, textX + 49, -13);
+
+  // Module Subtitle
+  ctx.font = '700 13.5px "Mali", "DynaPuff", sans-serif';
+  ctx.fillStyle = 'rgba(255, 248, 228, 0.94)';
+  ctx.fillText(spec.subtitle, textX + 2, 16);
+
+  // Active stage gleaming golden star badge inside the right tail
+  if (isCurrent) {
+    const sx = hw - 14;
+    const pulse = 1 + Math.sin(elapsed * 4.2) * 0.1;
+    ctx.save();
+    ctx.translate(sx, 0);
+    ctx.scale(pulse, pulse);
+    ctx.fillStyle = '#ffdf5c';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let i = 0; i < 8; i++) {
+      const a = (i * Math.PI) / 4 - Math.PI / 2;
+      const r = i % 2 === 0 ? 11 : 4.8;
+      if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+      else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.restore();
 }
 
 export class PapercraftMapRenderer {
   private readonly tiles: WorldTile[];
-  private readonly windmillHubs: WindmillSailAnchor[];
-  private readonly animatedProps: WorldProp[];
+  private readonly anchors: BakedPropAnchors;
+  private readonly livingWorld: LivingWorldController;
   private readonly stationStamps = new Map<string, StationStamp>();
   private readonly steam: MapSteamPuff[] = [];
   private steamAcc = 0;
   private cloudOpacity = 1;
   private cloudInitialized = false;
+  private trainWheelAngle = 0;
+  private lastTrainDist = 96;
+  private lastTrainTrackId = '';
+  private lastFacingDir: 1 | -1 = 1;
+  private lastSmokeMouth = {
+    x: WORLD_STATIONS[HOME_NODE_ID].x - 115,
+    y: WORLD_STATIONS[HOME_NODE_ID].y - 34,
+  };
+  private lastTrainPos: { x: number; y: number } = {
+    x: WORLD_STATIONS[HOME_NODE_ID].x - 115,
+    y: WORLD_STATIONS[HOME_NODE_ID].y + 12,
+  };
+
+  /** Exact live world coordinates of Dedot's locomotive for the bottom-right "Lokasi Dedot" navigator! */
+  public getTrainWorldPos(): { x: number; y: number } {
+    return { x: this.lastTrainPos.x, y: this.lastTrainPos.y };
+  }
 
   constructor(_ctx: CanvasRenderingContext2D) {
     const baked = buildTiledWorldBoard();
     this.tiles = baked.tiles;
-    this.windmillHubs = baked.windmillHubs;
-    this.animatedProps = WORLD_PROPS.filter((p) => ANIMATED_PROP_KINDS.has(p.kind));
+    this.anchors = baked.anchors;
+    this.livingWorld = new LivingWorldController();
   }
 
-  /**
-   * Cache non-hovered locked/cleared/skipped stations onto small crisp offscreen stamps
-   * so full-continent zoom (showing all 11 stations at once) stays locked at 60 FPS!
-   * Active/selectable/hovered/selected stations always render live at 60 FPS!
-   */
   private getOrBuildStationStamp(
     spec: WorldStationSpec,
     node: MapNodeData,
@@ -2167,7 +972,16 @@ export class PapercraftMapRenderer {
     elapsed: number,
     dt: number,
   ): void {
-    const { map, selectedId, hoveredId, cloudFogEnabled, departure, camera, pointerNormX } = state;
+    const {
+      map,
+      selectedId,
+      hoveredId,
+      hoveredRegionStage = null,
+      cloudFogEnabled,
+      departure,
+      camera,
+      pointerNormX,
+    } = state;
 
     const targetFog = cloudFogEnabled ? 1 : 0;
     if (!this.cloudInitialized) {
@@ -2181,9 +995,9 @@ export class PapercraftMapRenderer {
       map.nodes.find((n) => n.selectable)?.stage ?? (map.is_run_victory ? 6 : 1);
     const parkedStationId = map.last_cleared_node_id ?? HOME_NODE_ID;
 
-    // Identify ONLY active/highlighted or cleared railway tracks to overlay vibrantly on top of pre-baked static tracks!
-    const highlightedTracks: CubicTrack[] = [];
-    const clearedTracks: CubicTrack[] = [];
+    // Resolve active golden routes & exact emerald cleared path!
+    const highlightedTracks: ScenicTrack[] = [];
+    const clearedTracks: ScenicTrack[] = [];
     const hiSet = new Set<string>();
     const clSet = new Set<string>();
 
@@ -2214,35 +1028,33 @@ export class PapercraftMapRenderer {
             }
           }
         }
-        if (n.cleared) {
-          for (const tr of getExactTrainRoute(HOME_NODE_ID, n.node_id)) {
-            if (!clSet.has(tr.id)) {
-              clSet.add(tr.id);
-              clearedTracks.push(tr);
-            }
-          }
-          for (const nextId of n.next_nodes) {
-            const dst = map.nodes.find((x) => x.node_id === nextId);
-            if (dst?.cleared) {
-              for (const tr of getExactTrainRoute(n.node_id, dst.node_id)) {
-                if (!clSet.has(tr.id)) {
-                  clSet.add(tr.id);
-                  clearedTracks.push(tr);
-                }
-              }
-            }
-          }
+      }
+    }
+
+    // Exact cleared emerald trail from visited_path (fallback to cleared nodes)
+    const chain = map.visited_path && map.visited_path.length > 0
+      ? [HOME_NODE_ID, ...map.visited_path]
+      : [HOME_NODE_ID, ...map.nodes.filter((n) => n.cleared).sort((a, b) => a.stage - b.stage).map((n) => n.node_id)];
+    for (let i = 0; i < chain.length - 1; i++) {
+      for (const tr of getExactTrainRoute(chain[i], chain[i + 1])) {
+        if (!clSet.has(tr.id)) {
+          clSet.add(tr.id);
+          clearedTracks.push(tr);
         }
       }
     }
 
-    // 1. Seamless Infinite Sunlit Ocean Gradient Backdrop (ZERO vertical edge seams at any zoom!)
+    // Update living world particle simulation
+    this.livingWorld.update(dt, elapsed, this.anchors, activeStage, this.cloudOpacity);
+
+    // 1. Seamless Infinite Sunlit Ocean Gradient Backdrop (ZERO rectangular box at ANY zoom!)
     ctx.save();
     const topScreenY = viewH * 0.5 + (0 - camera.y) * camera.zoom;
     const botScreenY = viewH * 0.5 + (WORLD_H - camera.y) * camera.zoom;
     const outerSeaG = ctx.createLinearGradient(0, topScreenY, 0, botScreenY);
-    outerSeaG.addColorStop(0, '#2a90cf');
-    outerSeaG.addColorStop(0.45, '#3aa7e0');
+    outerSeaG.addColorStop(0, '#278ac8');
+    outerSeaG.addColorStop(0.32, '#329cd8');
+    outerSeaG.addColorStop(0.68, '#41b0e6');
     outerSeaG.addColorStop(1, '#4dbcee');
     ctx.fillStyle = outerSeaG;
     ctx.fillRect(0, 0, viewW, viewH);
@@ -2251,15 +1063,18 @@ export class PapercraftMapRenderer {
     ctx.scale(camera.zoom, camera.zoom);
     ctx.translate(-camera.x, -camera.y);
 
-    // Visible world bounds for aggressive frustum culling!
-    const halfW = (viewW * 0.5) / camera.zoom + 160;
-    const halfH = (viewH * 0.5) / camera.zoom + 180;
+    // Frustum culling bounds
+    const halfW = (viewW * 0.5) / camera.zoom + 180;
+    const halfH = (viewH * 0.5) / camera.zoom + 190;
     const minX = camera.x - halfW;
     const maxX = camera.x + halfW;
     const minY = camera.y - halfH;
     const maxY = camera.y + halfH;
 
-    // 2. BLIT ONLY VISIBLE PRE-BAKED 512×512 ISLAND TILES (~0.4 ms total!)
+    // 1B. Infinite seamless atlas grid, unclipped compass rays & outer-sea wave crests
+    drawInfiniteOceanBackdropDetails(ctx, elapsed, minX, maxX, minY, maxY);
+
+    // 2. BLIT VISIBLE TRANSPARENT-OCEAN PRE-BAKED 512×512 TILES (~0.4 ms total!)
     for (const tile of this.tiles) {
       if (
         tile.wx + tile.ww < minX ||
@@ -2272,118 +1087,267 @@ export class PapercraftMapRenderer {
       ctx.drawImage(tile.canvas, tile.wx, tile.wy, tile.ww + 1.5, tile.wh + 1.5);
     }
 
-    // 3. OVERLAY ONLY CLEARED & ACTIVE HIGHLIGHTED TRACKS (1–4 tracks instead of 24 -> 10× faster!)
+    // 3. LIVE ANIMATED OCEAN SURF, FLOWING RIVERS, WATERFALLS, COMPASS ROSE, WHALE & VESSELS!
+    drawAnimatedWaterAndOceanLife(ctx, elapsed, minX, maxX, minY, maxY);
+
+    // 4. WATER-ANCHORED COASTAL HARBOR PIERS (extending over water with bobbing moored boats!)
+    for (const harbor of COASTAL_HARBORS) {
+      if (
+        harbor.shoreX < minX - 160 ||
+        harbor.shoreX > maxX + 160 ||
+        harbor.shoreY < minY - 160 ||
+        harbor.shoreY > maxY + 160
+      ) {
+        continue;
+      }
+      drawCoastalHarborPier(ctx, harbor, elapsed, true);
+    }
+
+    // 5. OVERLAY CLEARED & ACTIVE GOLDEN SCENIC TRACKS (arc-length uniform sleepers + glowing motes!)
     for (const tr of clearedTracks) {
-      drawSingleTrack(ctx, tr, 'cleared', elapsed);
+      drawScenicTrack(ctx, tr, 'cleared', elapsed);
     }
     for (const tr of highlightedTracks) {
-      drawSingleTrack(ctx, tr, 'highlighted', elapsed);
+      drawScenicTrack(ctx, tr, 'highlighted', elapsed);
     }
 
-    // Re-stamp brass turntable switch caps on active junctions
-    for (const [jId, jp] of Object.entries(RAILWAY_JUNCTIONS)) {
-      if (jp.x < minX || jp.x > maxX || jp.y < minY || jp.y > maxY) continue;
-      const jStage = jId === 'j01' ? 1 : jId.startsWith('j23') ? 3 : 4;
-      if (jStage > activeStage && this.cloudOpacity > 0.78) continue;
-      ctx.save();
-      ctx.translate(jp.x, jp.y);
-      ctx.fillStyle = '#e8c484';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.arc(0, 0, 17, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#ffdf75';
-      ctx.beginPath();
-      ctx.arc(0, 0, 7.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-    }
+    // 6. COMPUTE ARTICULATED 2-CAR CURVE-FOLLOWING POSE OF `DEDOT EXPRESS` ALONG ACTIVE SPLINE!
+    const CAR_COUPLING_DIST = 41;
+    const sampleRouteAtDist = (segs: ScenicTrack[], dist: number): SplinePose => {
+      let rem = Math.max(0, dist);
+      for (let i = 0; i < segs.length; i++) {
+        const s = segs[i];
+        if (rem <= s.totalLength || i === segs.length - 1) {
+          return evalSplineAtDistance(s.samples, s.totalLength, Math.min(s.totalLength, rem));
+        }
+        rem -= s.totalLength;
+      }
+      return evalSplineAtDistance(segs[0].samples, segs[0].totalLength, 0);
+    };
 
-    // 4. COMPUTE EXACT ON-RAIL POSITION OF `DEDOT EXPRESS` LOCOMOTIVE
-    let trainX = RAILWAY_JUNCTIONS.j01.x;
-    let trainY = RAILWAY_JUNCTIONS.j01.y + 30;
-    let trainAng = -Math.PI / 2;
+    let trainPose: ArticulatedTrainPose;
+    let currentDist = this.lastTrainDist;
+    let activeTrackId = this.lastTrainTrackId;
 
     if (departure && departure.route.length > 0) {
       const segs = departure.route;
-      const scaled = Math.min(0.9999, Math.max(0, departure.progress)) * segs.length;
-      const segIdx = Math.min(segs.length - 1, Math.floor(scaled));
-      const pose = evalTrack(segs[segIdx], scaled - segIdx);
-      trainX = pose.x;
-      trainY = pose.y;
-      trainAng = Math.atan2(pose.ty, pose.tx);
-    } else {
-      const firstReachable = map.nodes.find((n) => n.selectable);
-      const parkRoute = firstReachable
-        ? getExactTrainRoute(parkedStationId, firstReachable.node_id)
-        : [];
-      if (parkRoute.length > 0) {
-        const tPark = parkedStationId === HOME_NODE_ID ? 0.68 : 0.22;
-        const pose = evalTrack(parkRoute[0], tPark);
-        trainX = pose.x;
-        trainY = pose.y;
-        trainAng = Math.atan2(pose.ty, pose.tx);
+      let totalDist = 0;
+      for (const s of segs) totalDist += s.totalLength;
+      const locoDist = Math.max(CAR_COUPLING_DIST + 4, Math.min(totalDist, departure.progress * totalDist));
+      const tenderDist = Math.max(0, locoDist - CAR_COUPLING_DIST);
+      const locoP = sampleRouteAtDist(segs, locoDist);
+      const tenderP = sampleRouteAtDist(segs, tenderDist);
+      const locoAng = Math.atan2(locoP.ty, locoP.tx);
+      const tenderAng = Math.atan2(tenderP.ty, tenderP.tx);
+      if (Math.abs(locoP.tx) > 0.12) {
+        this.lastFacingDir = locoP.tx < 0 ? -1 : 1;
+      }
+      activeTrackId = segs[0].id;
+      currentDist = locoDist;
+      const deltaD = activeTrackId === this.lastTrainTrackId ? currentDist - this.lastTrainDist : 6;
+      this.trainWheelAngle += deltaD / 8.5;
+
+      trainPose = {
+        locoX: locoP.x,
+        locoY: locoP.y,
+        locoAngle: locoAng,
+        tenderX: tenderP.x,
+        tenderY: tenderP.y,
+        tenderAngle: tenderAng,
+        facingDir: this.lastFacingDir,
+        wheelAngle: this.trainWheelAngle,
+        departing: true,
+      };
+    } else if (map.active_node_id) {
+      // CASE A — Ongoing Combat / Node Already Chosen!
+      // Kereta DIAM TENANG tepat di belakang node aktif (di rel masuknya), sejajar lekukan rel!
+      const activeRoute = getExactTrainRoute(parkedStationId, map.active_node_id);
+      if (activeRoute.length > 0) {
+        const tr = activeRoute[activeRoute.length - 1];
+        activeTrackId = tr.id;
+        const parkBehindDist = Math.max(CAR_COUPLING_DIST + 10, tr.totalLength - 112);
+        const tenderDist = Math.max(2, parkBehindDist - CAR_COUPLING_DIST);
+        const locoP = evalSplineAtDistance(tr.samples, tr.totalLength, parkBehindDist);
+        const tenderP = evalSplineAtDistance(tr.samples, tr.totalLength, tenderDist);
+        const locoAng = Math.atan2(locoP.ty, locoP.tx);
+        const tenderAng = Math.atan2(tenderP.ty, tenderP.tx);
+        if (Math.abs(locoP.tx) > 0.12) {
+          this.lastFacingDir = locoP.tx < 0 ? -1 : 1;
+        }
+        currentDist = parkBehindDist;
+        // Wheels stay 100% still — kereta diam di belakang node aktif!
+        trainPose = {
+          locoX: locoP.x,
+          locoY: locoP.y,
+          locoAngle: locoAng,
+          tenderX: tenderP.x,
+          tenderY: tenderP.y,
+          tenderAngle: tenderAng,
+          facingDir: this.lastFacingDir,
+          wheelAngle: this.trainWheelAngle,
+          departing: false,
+        };
       } else {
-        const pSpec = WORLD_STATIONS[parkedStationId] ?? WORLD_STATIONS[HOME_NODE_ID];
-        trainX = pSpec.x + 88;
-        trainY = pSpec.y - 24;
-        trainAng = -Math.PI / 2;
+        const aSpec = WORLD_STATIONS[map.active_node_id] ?? WORLD_STATIONS[HOME_NODE_ID];
+        trainPose = {
+          locoX: aSpec.x - 74,
+          locoY: aSpec.y + 16,
+          locoAngle: 0,
+          tenderX: aSpec.x - 115,
+          tenderY: aSpec.y + 16,
+          tenderAngle: 0,
+          facingDir: 1,
+          wheelAngle: this.trainWheelAngle,
+          departing: false,
+        };
+      }
+    } else {
+      // CASE B — Memilih Node Berikutnya!
+      // Kereta HANYA bergerak halus menyusuri lekukan rel ketika pemain meng-hover / memilih cabang,
+      // dan diam tenang di tempat parkir saat tidak sedang memilih cabang!
+      const inspectId = hoveredId ?? selectedId;
+      const activelyChoosing = map.nodes.find((n) => n.node_id === inspectId && n.selectable) ?? null;
+      const defaultBranch = map.nodes.find((n) => n.selectable) ?? null;
+      const chosenTarget = activelyChoosing ?? defaultBranch;
+      const parkRoute = chosenTarget
+        ? getExactTrainRoute(parkedStationId, chosenTarget.node_id)
+        : [];
+
+      if (parkRoute.length > 0) {
+        const tr = parkRoute[0];
+        const switchedBranch = tr.id !== this.lastTrainTrackId;
+        activeTrackId = tr.id;
+
+        const restDist = Math.min(tr.totalLength * 0.2, Math.max(CAR_COUPLING_DIST + 26, 74));
+        const previewDist = Math.min(
+          tr.totalLength - 78,
+          Math.max(restDist + 56, tr.totalLength * 0.36),
+        );
+
+        // If switching to another branch while hovering, start smoothly from station exit!
+        let baseDist = switchedBranch ? Math.max(CAR_COUPLING_DIST + 12, restDist * 0.65) : this.lastTrainDist;
+        baseDist = Math.max(CAR_COUPLING_DIST + 6, Math.min(tr.totalLength - 24, baseDist));
+
+        const targetDist = activelyChoosing ? previewDist : restDist;
+        const stepK = Math.min(1, dt * 4.6);
+        const locoDist =
+          Math.abs(targetDist - baseDist) < 0.6 ? targetDist : baseDist + (targetDist - baseDist) * stepK;
+        const tenderDist = Math.max(2, locoDist - CAR_COUPLING_DIST);
+
+        const locoP = evalSplineAtDistance(tr.samples, tr.totalLength, locoDist);
+        const tenderP = evalSplineAtDistance(tr.samples, tr.totalLength, tenderDist);
+        const locoAng = Math.atan2(locoP.ty, locoP.tx);
+        const tenderAng = Math.atan2(tenderP.ty, tenderP.tx);
+
+        if (Math.abs(locoP.tx) > 0.14) {
+          this.lastFacingDir = locoP.tx < 0 ? -1 : 1;
+        }
+        currentDist = locoDist;
+        const deltaD = locoDist - baseDist;
+        // Wheels & pistons ONLY spin when train is actually gliding along the rail!
+        if (Math.abs(deltaD) > 0.05) {
+          this.trainWheelAngle += deltaD / 8.2;
+        }
+
+        trainPose = {
+          locoX: locoP.x,
+          locoY: locoP.y,
+          locoAngle: locoAng,
+          tenderX: tenderP.x,
+          tenderY: tenderP.y,
+          tenderAngle: tenderAng,
+          facingDir: this.lastFacingDir,
+          wheelAngle: this.trainWheelAngle,
+          departing: false,
+        };
+      } else {
+        // Run victory — parked proudly & still right behind Lord Somnus Citadel!
+        const lastClearedId = map.last_cleared_node_id ?? HOME_NODE_ID;
+        const prevId =
+          map.visited_path && map.visited_path.length >= 2
+            ? map.visited_path[map.visited_path.length - 2]
+            : HOME_NODE_ID;
+        const finalRoute = getExactTrainRoute(prevId, lastClearedId);
+        if (finalRoute.length > 0) {
+          const tr = finalRoute[finalRoute.length - 1];
+          const parkDist = Math.max(CAR_COUPLING_DIST + 10, tr.totalLength - 78);
+          const locoP = evalSplineAtDistance(tr.samples, tr.totalLength, parkDist);
+          const tenderP = evalSplineAtDistance(tr.samples, tr.totalLength, parkDist - CAR_COUPLING_DIST);
+          trainPose = {
+            locoX: locoP.x,
+            locoY: locoP.y,
+            locoAngle: Math.atan2(locoP.ty, locoP.tx),
+            tenderX: tenderP.x,
+            tenderY: tenderP.y,
+            tenderAngle: Math.atan2(tenderP.ty, tenderP.tx),
+            facingDir: locoP.tx < 0 ? -1 : 1,
+            wheelAngle: this.trainWheelAngle,
+            departing: false,
+          };
+        } else {
+          const pSpec = WORLD_STATIONS[lastClearedId] ?? WORLD_STATIONS[HOME_NODE_ID];
+          trainPose = {
+            locoX: pSpec.x + 84,
+            locoY: pSpec.y - 22,
+            locoAngle: 0,
+            tenderX: pSpec.x + 43,
+            tenderY: pSpec.y - 22,
+            tenderAngle: 0,
+            facingDir: 1,
+            wheelAngle: this.trainWheelAngle,
+            departing: false,
+          };
+        }
       }
     }
 
-    // Emit lightweight steam puffs
+    this.lastTrainDist = currentDist;
+    this.lastTrainTrackId = activeTrackId;
+    this.lastTrainPos.x = trainPose.locoX;
+    this.lastTrainPos.y = trainPose.locoY;
+
+    // Emit locomotive steam puffs directly from the articulated 2.5D smokestack mouth!
     this.steamAcc += dt;
-    const steamRate = departure ? 0.06 : 0.26;
+    const steamRate = departure ? 0.055 : 0.21;
     if (this.steamAcc >= steamRate) {
       this.steamAcc = 0;
       this.steam.push({
-        x: trainX + (Math.random() - 0.5) * 6,
-        y: trainY - 12,
+        x: this.lastSmokeMouth.x + (Math.random() - 0.5) * 4,
+        y: this.lastSmokeMouth.y,
         r: departure ? 6 + Math.random() * 3.5 : 4.5 + Math.random() * 2,
-        vx: (Math.random() - 0.5) * 14,
+        vx: -trainPose.facingDir * (9 + Math.random() * 10),
         vy: -(24 + Math.random() * 14),
         life: 0,
         maxLife: departure ? 1.15 : 0.95,
       });
     }
 
-    // 5. Y-SORTED DYNAMIC ENTITIES ONLY (~22 animated props + Castle + visible Stations + Train!)
+    // 7. Y-SORTED DYNAMIC HERO ARCHITECTURE, WINDMILL SAILS, STATIONS & TRAIN
     type DrawItem = { sortY: number; draw: () => void };
     const queue: DrawItem[] = [];
 
-    for (const prop of this.animatedProps) {
-      if (prop.x < minX || prop.x > maxX || prop.y < minY || prop.y > maxY) continue;
-      if (prop.regionStage > activeStage && this.cloudOpacity > 0.85) continue;
-      queue.push({
-        sortY: prop.y,
-        draw: () => drawWorldProp(ctx, prop, elapsed, pointerNormX, null),
-      });
-    }
-
-    // Live rotating 4-blade windmill sails ONLY (static wood towers pre-baked on tiles — ZERO CanvasPattern stall!)
-    for (const wm of this.windmillHubs) {
+    // Spinning windmill sails
+    for (const wm of this.anchors.windmills) {
       if (wm.x < minX || wm.x > maxX || wm.y < minY || wm.y > maxY) continue;
-      if (wm.regionStage > activeStage && this.cloudOpacity > 0.85) continue;
+      if (wm.regionStage > activeStage && this.cloudOpacity > 0.88) continue;
       queue.push({
         sortY: wm.y + 4,
-        draw: () => drawWoodenWindmillSails(ctx, wm.hubX, wm.hubY, wm.scale, elapsed * 0.58 + wm.x * 0.01),
+        draw: () => drawWindmillSails(ctx, wm.hubX, wm.hubY, wm.scale, elapsed * 0.62 + wm.x * 0.01),
       });
     }
 
+    // Grand Royal Toybox Castle (Istana Agung Dedot!)
     const homeSpec = WORLD_STATIONS[HOME_NODE_ID];
     if (
-      homeSpec.x >= minX - 120 &&
-      homeSpec.x <= maxX + 120 &&
-      homeSpec.y >= minY - 180 &&
-      homeSpec.y <= maxY + 120
+      homeSpec.x >= minX - 180 &&
+      homeSpec.x <= maxX + 180 &&
+      homeSpec.y >= minY - 240 &&
+      homeSpec.y <= maxY + 140
     ) {
       queue.push({
         sortY: homeSpec.y,
         draw: () => {
-          drawToyboxHomeCastle(
+          drawGrandDedotCastle(
             ctx,
             homeSpec.x,
             homeSpec.y,
@@ -2393,35 +1357,73 @@ export class PapercraftMapRenderer {
             selectedId === HOME_NODE_ID,
           );
           ctx.save();
-          ctx.translate(homeSpec.x, homeSpec.y + 44);
-          ctx.font = '700 15px "Fredoka", sans-serif';
-          const txt = '🏰 Istana Mainan Dedot';
-          const wPill = ctx.measureText(txt).width + 26;
-          ctx.fillStyle =
-            hoveredId === HOME_NODE_ID || selectedId === HOME_NODE_ID ? '#fff4b8' : '#4b2d7d';
+          ctx.translate(homeSpec.x, homeSpec.y + 48);
+          ctx.font = '700 15.5px "DynaPuff", sans-serif';
+          const txt = 'Istana Agung Dedot';
+          const tw = ctx.measureText(txt).width;
+          const wPill = tw + 48;
+          const activeCastle = hoveredId === HOME_NODE_ID || selectedId === HOME_NODE_ID;
+          ctx.fillStyle = activeCastle ? '#fff4b8' : '#4b2d7d';
           ctx.strokeStyle = INK;
           ctx.lineWidth = 3;
           ctx.beginPath();
-          ctx.roundRect(-wPill * 0.5, 0, wPill, 29, 999);
+          ctx.roundRect(-wPill * 0.5, 0, wPill, 30, 999);
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle =
-            hoveredId === HOME_NODE_ID || selectedId === HOME_NODE_ID ? INK : '#fff8dc';
-          ctx.textAlign = 'center';
+
+          // Custom hand-drawn miniature golden castle turret emblem (ZERO emoji!)
+          const ex = -tw * 0.5 - 9;
+          ctx.save();
+          ctx.translate(ex, 15.5);
+          ctx.fillStyle = activeCastle ? '#4b2d7d' : '#ffcf56';
+          ctx.strokeStyle = activeCastle ? '#2b163e' : '#2b163e';
+          ctx.lineWidth = 1.6;
+          ctx.lineJoin = 'round';
+          // Central spire + twin mini turrets
+          ctx.beginPath();
+          ctx.rect(-7, -2, 14, 9);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = activeCastle ? '#eb324e' : '#ff7b8d';
+          ctx.beginPath();
+          ctx.moveTo(-8, -2);
+          ctx.lineTo(-4.5, -7.5);
+          ctx.lineTo(-1, -2);
+          ctx.moveTo(1, -2);
+          ctx.lineTo(4.5, -7.5);
+          ctx.lineTo(8, -2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = activeCastle ? '#ffcf56' : '#fff7cf';
+          ctx.beginPath();
+          ctx.moveTo(-3.2, -2);
+          ctx.lineTo(0, -9.5);
+          ctx.lineTo(3.2, -2);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#2b163e';
+          ctx.beginPath();
+          ctx.arc(0, 7, 2.6, Math.PI, 0);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.fillStyle = activeCastle ? INK : '#fff8dc';
+          ctx.textAlign = 'left';
           ctx.textBaseline = 'middle';
-          ctx.fillText(txt, 0, 15);
+          ctx.fillText(txt, ex + 13, 15.5);
           ctx.restore();
         },
       });
     }
 
+    // All 11 Guardian Stations (skipped cleanly when concealed under dense cloud fog!)
     for (const node of map.nodes) {
       const spec = WORLD_STATIONS[node.node_id];
       if (!spec) continue;
-      if (spec.x < minX - 100 || spec.x > maxX + 100 || spec.y < minY - 150 || spec.y > maxY + 120) {
+      if (spec.x < minX - 110 || spec.x > maxX + 110 || spec.y < minY - 160 || spec.y > maxY + 120) {
         continue;
       }
-      // Completely skip stations deeply veiled by cloud fog (0 CPU cost!)
       if (node.stage > activeStage && this.cloudOpacity > 0.92) continue;
 
       const status: 'selectable' | 'cleared' | 'skipped' | 'locked' = node.cleared
@@ -2472,15 +1474,20 @@ export class PapercraftMapRenderer {
       }
     }
 
+    // Articulated 2-Car Dedot Express Locomotive (hugs curves & updates live smokestack emitter!)
     queue.push({
-      sortY: trainY + 14,
-      draw: () => drawMapDedotLocomotive(ctx, trainX, trainY, trainAng, Boolean(departure), elapsed),
+      sortY: Math.max(trainPose.locoY, trainPose.tenderY) + 14,
+      draw: () => {
+        const mouth = drawArticulatedDedotTrain(ctx, trainPose, elapsed);
+        this.lastSmokeMouth.x = mouth.smokeX;
+        this.lastSmokeMouth.y = mouth.smokeY;
+      },
     });
 
     queue.sort((a, b) => a.sortY - b.sortY);
     for (const item of queue) item.draw();
 
-    // 6. LIGHTWEIGHT LOCOMOTIVE STEAM PUFFS
+    // 8. LOCOMOTIVE STEAM PUFFS
     for (let i = this.steam.length - 1; i >= 0; i--) {
       const p = this.steam[i];
       p.life += dt;
@@ -2504,89 +1511,44 @@ export class PapercraftMapRenderer {
       ctx.restore();
     }
 
-    // 7. CARTOGRAPHIC REGION RIBBONS IN OPEN COASTAL BAYS (ZERO OVERLAP!)
-    for (const reg of BIOME_REGIONS) {
-      if (reg.stage === 0) continue;
-      if (reg.stage > activeStage && this.cloudOpacity > 0.72) continue;
-      const { x: rx, y: ry } = reg.labelPos;
-      if (rx < minX - 180 || rx > maxX + 180 || ry < minY - 60 || ry > maxY + 60) continue;
-      ctx.save();
-      ctx.translate(rx, ry);
-      ctx.font = '700 14px "Fredoka", sans-serif';
-      const label = `W${reg.stage} · ${reg.name.toUpperCase()}`;
-      const lw = ctx.measureText(label).width + 26;
-      ctx.fillStyle = 'rgba(255, 253, 246, 0.94)';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.roundRect(-lw * 0.5, -14, lw, 28, 999);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = reg.badgeColor;
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(label, 0, 1);
-      ctx.restore();
-    }
+    // 9. LIVING WORLD OVERLAY (chimney smoke, soaring birds + shadows, biome particles, lighthouse beam, sways!)
+    this.livingWorld.render(ctx, elapsed, this.anchors, activeStage, this.cloudOpacity, minX, maxX, minY, maxY);
 
-    // 8. ULTRA-FAST CACHED CLOUD-FOG BLITS OVER UNEXPLORED STAGES (0.15 ms total, ZERO shadowBlur!)
-    if (this.cloudOpacity > 0.02) {
-      for (const cl of CLOUD_FOG_CLUSTERS) {
-        if (cl.stage <= activeStage) continue;
-        if (
-          cl.x < minX - 240 ||
-          cl.x > maxX + 240 ||
-          cl.y < minY - 180 ||
-          cl.y > maxY + 180
-        ) {
-          continue;
-        }
-        const popScale = cl.scale * (0.45 + 0.55 * this.cloudOpacity);
-        const driftX = Math.sin(elapsed * 0.45 + cl.driftPhase) * 20;
-        const driftY = Math.cos(elapsed * 0.38 + cl.driftPhase) * 8 - (1 - this.cloudOpacity) * 38;
-        const cx = cl.x + driftX - pointerNormX * 14;
-        const cy = cl.y + driftY;
+    // 10. LUXURY CONTOUR-STITCHED EMBROIDERED CLOUD FOG (100% FULL COVERAGE OF LOCKED REGIONS!)
+    drawLuxuryEmbroideredCloudFog(
+      ctx,
+      activeStage,
+      this.cloudOpacity,
+      elapsed,
+      pointerNormX,
+      minX,
+      maxX,
+      minY,
+      maxY,
+    );
 
-        ctx.save();
-        ctx.globalAlpha = this.cloudOpacity * 0.22;
-        ctx.fillStyle = '#2b163e';
-        ctx.beginPath();
-        ctx.ellipse(cx + 16, cy + 54, 114 * popScale, 34 * popScale, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
-        drawCachedVolumetricCloud(ctx, cx, cy, popScale, this.cloudOpacity * 0.97, true);
+    // 11. INTERACTIVE BIOME-THEMED CARTOGRAPHIC PLAQUES ALONG LEFT FLANK OF THE MAP WORLD!
+    // (Moves & zooms naturally with the island, hidden & unclickable whenever Cloud Fog covers that stage!)
+    for (const plaque of WORLD_BIOME_PLAQUES) {
+      const fogAlpha =
+        plaque.stage > activeStage ? Math.max(0, 1 - this.cloudOpacity * 1.35) : 1;
+      if (fogAlpha <= 0.03) continue;
+      if (
+        plaque.x + plaque.w < minX - 80 ||
+        plaque.x - plaque.w > maxX + 80 ||
+        plaque.y + plaque.h < minY - 60 ||
+        plaque.y - plaque.h > maxY + 60
+      ) {
+        continue;
       }
-
-      for (let st = activeStage + 1; st <= 5; st++) {
-        const reg = BIOME_REGIONS.find((r) => r.stage === st);
-        if (!reg) continue;
-        if (
-          reg.center.x < minX - 160 ||
-          reg.center.x > maxX + 160 ||
-          reg.center.y < minY - 80 ||
-          reg.center.y > maxY + 80
-        ) {
-          continue;
-        }
-        ctx.save();
-        ctx.globalAlpha = this.cloudOpacity * 0.95;
-        ctx.translate(reg.center.x, reg.center.y - 6 + Math.sin(elapsed * 1.8 + st) * 5);
-        ctx.scale(0.6 + 0.4 * this.cloudOpacity, 0.6 + 0.4 * this.cloudOpacity);
-        ctx.fillStyle = '#fff9e0';
-        ctx.strokeStyle = INK;
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        ctx.roundRect(-96, -17, 192, 34, 999);
-        ctx.fill();
-        ctx.stroke();
-        ctx.fillStyle = INK;
-        ctx.font = '700 14px "Fredoka", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(`☁ Wilayah ${st} Tersembunyi`, 0, 1);
-        ctx.restore();
-      }
+      drawWorldBiomePlaque(
+        ctx,
+        plaque,
+        plaque.stage === activeStage,
+        hoveredRegionStage === plaque.stage,
+        fogAlpha,
+        elapsed,
+      );
     }
 
     ctx.restore();

@@ -29,7 +29,7 @@ class StorybookErrorBoundary extends React.Component<{ children: React.ReactNode
             placeItems: 'center',
             background: '#251c36',
             color: '#fff8eb',
-            fontFamily: 'Fredoka, Nunito, sans-serif',
+            fontFamily: 'DynaPuff, Mali, sans-serif',
             padding: 24,
           }}
         >

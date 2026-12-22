@@ -331,6 +331,32 @@ export const App: React.FC = () => {
     [triggerTransition],
   );
 
+  const handleResumeCombat = useCallback(() => {
+    const activeNodeId = snapshot?.map.active_node_id;
+    if (!activeNodeId) return;
+    const activeNode = snapshot.map.nodes.find((n) => n.node_id === activeNodeId);
+    const activeLabel = activeNode?.title ?? 'Pertarungan Aktif';
+    const activeTag = activeNode?.module_tag
+      ? `${activeNode.module_tag} · Melanjutkan Pertarungan!`
+      : 'Melanjutkan Pertarungan!';
+
+    if (snapshot.combat && !snapshot.combat.is_victory && !snapshot.combat.is_defeat) {
+      const combatSnap = snapshot.combat;
+      triggerTransition(
+        activeLabel,
+        () => {
+          stageCtrlRef.current?.syncCombat(combatSnap);
+          setScreen('COMBAT');
+        },
+        'steam_curtain',
+        activeTag,
+      );
+      return;
+    }
+
+    handleSelectNode(activeNodeId, activeLabel, activeNode?.module_tag);
+  }, [snapshot, triggerTransition, handleSelectNode]);
+
   const handleResetMap = useCallback(() => {
     void runAction(() => gameApi.resetMap(), 'MAP');
   }, [runAction]);
@@ -629,12 +655,18 @@ export const App: React.FC = () => {
           map={snapshot.map}
           configSummary={configSummary}
           activeSaveLabel={snapshot.active_save?.label ?? null}
+          activeCombatTurn={
+            snapshot.combat && !snapshot.combat.is_victory && !snapshot.combat.is_defeat
+              ? snapshot.combat.turn_number
+              : null
+          }
           initialCloudFog={cloudFogPref}
           onCloudFogChange={setCloudFogPref}
           onOpenSaveLoad={() => {
             void loadInitialState().then(() => setShowSaveModal(true));
           }}
           onSelectNode={handleSelectNode}
+          onResumeCombat={snapshot.map.active_node_id ? handleResumeCombat : undefined}
           onResetRun={handleResetMap}
           onOpenLab={() => setShowLab(true)}
           onBackTitle={() => triggerTransition('Kembali ke Langit Dongeng...', () => setScreen('TITLE'))}

@@ -65,9 +65,9 @@ export const CardSvgArt: React.FC<CardSvgArtProps> = ({ cardId, accent }) => {
         <svg viewBox="0 0 130 84" className="card-art-svg" aria-hidden="true">
           <MidnightBackdrop bg="#2d1930" />
           <rect x="16" y="24" width="26" height="36" rx="6" fill={CRIMSON} stroke={INK} strokeWidth="2.2" />
-          <text x="29" y="48" textAnchor="middle" fill="#fff" fontSize="18" fontFamily="Fredoka, sans-serif" fontWeight="700">a</text>
+          <text x="29" y="48" textAnchor="middle" fill="#fff" fontSize="18" fontFamily="DynaPuff, sans-serif" fontWeight="700">a</text>
           <rect x="88" y="24" width="26" height="36" rx="6" fill={SKY} stroke={INK} strokeWidth="2.2" />
-          <text x="101" y="48" textAnchor="middle" fill="#fff" fontSize="18" fontFamily="Fredoka, sans-serif" fontWeight="700">b</text>
+          <text x="101" y="48" textAnchor="middle" fill="#fff" fontSize="18" fontFamily="DynaPuff, sans-serif" fontWeight="700">b</text>
           <line x1="65" y1="10" x2="65" y2="74" stroke={GOLD} strokeWidth="2.8" strokeDasharray="5 4" />
           <polygon points="65,28 70,38 81,39 73,46 75,57 65,51 55,57 57,46 49,39 60,38" fill={GOLD} stroke={INK} strokeWidth="2" />
         </svg>
@@ -128,7 +128,7 @@ export const CardSvgArt: React.FC<CardSvgArtProps> = ({ cardId, accent }) => {
           <circle cx="46" cy="42" r="23" fill={GOLD} stroke={INK} strokeWidth="2.4" />
           <line x1="36" y1="42" x2="56" y2="42" stroke={INK} strokeWidth="4" strokeLinecap="round" />
           <line x1="46" y1="32" x2="46" y2="52" stroke={INK} strokeWidth="4" strokeLinecap="round" />
-          <text x="96" y="49" textAnchor="middle" fill={GOLD} fontSize="22" fontFamily="Fredoka, sans-serif" fontWeight="700">n+1</text>
+          <text x="96" y="49" textAnchor="middle" fill={GOLD} fontSize="22" fontFamily="DynaPuff, sans-serif" fontWeight="700">n+1</text>
         </svg>
       );
 
@@ -158,7 +158,7 @@ export const CardSvgArt: React.FC<CardSvgArtProps> = ({ cardId, accent }) => {
         <svg viewBox="0 0 130 84" className="card-art-svg" aria-hidden="true">
           <MidnightBackdrop bg="#2b1c45" />
           <polygon points="46,12 55,30 74,32 60,46 64,65 46,56 28,65 32,46 18,32 37,30" fill={GOLD} stroke={INK} strokeWidth="2.2" />
-          <text x="98" y="54" textAnchor="middle" fill={PURPLE} fontSize="28" fontFamily="Fredoka, sans-serif" fontWeight="700">2×</text>
+          <text x="98" y="54" textAnchor="middle" fill={PURPLE} fontSize="28" fontFamily="DynaPuff, sans-serif" fontWeight="700">2×</text>
         </svg>
       );
 
@@ -180,7 +180,7 @@ export const CardSvgArt: React.FC<CardSvgArtProps> = ({ cardId, accent }) => {
           <MidnightBackdrop bg="#152e36" />
           <path d="M14 20 C 48 26, 78 48, 114 64" fill="none" stroke={MINT} strokeWidth="4.6" strokeLinecap="round" />
           <polygon points="84,30 88,39 98,40 90,46 93,56 84,51 75,56 78,46 70,40 80,39" fill={GOLD} stroke={INK} strokeWidth="1.8" />
-          <text x="28" y="68" fill={MINT} fontSize="16" fontFamily="Fredoka, sans-serif" fontWeight="700">RK4</text>
+          <text x="28" y="68" fill={MINT} fontSize="16" fontFamily="DynaPuff, sans-serif" fontWeight="700">RK4</text>
         </svg>
       );
 
@@ -213,7 +213,7 @@ export const CardSvgArt: React.FC<CardSvgArtProps> = ({ cardId, accent }) => {
         <svg viewBox="0 0 130 84" className="card-art-svg" aria-hidden="true">
           <MidnightBackdrop bg="#251d3a" />
           <circle cx="48" cy="42" r="23" fill={GOLD} stroke={accent} strokeWidth="3" />
-          <text x="48" y="51" textAnchor="middle" fill={INK} fontSize="28" fontFamily="Fredoka, sans-serif" fontWeight="700">α</text>
+          <text x="48" y="51" textAnchor="middle" fill={INK} fontSize="28" fontFamily="DynaPuff, sans-serif" fontWeight="700">α</text>
           <path
             d={isUp ? 'M94 62 L94 22 M82 34 L94 20 L106 34' : 'M94 22 L94 62 M82 50 L94 64 L106 50'}
             fill="none"
