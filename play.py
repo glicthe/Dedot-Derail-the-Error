@@ -9,6 +9,9 @@ otomatis fallback ke browser lokal.
 from __future__ import annotations
 
 import argparse
+import multiprocessing
+import os
+import sys
 import threading
 import time
 import webbrowser
@@ -17,7 +20,17 @@ from engine.combat.experiment_config import EXPERIMENT_PRESETS
 from server import create_server
 
 
+def _ensure_std_streams() -> None:
+    """Mencegah AttributeError pada mode --windowed PyInstaller saat stdout/stderr bernilai None."""
+    if sys.stdout is None:
+        sys.stdout = open(os.devnull, "w", encoding="utf-8")
+    if sys.stderr is None:
+        sys.stderr = open(os.devnull, "w", encoding="utf-8")
+
+
 def main() -> None:
+    multiprocessing.freeze_support()
+    _ensure_std_streams()
     parser = argparse.ArgumentParser(
         description="Dedot: Derail the Error — Storybook 2.5D Numerical RPG"
     )

@@ -1,4 +1,4 @@
-"""Server HTTP/JSON lokal murni Python untuk menghubungkan Frontend 3D (Three.js) ke Engine Numerik.
+"""Server HTTP/JSON lokal murni Python untuk menghubungkan Frontend Storybook 2.5D ke Engine Numerik.
 
 Menggunakan pustaka standar Python (http.server) tanpa ketergantungan tambahan
 dan tanpa import Pygame. Seluruh perhitungan numerik dieksekusi langsung oleh
@@ -11,6 +11,7 @@ import json
 import math
 import mimetypes
 import random
+import sys
 import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -32,7 +33,16 @@ from engine.combat.map_manager import MapNode, StageMapManager
 from engine.combat.models import Card, CombatState, Enemy, EnemyType, NumericalResult
 from engine.combat.turn_manager import TurnManager
 
-PROJECT_ROOT = Path(__file__).resolve().parent
+# Pastikan MIME type aset web konsisten di seluruh mesin Windows
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("image/svg+xml", ".svg")
+
+PROJECT_ROOT = (
+    Path(getattr(sys, "_MEIPASS"))
+    if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS")
+    else Path(__file__).resolve().parent
+)
 WEB_DIST_DIR = PROJECT_ROOT / "web" / "dist"
 
 
