@@ -1,4 +1,4 @@
-import type { GameSnapshot, HintRecommendationData } from '../types/game.ts';
+import type { GameSnapshot, HintRecommendationData, SaveListResponse } from '../types/game.ts';
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const resp = await fetch(path, {
@@ -17,6 +17,30 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const gameApi = {
   getState: () => requestJson<GameSnapshot>('/api/state'),
+  listSaves: () => requestJson<SaveListResponse>('/api/saves'),
+  newSave: (slotId?: number) =>
+    requestJson<GameSnapshot>('/api/saves/new', {
+      method: 'POST',
+      body: JSON.stringify(slotId !== undefined ? { slot_id: slotId } : {}),
+    }),
+  loadSave: (slotId: number) =>
+    requestJson<GameSnapshot>('/api/saves/load', {
+      method: 'POST',
+      body: JSON.stringify({ slot_id: slotId }),
+    }),
+  saveProgress: (slotId?: number, cloudFogEnabled?: boolean) =>
+    requestJson<GameSnapshot>('/api/saves/save', {
+      method: 'POST',
+      body: JSON.stringify({
+        ...(slotId !== undefined ? { slot_id: slotId } : {}),
+        ...(cloudFogEnabled !== undefined ? { cloud_fog_enabled: cloudFogEnabled } : {}),
+      }),
+    }),
+  deleteSave: (slotId: number) =>
+    requestJson<GameSnapshot>('/api/saves/delete', {
+      method: 'POST',
+      body: JSON.stringify({ slot_id: slotId }),
+    }),
   selectNode: (nodeId: string) =>
     requestJson<GameSnapshot>('/api/map/select', {
       method: 'POST',

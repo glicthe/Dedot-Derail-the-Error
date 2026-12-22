@@ -13,6 +13,9 @@ web/node_modules/
 web/.vite/
 web/dist/
 
+# Local save database
+saves/
+
 # OS files
 .DS_Store
 Thumbs.db

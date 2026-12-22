@@ -36,6 +36,10 @@ import { ChibiShowcaseCanvas } from './StageMedallion.tsx';
 interface StageMapProps {
   map: MapPayload;
   configSummary: string;
+  activeSaveLabel?: string | null;
+  initialCloudFog?: boolean;
+  onCloudFogChange?: (enabled: boolean) => void;
+  onOpenSaveLoad?: () => void;
   onSelectNode: (nodeId: string, bossTitle?: string, moduleTag?: string) => void;
   onResetRun: () => void;
   onOpenLab: () => void;
@@ -53,6 +57,10 @@ function easeInOutCubic(t: number): number {
 export const StageMap: React.FC<StageMapProps> = ({
   map,
   configSummary,
+  activeSaveLabel,
+  initialCloudFog = true,
+  onCloudFogChange,
+  onOpenSaveLoad,
   onSelectNode,
   onResetRun,
   onOpenLab,
@@ -68,7 +76,10 @@ export const StageMap: React.FC<StageMapProps> = ({
   const parkedStationId = map.last_cleared_node_id ?? HOME_NODE_ID;
 
   // Mode Kabut Awan (default ON agar stage belum terbuka tertutup awan papercraft)
-  const [cloudFog, setCloudFog] = useState<boolean>(true);
+  const [cloudFog, setCloudFog] = useState<boolean>(initialCloudFog);
+  useEffect(() => {
+    setCloudFog(initialCloudFog);
+  }, [initialCloudFog]);
 
   // Info Card hanya pop-in saat pemain mengklik node
   const [inspectedId, setInspectedId] = useState<string | null>(null);
@@ -512,6 +523,7 @@ export const StageMap: React.FC<StageMapProps> = ({
             onClick={() => {
               const next = !cloudFog;
               setCloudFog(next);
+              onCloudFogChange?.(next);
               soundEngine.playCloudPoof(!next);
             }}
             title="Sembunyikan atau tampilkan stage belum terbuka dengan awan papercraft"
@@ -526,6 +538,20 @@ export const StageMap: React.FC<StageMapProps> = ({
               {map.player_stability}/{map.max_stability}
             </strong>
           </div>
+
+          {onOpenSaveLoad && (
+            <button
+              type="button"
+              className="map-toy-btn btn-map-save"
+              onClick={() => {
+                soundEngine.playClick();
+                onOpenSaveLoad();
+              }}
+              title="Simpan atau muat progres petualangan (Save 1 - Save 5)"
+            >
+              💾 {activeSaveLabel ? `Simpan (${activeSaveLabel})` : 'Simpan'}
+            </button>
+          )}
 
           <button
             type="button"

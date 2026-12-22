@@ -17,6 +17,8 @@ interface CombatOverlayProps {
   onOpenAcademic: () => void;
   onOpenHint: () => void;
   onOpenLab: () => void;
+  onOpenSaveLoad?: () => void;
+  onDefeatRestart?: () => void;
   onOpenSettings: () => void;
   onBackMap: () => void;
   onToggleMute: () => void;
@@ -57,6 +59,8 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
   onOpenAcademic,
   onOpenHint,
   onOpenLab,
+  onOpenSaveLoad,
+  onDefeatRestart,
   onOpenSettings,
   onBackMap,
   onToggleMute,
@@ -117,6 +121,11 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
           <button type="button" className="toy-nav-btn nav-sky" onClick={onOpenLab}>
             Lab [L]
           </button>
+          {onOpenSaveLoad && (
+            <button type="button" className="toy-nav-btn nav-mint" onClick={onOpenSaveLoad}>
+              Simpan
+            </button>
+          )}
           <button type="button" className="toy-nav-btn nav-cream" onClick={onResetCombat}>
             Ulang [R]
           </button>
@@ -293,32 +302,48 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
             <p className="outcome-summary">
               {combat.is_victory
                 ? `${combat.enemy.name} dilebur dalam ${combat.turn_number} giliran (${combat.iteration_count} iterasi) dengan galat akhir ${fmtNum(combat.current_error, 5)}.`
-                : `Dedot kelelahan saat menghadapi ${combat.enemy.name}. Sesuaikan strategi atau parameter lalu bangkit lagi!`}
+                : `Dedot kelelahan saat menghadapi ${combat.enemy.name}. Sesuai aturan Roguelike, ekspedisi dimulai ulang dari Wilayah W1!`}
             </p>
             {combat.victory_heal_note && (
               <div className="outcome-heal-pill">{combat.victory_heal_note}</div>
             )}
             <div className="outcome-actions">
-              <button
-                type="button"
-                className="btn-toy-primary"
-                onClick={() => {
-                  soundEngine.playClick();
-                  onBackMap();
-                }}
-              >
-                {combat.is_victory ? 'Lanjut ke Ruangan Berikutnya' : 'Kembali ke Denah Rumah'}
-              </button>
-              <button
-                type="button"
-                className="btn-wood-secondary"
-                onClick={() => {
-                  soundEngine.playClick();
-                  onResetCombat();
-                }}
-              >
-                Ulang Pertarungan [R]
-              </button>
+              {combat.is_victory ? (
+                <>
+                  <button
+                    type="button"
+                    className="btn-toy-primary"
+                    onClick={() => {
+                      soundEngine.playClick();
+                      onBackMap();
+                    }}
+                  >
+                    Lanjut ke Ruangan Berikutnya
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-wood-secondary"
+                    onClick={() => {
+                      soundEngine.playClick();
+                      onResetCombat();
+                    }}
+                  >
+                    Ulang Pertarungan [R]
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-toy-primary"
+                  onClick={() => {
+                    soundEngine.playClick();
+                    if (onDefeatRestart) onDefeatRestart();
+                    else onBackMap();
+                  }}
+                >
+                  Mulai Ulang dari Wilayah W1
+                </button>
+              )}
               <button
                 type="button"
                 className="btn-wood-secondary"

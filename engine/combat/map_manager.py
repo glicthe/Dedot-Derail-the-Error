@@ -313,3 +313,55 @@ class StageMapManager:
         if node.node_type == "elite":
             return f"ELITE {node.stage}/{self.total_stages}"
         return f"Tahap {node.stage}/{self.total_stages}"
+
+    def to_dict(self) -> dict[str, Any]:
+        """Mengekspor seluruh progres peta ke dictionary murni yang aman diserialisasi JSON."""
+        return {
+            "total_stages": int(self.total_stages),
+            "current_stage": int(self.current_stage),
+            "last_cleared_node_id": self.last_cleared_node_id,
+            "active_node_id": self.active_node_id,
+            "cleared_node_ids": sorted(self.cleared_node_ids),
+            "visited_path": list(self.visited_path),
+            "player_stability": int(self.player_stability),
+            "max_stability": int(self.max_stability),
+            "is_run_victory": bool(self.is_run_victory),
+        }
+
+    def load_from_dict(self, data: dict[str, Any]) -> None:
+        """Memulihkan progres peta dari dictionary hasil deserialisasi secara defensif."""
+        if not isinstance(data, dict):
+            raise ValueError("Data state peta harus berupa dictionary.")
+
+        max_stab = max(1, int(data.get("max_stability", MAX_PLAYER_STABILITY)))
+        raw_stab = int(data.get("player_stability", max_stab))
+        player_stab = max(0, min(max_stab, raw_stab))
+
+        raw_cleared = data.get("cleared_node_ids", [])
+        cleared = {
+            str(nid) for nid in raw_cleared if isinstance(nid, str) and nid in self.nodes
+        } if isinstance(raw_cleared, list) else set()
+
+        raw_visited = data.get("visited_path", [])
+        visited = [
+            str(nid) for nid in raw_visited if isinstance(nid, str) and nid in self.nodes
+        ] if isinstance(raw_visited, list) else []
+
+        raw_last = data.get("last_cleared_node_id")
+        last_cleared = raw_last if isinstance(raw_last, str) and raw_last in self.nodes else None
+
+        raw_active = data.get("active_node_id")
+        active_node = raw_active if isinstance(raw_active, str) and raw_active in self.nodes else None
+
+        raw_stage = int(data.get("current_stage", 0))
+        inferred_stage = max((self.nodes[nid].stage for nid in cleared), default=0)
+        current_stage = max(0, min(self.total_stages, max(raw_stage, inferred_stage)))
+
+        self.max_stability = max_stab
+        self.player_stability = player_stab
+        self.cleared_node_ids = cleared
+        self.visited_path = visited
+        self.last_cleared_node_id = last_cleared
+        self.active_node_id = active_node
+        self.current_stage = current_stage
+        self.is_run_victory = bool(data.get("is_run_victory", False))

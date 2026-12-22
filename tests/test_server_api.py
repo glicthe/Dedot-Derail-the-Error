@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import json
 import threading
+import urllib.error
 import urllib.request
 from pathlib import Path
 
@@ -93,6 +94,128 @@ def test_server_end_to_end_map_combat_hint_and_lab() -> None:
             assert html_resp.status == 200
             assert "Dedot: Derail the Error" in html_body
             assert "<script" in html_body
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def _make_api_client(base: str):
+    def _req(method: str, path: str, body: dict | None = None) -> dict:
+        data = json.dumps(body).encode("utf-8") if body is not None else None
+        req = urllib.request.Request(
+            f"{base}{path}",
+            data=data,
+            method=method,
+            headers={"Content-Type": "application/json"} if data is not None else {},
+        )
+        with urllib.request.urlopen(req, timeout=5) as resp:
+            return json.loads(resp.read().decode("utf-8"))
+
+    return _req
+
+
+def test_server_save_load_mid_combat_and_map_copy_across_restart(tmp_path: Path) -> None:
+    """Memvalidasi Save 1..5 lintas restart server: mid-combat auto-save, buka kabut W2, dan simpan ke Save 2."""
+    db_file = tmp_path / "api_saves.db"
+
+    # --- Sesi 1: Buat Save 1, masuk pertarungan W1, mainkan 1 kartu, lalu tutup server ---
+    httpd1 = create_server("127.0.0.1", 0, seed=42, db_path=db_file)
+    t1 = threading.Thread(target=httpd1.serve_forever, daemon=True)
+    t1.start()
+    req1 = _make_api_client(f"http://127.0.0.1:{httpd1.server_address[1]}")
+
+    try:
+        listing = req1("GET", "/api/saves")
+        assert len(listing["slots"]) == 5
+        assert all(s["is_empty"] for s in listing["slots"])
+
+        started = req1("POST", "/api/saves/new", {"slot_id": 1})
+        assert started["active_save"]["slot_id"] == 1
+        assert started["map"]["current_stage"] == 0
+
+        in_combat = req1("POST", "/api/map/select", {"node_id": "s1_quad"})
+        playable_idx = next(c["index"] for c in in_combat["combat"]["hand"] if c["can_play"])
+        after_play = req1("POST", "/api/combat/play-card", {"hand_index": playable_idx})
+        saved_x = after_play["combat"]["current_x"]
+        saved_flops = after_play["combat"]["flops"]
+        saved_hand = [c["card_id"] for c in after_play["combat"]["hand"]]
+    finally:
+        httpd1.shutdown()
+        httpd1.server_close()
+
+    # --- Sesi 2 (Restart): Muat Save 1 -> kembali tepat di tengah pertarungan W1! ---
+    httpd2 = create_server("127.0.0.1", 0, seed=42, db_path=db_file)
+    t2 = threading.Thread(target=httpd2.serve_forever, daemon=True)
+    t2.start()
+    req2 = _make_api_client(f"http://127.0.0.1:{httpd2.server_address[1]}")
+
+    try:
+        loaded = req2("POST", "/api/saves/load", {"slot_id": 1})
+        assert loaded["event"]["target_screen"] == "COMBAT"
+        assert loaded["combat"] is not None
+        assert loaded["combat"]["current_x"] == saved_x
+        assert loaded["combat"]["flops"] == saved_flops
+        assert [c["card_id"] for c in loaded["combat"]["hand"]] == saved_hand
+
+        # Simulasikan kemenangan W1 lalu simpan manual dari Peta ke Save 2
+        session2 = httpd2.session  # type: ignore[attr-defined]
+        session2.map_manager.complete_active_node(62)
+        session2.state = None
+        copied = req2("POST", "/api/saves/save", {"slot_id": 2, "cloud_fog_enabled": True})
+        assert copied["active_save"]["slot_id"] == 2
+        assert copied["active_save"]["unlocked_stage"] == 2
+        assert copied["map"]["cleared_node_ids"] == ["s1_quad"]
+
+        # Hapus Save 2 dan pastikan 404 saat mencoba memuat slot kosong
+        deleted = req2("POST", "/api/saves/delete", {"slot_id": 2})
+        assert deleted["event"]["deleted"] is True
+        try:
+            req2("POST", "/api/saves/load", {"slot_id": 2})
+            raise AssertionError("Seharusnya mengembalikan HTTP 404 untuk slot kosong.")
+        except urllib.error.HTTPError as err:
+            assert err.code == 404
+    finally:
+        httpd2.shutdown()
+        httpd2.server_close()
+
+
+def test_server_roguelike_defeat_resets_slot_to_w1(tmp_path: Path) -> None:
+    """Ketika Stability habis (0) saat bertarung, aturan roguelike mereset slot kembali ke W1."""
+    db_file = tmp_path / "roguelike_api.db"
+    httpd = create_server("127.0.0.1", 0, seed=42, db_path=db_file)
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+    req = _make_api_client(f"http://127.0.0.1:{httpd.server_address[1]}")
+
+    try:
+        req("POST", "/api/saves/new", {"slot_id": 3})
+        # Buka W2 terlebih dahulu lalu masuk stasiun W2
+        session = httpd.session  # type: ignore[attr-defined]
+        session.map_manager.select_node("s1_quad")
+        session.map_manager.complete_active_node(70)
+        req("POST", "/api/saves/save", {"slot_id": 3})
+        req("POST", "/api/map/select", {"node_id": "s2_cubic"})
+
+        # Akhiri giliran terus-menerus tanpa Block hingga Stability mencapai 0 (kalah)
+        last_snap = None
+        for _ in range(15):
+            last_snap = req("POST", "/api/combat/end-turn", {})
+            if last_snap["combat"]["is_defeat"]:
+                break
+
+        assert last_snap is not None
+        assert last_snap["combat"]["is_defeat"] is True
+        assert last_snap["active_save"]["status"] == "DEFEAT"
+        assert last_snap["active_save"]["unlocked_stage"] == 1
+        assert last_snap["active_save"]["cleared_count"] == 0
+
+        # Muat ulang Save 3 -> langsung bersih di Peta W1 dengan Stability penuh 80/80
+        reloaded = req("POST", "/api/saves/load", {"slot_id": 3})
+        assert reloaded["event"]["target_screen"] == "MAP"
+        assert reloaded["combat"] is None
+        assert reloaded["map"]["current_stage"] == 0
+        assert reloaded["map"]["cleared_node_ids"] == []
+        assert reloaded["map"]["player_stability"] == 80
     finally:
         httpd.shutdown()
         httpd.server_close()

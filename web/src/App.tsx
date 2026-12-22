@@ -16,10 +16,12 @@ import { AcademicModal } from './ui/AcademicModal.tsx';
 import { CombatOverlay } from './ui/CombatOverlay.tsx';
 import { HintModal } from './ui/HintModal.tsx';
 import { LabModal } from './ui/LabModal.tsx';
+import { SaveLoadModal } from './ui/SaveLoadModal.tsx';
 import { SceneTransition, type TransitionRequest } from './ui/SceneTransition.tsx';
 import { SettingsModal } from './ui/SettingsModal.tsx';
 import { StageMap } from './ui/StageMap.tsx';
 import { TitleScreen } from './ui/TitleScreen.tsx';
+import './ui/save-load.css';
 
 export const App: React.FC = () => {
   const stageHostRef = useRef<HTMLDivElement | null>(null);
@@ -37,9 +39,24 @@ export const App: React.FC = () => {
 
   const [showAcademic, setShowAcademic] = useState(false);
   const [showLab, setShowLab] = useState(false);
+  const [showSaveModal, setShowSaveModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [saveToast, setSaveToast] = useState<string | null>(null);
+  const [cloudFogPref, setCloudFogPref] = useState<boolean>(true);
   const [hintData, setHintData] = useState<HintRecommendationData | null>(null);
   const [highlightedIndices, setHighlightedIndices] = useState<number[]>([]);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const flashSaveToast = useCallback((msg: string) => {
+    setSaveToast(msg);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setSaveToast(null);
+      toastTimerRef.current = null;
+    }, 2600);
+  }, []);
 
   const handleImpactPopup = useCallback((popup: ImpactPopupPayload) => {
     const anchors = stageCtrlRef.current?.latestAnchors;
@@ -73,6 +90,14 @@ export const App: React.FC = () => {
   }, [handleImpactPopup]);
 
   useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  useEffect(() => {
     const unsub = soundEngine.subscribe((s) => setMuted(s.muted));
     return unsub;
   }, []);
@@ -82,6 +107,9 @@ export const App: React.FC = () => {
     try {
       const snap = await gameApi.getState();
       setSnapshot(snap);
+      if (typeof snap.cloud_fog_enabled === 'boolean') {
+        setCloudFogPref(snap.cloud_fog_enabled);
+      }
       if (snap.combat) {
         stageCtrlRef.current?.syncCombat(snap.combat);
       }
@@ -127,6 +155,9 @@ export const App: React.FC = () => {
       try {
         const snap = await task();
         setSnapshot(snap);
+        if (typeof snap.cloud_fog_enabled === 'boolean') {
+          setCloudFogPref(snap.cloud_fog_enabled);
+        }
         setHighlightedIndices([]);
         if (snap.combat) {
           stageCtrlRef.current?.syncCombat(snap.combat);
@@ -214,8 +245,108 @@ export const App: React.FC = () => {
   }, [runAction]);
 
   const handleResetCombat = useCallback(() => {
+    if (snapshot?.combat?.is_defeat) {
+      void runAction(() => gameApi.resetMap(), 'MAP');
+      return;
+    }
     void runAction(() => gameApi.resetCombat());
-  }, [runAction]);
+  }, [runAction, snapshot?.combat?.is_defeat]);
+
+  const handleDefeatRestart = useCallback(() => {
+    void runAction(() => gameApi.resetMap(), 'MAP');
+    flashSaveToast('Ekspedisi Roguelike dimulai ulang dari Wilayah W1.');
+  }, [runAction, flashSaveToast]);
+
+  const handleNewGameSlot = useCallback(
+    async (slotId: number) => {
+      if (busy) return;
+      setBusy(true);
+      setErrorBanner(null);
+      try {
+        const snap = await gameApi.newSave(slotId);
+        setSnapshot(snap);
+        setCloudFogPref(snap.cloud_fog_enabled ?? true);
+        setHighlightedIndices([]);
+        setShowSaveModal(false);
+        triggerTransition(`Memulai Save ${slotId}...`, () => setScreen('MAP'));
+        flashSaveToast(`Ekspedisi baru dimulai di Save ${slotId}.`);
+      } catch (err: unknown) {
+        setErrorBanner(err instanceof Error ? err.message : 'Gagal membuat permainan baru.');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, triggerTransition, flashSaveToast],
+  );
+
+  const handleLoadSlot = useCallback(
+    async (slotId: number) => {
+      if (busy) return;
+      setBusy(true);
+      setErrorBanner(null);
+      try {
+        const snap = await gameApi.loadSave(slotId);
+        setSnapshot(snap);
+        setCloudFogPref(snap.cloud_fog_enabled ?? true);
+        setHighlightedIndices([]);
+        setShowSaveModal(false);
+        const targetScreen: ScreenMode =
+          snap.event?.target_screen === 'COMBAT' && snap.combat ? 'COMBAT' : 'MAP';
+        if (snap.combat) {
+          stageCtrlRef.current?.syncCombat(snap.combat);
+        }
+        triggerTransition(
+          targetScreen === 'COMBAT' ? `Melanjutkan Save ${slotId}...` : `Memuat Peta Save ${slotId}...`,
+          () => setScreen(targetScreen),
+        );
+        if (snap.event?.message) {
+          flashSaveToast(snap.event.message);
+        }
+      } catch (err: unknown) {
+        setErrorBanner(err instanceof Error ? err.message : 'Gagal memuat slot save.');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, triggerTransition, flashSaveToast],
+  );
+
+  const handleSaveToSlot = useCallback(
+    async (slotId: number) => {
+      if (busy) return;
+      setBusy(true);
+      setErrorBanner(null);
+      try {
+        const snap = await gameApi.saveProgress(slotId, cloudFogPref);
+        setSnapshot(snap);
+        setShowSaveModal(false);
+        flashSaveToast(snap.event?.message ?? `Progres tersimpan di Save ${slotId}!`);
+      } catch (err: unknown) {
+        setErrorBanner(err instanceof Error ? err.message : 'Gagal menyimpan progres.');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, cloudFogPref, flashSaveToast],
+  );
+
+  const handleDeleteSlot = useCallback(
+    async (slotId: number) => {
+      if (busy) return;
+      setBusy(true);
+      setErrorBanner(null);
+      try {
+        const snap = await gameApi.deleteSave(slotId);
+        setSnapshot(snap);
+        flashSaveToast(snap.event?.message ?? `Save ${slotId} dihapus.`);
+      } catch (err: unknown) {
+        setErrorBanner(err instanceof Error ? err.message : 'Gagal menghapus slot save.');
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, flashSaveToast],
+  );
 
   const handleOpenHint = useCallback(async () => {
     soundEngine.playClick();
@@ -247,6 +378,7 @@ export const App: React.FC = () => {
       if (e.key === 'Escape') {
         setShowAcademic(false);
         setShowLab(false);
+        setShowSaveModal(false);
         setShowSettings(false);
         setHintData(null);
         return;
@@ -277,7 +409,7 @@ export const App: React.FC = () => {
         else void handleOpenHint();
         return;
       }
-      if (showAcademic || showLab || showSettings || hintData || busy) return;
+      if (showAcademic || showLab || showSaveModal || showSettings || hintData || busy) return;
 
       if (e.key >= '1' && e.key <= '8') {
         const idx = Number(e.key) - 1;
@@ -304,6 +436,7 @@ export const App: React.FC = () => {
     snapshot,
     showAcademic,
     showLab,
+    showSaveModal,
     showSettings,
     hintData,
     busy,
@@ -329,11 +462,23 @@ export const App: React.FC = () => {
         </div>
       )}
 
+      {saveToast && (
+        <div className="save-toast-banner" role="status" aria-live="polite">
+          <span>💾</span>
+          <span>{saveToast}</span>
+        </div>
+      )}
+
       {screen === 'TITLE' && (
         <TitleScreen
           onStart={() => {
-            if (!snapshot) void loadInitialState();
-            triggerTransition('Membuka Peta Rel Menara...', () => setScreen('MAP'));
+            if (!snapshot) {
+              void loadInitialState().then((s) => {
+                if (s) setShowSaveModal(true);
+              });
+            } else {
+              void loadInitialState().then(() => setShowSaveModal(true));
+            }
           }}
           onOpenLab={() => {
             if (!snapshot) {
@@ -355,6 +500,12 @@ export const App: React.FC = () => {
         <StageMap
           map={snapshot.map}
           configSummary={configSummary}
+          activeSaveLabel={snapshot.active_save?.label ?? null}
+          initialCloudFog={cloudFogPref}
+          onCloudFogChange={setCloudFogPref}
+          onOpenSaveLoad={() => {
+            void loadInitialState().then(() => setShowSaveModal(true));
+          }}
           onSelectNode={handleSelectNode}
           onResetRun={handleResetMap}
           onOpenLab={() => setShowLab(true)}
@@ -410,12 +561,21 @@ export const App: React.FC = () => {
             soundEngine.playClick();
             setShowLab(true);
           }}
+          onOpenSaveLoad={() => {
+            soundEngine.playClick();
+            void loadInitialState().then(() => setShowSaveModal(true));
+          }}
+          onDefeatRestart={handleDefeatRestart}
           onOpenSettings={() => {
             soundEngine.playClick();
             setShowSettings(true);
           }}
           onBackMap={() => {
             soundEngine.playClick();
+            if (snapshot.combat?.is_defeat) {
+              handleDefeatRestart();
+              return;
+            }
             setScreen('MAP');
           }}
           onToggleMute={handleToggleMute}
@@ -440,6 +600,20 @@ export const App: React.FC = () => {
           presets={snapshot.presets}
           onApply={handleApplyLab}
           onClose={() => setShowLab(false)}
+        />
+      )}
+
+      {showSaveModal && snapshot && (
+        <SaveLoadModal
+          mode={screen === 'TITLE' ? 'TITLE' : 'ADVENTURE'}
+          slots={snapshot.saves ?? []}
+          activeSlotId={snapshot.active_save?.slot_id ?? null}
+          busy={busy}
+          onNewGame={handleNewGameSlot}
+          onLoadSlot={handleLoadSlot}
+          onSaveToSlot={screen === 'TITLE' ? undefined : handleSaveToSlot}
+          onDeleteSlot={handleDeleteSlot}
+          onClose={() => setShowSaveModal(false)}
         />
       )}
 

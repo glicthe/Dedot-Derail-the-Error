@@ -1,0 +1,288 @@
+/* Gaya terisolasi untuk Modal Buku Jurnal Save (Save 1 - Save 5),
+ * tombol Simpan di Peta/Pertarungan, dan toast konfirmasi simpan.
+ * Memakai token warna papercraft Nightmary Rhymes dari styles.css tanpa memodifikasinya.
+ */
+
+.btn-map-save {
+  background: linear-gradient(180deg, #32c48d 0%, #1c8a62 100%);
+}
+
+.toy-nav-btn.nav-mint {
+  background: linear-gradient(180deg, #43d69e 0%, #1e966c 100%);
+  color: #ffffff;
+}
+
+.save-toast-banner {
+  position: fixed;
+  top: 74px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 120;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 18px;
+  background: #e8faf2;
+  color: #145e43;
+  border: 2.6px solid var(--ink, #2b163e);
+  border-radius: 999px;
+  font-family: var(--font-display, sans-serif);
+  font-size: 13.5px;
+  font-weight: 800;
+  box-shadow: 0 4px 0 #2b163e, 0 10px 24px rgba(18, 10, 32, 0.28);
+  pointer-events: none;
+  animation: saveToastPop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes saveToastPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -10px) scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+.save-journal-modal {
+  width: min(760px, 95vw);
+}
+
+.save-quick-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 11px 15px;
+  background: #eaf8f1;
+  border: 2.2px dashed #1f8a66;
+  border-radius: 16px;
+}
+
+.save-quick-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: #145e43;
+  font-weight: 700;
+}
+
+.save-quick-copy strong {
+  font-family: var(--font-display, sans-serif);
+  font-size: 14px;
+  color: #0e4a34;
+}
+
+.save-slot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.save-slot-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  background: var(--cream-mid, #f7ecd6);
+  border: 2.6px solid var(--ink, #2b163e);
+  border-radius: 18px;
+  box-shadow: 0 3.5px 0 rgba(43, 22, 62, 0.85);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.save-slot-card:hover {
+  transform: translateY(-1.5px);
+  box-shadow: 0 5px 0 rgba(43, 22, 62, 0.9);
+}
+
+.save-slot-card.is-empty {
+  background: rgba(255, 251, 240, 0.72);
+  border-style: dashed;
+  border-color: rgba(43, 22, 62, 0.45);
+  box-shadow: none;
+}
+
+.save-slot-card.is-active {
+  background: #fff6dc;
+  border-color: #c97810;
+  box-shadow: inset 0 0 0 2px #ffcf56, 0 4px 0 #2b163e;
+}
+
+.save-slot-main {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.save-slot-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.save-slot-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: #2b163e;
+  color: #fffbf0;
+  font-family: var(--font-display, sans-serif);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.save-slot-card.is-empty .save-slot-badge {
+  background: rgba(43, 22, 62, 0.65);
+}
+
+.save-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1.8px solid var(--ink, #2b163e);
+  font-family: var(--font-display, sans-serif);
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.save-pill.pill-active {
+  background: #ffcf56;
+  color: #2b163e;
+}
+
+.save-pill.pill-stage {
+  background: #d9efff;
+  color: #164875;
+}
+
+.save-pill.pill-status-map {
+  background: #e6f8ef;
+  color: #16664a;
+}
+
+.save-pill.pill-status-combat {
+  background: #ffe9cf;
+  color: #8f4300;
+}
+
+.save-pill.pill-status-victory {
+  background: #fff2b2;
+  color: #7c4d00;
+}
+
+.save-pill.pill-status-defeat {
+  background: #ffe0e6;
+  color: #9e1a32;
+}
+
+.save-slot-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: 12.8px;
+  color: var(--ink-mid, #4a3d61);
+  font-weight: 700;
+}
+
+.save-slot-empty-hint {
+  margin: 0;
+  font-size: 13px;
+  color: var(--ink-mid, #5c4e75);
+  font-weight: 700;
+}
+
+.save-slot-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.save-action-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 14px;
+  border-radius: 12px;
+  border: 2.2px solid var(--ink, #2b163e);
+  font-family: var(--font-display, sans-serif);
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #2b163e;
+  transition: transform 0.14s ease, filter 0.14s ease;
+}
+
+.save-action-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.save-action-btn:active:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow: 0 1px 0 #2b163e;
+}
+
+.save-action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.save-action-btn.btn-load {
+  background: linear-gradient(180deg, #ee5566 0%, #cc2c41 100%);
+  color: #fffbf2;
+}
+
+.save-action-btn.btn-save-now {
+  background: linear-gradient(180deg, #32c48d 0%, #1c8a62 100%);
+  color: #ffffff;
+}
+
+.save-action-btn.btn-new {
+  background: linear-gradient(180deg, #ffd86b 0%, #e5a324 100%);
+  color: #2b163e;
+}
+
+.save-action-btn.btn-danger {
+  background: #ffe3e8;
+  color: #9e1a32;
+}
+
+.save-action-btn.btn-confirm {
+  background: #d9384a;
+  color: #ffffff;
+}
+
+.save-action-btn.btn-cancel {
+  background: #fffbf0;
+  color: #2b163e;
+}
+
+.save-modal-footer-note {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: #f5ecff;
+  border: 2px dashed rgba(94, 58, 150, 0.45);
+  border-radius: 14px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: #3f2866;
+  font-weight: 700;
+}

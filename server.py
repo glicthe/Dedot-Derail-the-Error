@@ -32,6 +32,16 @@ from engine.combat.hint_advisor import generate_combat_hint
 from engine.combat.map_manager import MapNode, StageMapManager
 from engine.combat.models import Card, CombatState, Enemy, EnemyType, NumericalResult
 from engine.combat.turn_manager import TurnManager
+from engine.persistence import (
+    DEFAULT_MAX_SLOTS,
+    InvalidSlotError,
+    SaveDataCorruptError,
+    SaveRepository,
+    SaveSlotNotFoundError,
+    SaveSlotSummary,
+    SaveStatus,
+    deserialize_combat_state,
+)
 
 # Pastikan MIME type aset web konsisten di seluruh mesin Windows
 mimetypes.add_type("application/javascript", ".js")
@@ -224,6 +234,8 @@ class GameSession:
         *,
         seed: int | None = None,
         preset: str = "default",
+        db_path: Path | str | None = None,
+        max_slots: int | None = DEFAULT_MAX_SLOTS,
     ) -> None:
         self._lock = threading.Lock()
         self.exp_config: ExperimentConfig = (
@@ -232,6 +244,11 @@ class GameSession:
         if seed is not None:
             self.exp_config.rng_seed = int(seed)
 
+        self.save_repo = SaveRepository(db_path=db_path, max_slots=max_slots)
+        self.active_slot_id: int | None = None
+        self.active_save_summary: SaveSlotSummary | None = None
+        self.cloud_fog_enabled: bool = True
+
         self.map_manager = StageMapManager()
         self.turn_manager = self._build_turn_manager()
         self.state: CombatState | None = None
@@ -239,6 +256,30 @@ class GameSession:
         self.victory_heal_note: str = ""
         self._node_completed_recorded: bool = False
         self._enemy_preview_cache: dict[str, dict[str, Any]] = {}
+
+    def _autosave_locked(self) -> None:
+        """Menyimpan progres ke slot aktif secara otomatis saat berada di dalam petualangan."""
+        if self.active_slot_id is None:
+            return
+        if self.state is not None and self.state.is_defeat:
+            # Aturan roguelike: begitu kalah (Stability = 0), progres slot di-reset ke W1.
+            rec = self.save_repo.mark_roguelike_defeat(
+                self.active_slot_id,
+                self.exp_config,
+                cloud_fog_enabled=self.cloud_fog_enabled,
+            )
+            self.map_manager.reset_run()
+            self.active_save_summary = rec.summary
+            return
+
+        rec = self.save_repo.upsert_slot(
+            slot_id=self.active_slot_id,
+            map_manager=self.map_manager,
+            exp_config=self.exp_config,
+            combat_state=self.state,
+            cloud_fog_enabled=self.cloud_fog_enabled,
+        )
+        self.active_save_summary = rec.summary
 
     def _build_turn_manager(self) -> TurnManager:
         rng = (
@@ -368,10 +409,187 @@ class GameSession:
             "combat": self.get_combat_payload(),
             "config": _serialize_config(self.exp_config),
             "presets": [_serialize_config(p) for p in EXPERIMENT_PRESETS.values()],
+            "active_save": self.active_save_summary.to_dict() if self.active_save_summary else None,
+            "saves": [slot.to_dict() for slot in self.save_repo.list_slots()],
+            "cloud_fog_enabled": self.cloud_fog_enabled,
         }
         if extra_event is not None:
             payload["event"] = _sanitize_json(extra_event)
         return payload
+
+    def list_saves(self) -> dict[str, Any]:
+        with self._lock:
+            return {
+                "active_slot_id": self.active_slot_id,
+                "max_slots": self.save_repo.max_slots,
+                "slots": [slot.to_dict() for slot in self.save_repo.list_slots()],
+            }
+
+    def new_game(self, slot_id: int | None = None) -> dict[str, Any]:
+        with self._lock:
+            sid = (
+                self.save_repo.validate_slot_id(slot_id)
+                if slot_id is not None
+                else self.save_repo.next_available_slot_id()
+            )
+            self.map_manager.reset_run()
+            self.turn_manager = self._build_turn_manager()
+            self.state = None
+            self._node_completed_recorded = False
+            self.victory_heal_note = ""
+            self.cloud_fog_enabled = True
+
+            rec = self.save_repo.upsert_slot(
+                slot_id=sid,
+                map_manager=self.map_manager,
+                exp_config=self.exp_config,
+                combat_state=None,
+                cloud_fog_enabled=self.cloud_fog_enabled,
+                reset_created_at=True,
+            )
+            self.active_slot_id = sid
+            self.active_save_summary = rec.summary
+            self.notification = f"Ekspedisi baru dimulai di Save {sid} (Wilayah W1)."
+            return self.get_full_snapshot(
+                {
+                    "type": "new_save",
+                    "slot_id": sid,
+                    "target_screen": "MAP",
+                    "message": self.notification,
+                }
+            )
+
+    def load_save(self, slot_id: int) -> dict[str, Any]:
+        with self._lock:
+            rec = self.save_repo.require_slot(slot_id)
+            sid = rec.summary.slot_id
+            self.exp_config = ExperimentConfig.from_dict(rec.config_state)
+            self.cloud_fog_enabled = rec.summary.cloud_fog_enabled
+            self.active_slot_id = sid
+            self._node_completed_recorded = False
+            self.victory_heal_note = ""
+
+            if rec.summary.status == SaveStatus.DEFEAT.value:
+                self.map_manager.reset_run()
+                self.turn_manager = self._build_turn_manager()
+                self.state = None
+                fresh = self.save_repo.upsert_slot(
+                    slot_id=sid,
+                    map_manager=self.map_manager,
+                    exp_config=self.exp_config,
+                    combat_state=None,
+                    cloud_fog_enabled=self.cloud_fog_enabled,
+                )
+                self.active_save_summary = fresh.summary
+                self.notification = (
+                    f"Save {sid} sebelumnya kalah — ekspedisi dimulai ulang dari Wilayah W1 (Roguelike)."
+                )
+                return self.get_full_snapshot(
+                    {
+                        "type": "load_save",
+                        "slot_id": sid,
+                        "target_screen": "MAP",
+                        "message": self.notification,
+                    }
+                )
+
+            self.map_manager = StageMapManager()
+            self.map_manager.load_from_dict(rec.map_state)
+            self.turn_manager = self._build_turn_manager()
+
+            restored_combat: CombatState | None = None
+            if rec.summary.status == SaveStatus.COMBAT.value and rec.combat_state is not None:
+                candidate = deserialize_combat_state(rec.combat_state)
+                if candidate is not None and not candidate.is_victory and not candidate.is_defeat:
+                    restored_combat = candidate
+
+            if restored_combat is not None:
+                self.state = restored_combat
+                target_screen = "COMBAT"
+                self.notification = (
+                    f"Save {sid} dimuat: melanjutkan pertarungan vs {restored_combat.enemy.name} "
+                    f"(Giliran {restored_combat.turn_number})."
+                )
+            else:
+                self.state = None
+                if rec.summary.status == SaveStatus.COMBAT.value:
+                    self.map_manager.active_node_id = None
+                target_screen = "MAP"
+                self.notification = (
+                    f"Save {sid} dimuat: Wilayah W{rec.summary.unlocked_stage} terbuka "
+                    f"(Stability {self.map_manager.player_stability}/{self.map_manager.max_stability})."
+                )
+
+            self.active_save_summary = rec.summary
+            return self.get_full_snapshot(
+                {
+                    "type": "load_save",
+                    "slot_id": sid,
+                    "target_screen": target_screen,
+                    "message": self.notification,
+                }
+            )
+
+    def save_progress(
+        self,
+        slot_id: int | None = None,
+        *,
+        cloud_fog_enabled: bool | None = None,
+    ) -> dict[str, Any]:
+        with self._lock:
+            if slot_id is not None:
+                sid = self.save_repo.validate_slot_id(slot_id)
+            elif self.active_slot_id is not None:
+                sid = self.active_slot_id
+            else:
+                sid = self.save_repo.next_available_slot_id()
+
+            if cloud_fog_enabled is not None:
+                self.cloud_fog_enabled = bool(cloud_fog_enabled)
+
+            if self.state is not None and self.state.is_defeat:
+                rec = self.save_repo.mark_roguelike_defeat(
+                    sid,
+                    self.exp_config,
+                    cloud_fog_enabled=self.cloud_fog_enabled,
+                )
+                self.map_manager.reset_run()
+            else:
+                rec = self.save_repo.upsert_slot(
+                    slot_id=sid,
+                    map_manager=self.map_manager,
+                    exp_config=self.exp_config,
+                    combat_state=self.state,
+                    cloud_fog_enabled=self.cloud_fog_enabled,
+                )
+
+            self.active_slot_id = sid
+            self.active_save_summary = rec.summary
+            self.notification = f"Progres berhasil disimpan ke Save {sid}!"
+            return self.get_full_snapshot(
+                {
+                    "type": "manual_save",
+                    "slot_id": sid,
+                    "message": self.notification,
+                }
+            )
+
+    def delete_save(self, slot_id: int) -> dict[str, Any]:
+        with self._lock:
+            sid = self.save_repo.validate_slot_id(slot_id)
+            deleted = self.save_repo.delete_slot(sid)
+            if self.active_slot_id == sid:
+                self.active_slot_id = None
+                self.active_save_summary = None
+            self.notification = f"Save {sid} berhasil dihapus." if deleted else f"Save {sid} sudah kosong."
+            return self.get_full_snapshot(
+                {
+                    "type": "delete_save",
+                    "slot_id": sid,
+                    "deleted": deleted,
+                    "message": self.notification,
+                }
+            )
 
     def select_node(self, node_id: str) -> dict[str, Any]:
         with self._lock:
@@ -386,6 +604,7 @@ class GameSession:
 
             enemy = self.map_manager.select_node(node_id)
             self._start_enemy_combat(enemy, initial_stability=self.map_manager.player_stability)
+            self._autosave_locked()
             return self.get_full_snapshot({"type": "start_combat", "enemy_id": enemy.enemy_id})
 
     def _start_enemy_combat(self, enemy: Enemy, initial_stability: int | None = None) -> None:
@@ -430,6 +649,8 @@ class GameSession:
                             f"(Total {comp['new_stability']}/{self.map_manager.max_stability})"
                         )
 
+            self._autosave_locked()
+
             event = {
                 "type": "play_card",
                 "ok": ok,
@@ -465,14 +686,25 @@ class GameSession:
                     f"(ditahan Blok {summary['blocked']:.1f}, "
                     f"Stability -{summary['stability_lost']})."
                 )
+            self._autosave_locked()
             return self.get_full_snapshot({"type": "enemy_attack", **summary})
 
     def reset_combat(self) -> dict[str, Any]:
         with self._lock:
             if self.state is None:
                 raise ValueError("Tidak ada pertarungan aktif untuk diulang.")
+            if self.active_slot_id is not None and self.state.is_defeat:
+                # Aturan roguelike pada slot tersimpan: setelah kalah, mulai ulang dari W1.
+                self.map_manager.reset_run()
+                self.state = None
+                self._node_completed_recorded = False
+                self.victory_heal_note = ""
+                self.notification = "Ekspedisi dimulai ulang dari Wilayah W1 sesuai aturan Roguelike."
+                self._autosave_locked()
+                return self.get_full_snapshot({"type": "reset_map", "target_screen": "MAP"})
             enemy = get_enemy_by_id(self.state.enemy.enemy_id)
             self._start_enemy_combat(enemy, initial_stability=self.map_manager.player_stability)
+            self._autosave_locked()
             return self.get_full_snapshot({"type": "reset_combat"})
 
     def reset_map(self) -> dict[str, Any]:
@@ -482,6 +714,7 @@ class GameSession:
             self._node_completed_recorded = False
             self.victory_heal_note = ""
             self.notification = "Peta ekspedisi dimulai ulang dari Tahap 1."
+            self._autosave_locked()
             return self.get_full_snapshot({"type": "reset_map"})
 
     def get_hint(self) -> dict[str, Any]:
@@ -542,6 +775,7 @@ class GameSession:
             if self.state is not None:
                 enemy = get_enemy_by_id(self.state.enemy.enemy_id)
                 self._start_enemy_combat(enemy, initial_stability=self.map_manager.player_stability)
+            self._autosave_locked()
             return self.get_full_snapshot({"type": "apply_config", "preset_name": cfg.preset_name})
 
 
@@ -552,9 +786,11 @@ def create_server(
     seed: int | None = None,
     preset: str = "default",
     static_dir: Path | None = None,
+    db_path: Path | str | None = None,
+    max_slots: int | None = DEFAULT_MAX_SLOTS,
 ) -> ThreadingHTTPServer:
     """Membuat instans ThreadingHTTPServer yang melayani REST API + berkas web statis."""
-    session = GameSession(seed=seed, preset=preset)
+    session = GameSession(seed=seed, preset=preset, db_path=db_path, max_slots=max_slots)
     dist_root = (static_dir if static_dir is not None else WEB_DIST_DIR).resolve()
 
     class RequestHandler(BaseHTTPRequestHandler):
@@ -595,6 +831,9 @@ def create_server(
                 if path == "/api/state":
                     self._send_json(session.get_full_snapshot())
                     return
+                if path == "/api/saves":
+                    self._send_json(session.list_saves())
+                    return
                 if path == "/api/combat/hint":
                     self._send_json(session.get_hint())
                     return
@@ -608,6 +847,26 @@ def create_server(
             path = urlparse(self.path).path
             try:
                 body = self._read_json_body()
+                if path == "/api/saves/new":
+                    raw_slot = body.get("slot_id")
+                    slot_id = None if raw_slot is None else int(raw_slot)
+                    self._send_json(session.new_game(slot_id=slot_id))
+                    return
+                if path == "/api/saves/load":
+                    slot_id = int(body["slot_id"])
+                    self._send_json(session.load_save(slot_id))
+                    return
+                if path == "/api/saves/save":
+                    raw_slot = body.get("slot_id")
+                    slot_id = None if raw_slot is None else int(raw_slot)
+                    raw_fog = body.get("cloud_fog_enabled")
+                    fog = None if raw_fog is None else bool(raw_fog)
+                    self._send_json(session.save_progress(slot_id=slot_id, cloud_fog_enabled=fog))
+                    return
+                if path == "/api/saves/delete":
+                    slot_id = int(body["slot_id"])
+                    self._send_json(session.delete_save(slot_id))
+                    return
                 if path == "/api/map/select":
                     node_id = str(body.get("node_id", ""))
                     self._send_json(session.select_node(node_id))
@@ -629,7 +888,9 @@ def create_server(
                     self._send_json(session.apply_lab_config(body))
                     return
                 self._send_json({"error": f"Endpoint tidak ditemukan: {path}"}, status=HTTPStatus.NOT_FOUND)
-            except (KeyError, ValueError, TypeError, json.JSONDecodeError) as exc:
+            except SaveSlotNotFoundError as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.NOT_FOUND)
+            except (InvalidSlotError, SaveDataCorruptError, KeyError, ValueError, TypeError, json.JSONDecodeError) as exc:
                 self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
 
         def _serve_static(self, req_path: str) -> None:

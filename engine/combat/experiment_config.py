@@ -65,6 +65,69 @@ class ExperimentConfig:
             and abs(self.sa_temperature - DEFAULT_SA_TEMPERATURE) < 1e-9
         )
 
+    def to_dict(self) -> dict[str, object]:
+        """Mengekspor seluruh parameter konfigurasi percobaan ke dictionary JSON-safe."""
+        return {
+            "preset_id": self.preset_id,
+            "preset_name": self.preset_name,
+            "description": self.description,
+            "rng_seed": self.rng_seed,
+            "fourier_harmonics": int(self.fourier_harmonics),
+            "taylor_anchor": float(self.taylor_anchor),
+            "epsilon": float(self.epsilon),
+            "initial_partition_n": int(self.initial_partition_n),
+            "derivative_h": float(self.derivative_h),
+            "ode_euler_h": float(self.ode_euler_h),
+            "ode_rk4_h": float(self.ode_rk4_h),
+            "initial_alpha": float(self.initial_alpha),
+            "sa_temperature": float(self.sa_temperature),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict[str, object] | None) -> ExperimentConfig:
+        """Membuat ExperimentConfig baru dari dictionary hasil deserialisasi secara aman."""
+        if not isinstance(data, dict):
+            return cls()
+        raw_preset_id = str(data.get("preset_id", "default"))
+        base = EXPERIMENT_PRESETS[raw_preset_id].clone() if raw_preset_id in EXPERIMENT_PRESETS else cls()
+        raw_seed = data.get("rng_seed", base.rng_seed)
+        seed_val: int | None = None
+        if raw_seed not in (None, "", "null"):
+            try:
+                seed_val = int(raw_seed)  # type: ignore[arg-type]
+            except (TypeError, ValueError):
+                seed_val = None
+
+        def _f(key: str, default: float, lo: float, hi: float) -> float:
+            try:
+                val = float(data.get(key, default))  # type: ignore[arg-type]
+            except (TypeError, ValueError):
+                return default
+            return max(lo, min(hi, val))
+
+        def _i(key: str, default: int, lo: int, hi: int) -> int:
+            try:
+                val = int(data.get(key, default))  # type: ignore[arg-type]
+            except (TypeError, ValueError):
+                return default
+            return max(lo, min(hi, val))
+
+        return cls(
+            preset_id=raw_preset_id,
+            preset_name=str(data.get("preset_name", base.preset_name)),
+            description=str(data.get("description", base.description)),
+            rng_seed=seed_val,
+            fourier_harmonics=_i("fourier_harmonics", base.fourier_harmonics, 1, 8),
+            taylor_anchor=_f("taylor_anchor", base.taylor_anchor, -10.0, 10.0),
+            epsilon=_f("epsilon", base.epsilon, 1e-6, 1.0),
+            initial_partition_n=_i("initial_partition_n", base.initial_partition_n, 1, 16),
+            derivative_h=_f("derivative_h", base.derivative_h, 0.01, 2.0),
+            ode_euler_h=_f("ode_euler_h", base.ode_euler_h, 0.05, 1.5),
+            ode_rk4_h=_f("ode_rk4_h", base.ode_rk4_h, 0.05, 1.5),
+            initial_alpha=_f("initial_alpha", base.initial_alpha, 0.005, 2.0),
+            sa_temperature=_f("sa_temperature", base.sa_temperature, 0.5, 50.0),
+        )
+
 
 EXPERIMENT_PRESETS: dict[str, ExperimentConfig] = {
     "default": ExperimentConfig(),

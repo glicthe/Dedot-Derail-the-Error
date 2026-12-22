@@ -1,5 +1,34 @@
 export type ScreenMode = 'TITLE' | 'MAP' | 'COMBAT';
 
+export type SaveStatus = 'EMPTY' | 'MAP' | 'COMBAT' | 'VICTORY' | 'DEFEAT';
+
+export interface SaveSlotSummary {
+  slot_id: number;
+  label: string;
+  is_empty: boolean;
+  status: SaveStatus;
+  current_stage: number;
+  unlocked_stage: number;
+  cleared_count: number;
+  total_stages: number;
+  player_stability: number;
+  max_stability: number;
+  active_node_id: string | null;
+  active_enemy_name: string | null;
+  active_turn: number;
+  last_cleared_node_id: string | null;
+  preset_name: string;
+  cloud_fog_enabled: boolean;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface SaveListResponse {
+  active_slot_id: number | null;
+  max_slots: number | null;
+  slots: SaveSlotSummary[];
+}
+
 export interface CardData {
   index: number;
   card_id: string;
@@ -185,6 +214,9 @@ export interface CombatActionEvent {
   raw_damage?: number;
   blocked?: number;
   stability_lost?: number;
+  slot_id?: number;
+  target_screen?: 'MAP' | 'COMBAT';
+  deleted?: boolean;
 }
 
 export interface GameSnapshot {
@@ -192,6 +224,9 @@ export interface GameSnapshot {
   combat: CombatPayload | null;
   config: ExperimentConfigData;
   presets: ExperimentConfigData[];
+  active_save?: SaveSlotSummary | null;
+  saves?: SaveSlotSummary[];
+  cloud_fog_enabled?: boolean;
   event?: CombatActionEvent;
 }
 
