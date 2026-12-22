@@ -1,4 +1,5 @@
-﻿__pycache__/
+# Python
+__pycache__/
 *.py[cod]
 .pytest_cache/
 .venv/
@@ -6,3 +7,12 @@ venv/
 build/
 dist/
 *.spec
+
+# Web (Vite / Node)
+web/node_modules/
+web/.vite/
+web/dist/
+
+# OS files
+.DS_Store
+Thumbs.db

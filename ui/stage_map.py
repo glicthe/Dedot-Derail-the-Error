@@ -1,7 +1,8 @@
-"""Antarmuka peta ekspedisi 5 tahap bergaya Slay the Spire berbasis Pygame.
+"""Antarmuka peta ekspedisi 5 tahap bergaya Slay the Spire (Astral Parchment RPG).
 
-Menampilkan graf node bercabang dari Tahap 1 hingga Tahap 5 (Boss Optimasi),
-jalur terbuka/selesai/terkunci, ringkasan musuh aktif, dan kontrol pemilihan node.
+Menampilkan latar perkamen bintang (bg_map.png), graf jalur bercabang bercahaya,
+ikon RPG vektor pada setiap node (pedang, bintang Elite, mahkota Boss, centang),
+cincin rune berdenyut, serta panel briefing bawah dengan potret sprite musuh.
 """
 
 from __future__ import annotations
@@ -40,11 +41,21 @@ from config import (
 )
 from data.enemies import get_enemy_by_id
 from engine.combat.map_manager import MapNode, StageMapManager
-from engine.combat.models import Enemy
+from engine.combat.models import Enemy, EnemyType
+from ui.actors import draw_enemy_portrait
+from ui.assets import (
+    blend_rgb,
+    draw_arcane_panel,
+    draw_corner_filigree,
+    draw_node_rpg_icon,
+    draw_ornate_button,
+    draw_rpg_bar,
+    draw_rune_ring,
+)
+from ui.backdrops import get_map_backdrop
 
 
 def _wrap_text(text: str, font: pygame.font.Font, max_width: int) -> list[str]:
-    """Memecah teks panjang menjadi baris-baris yang muat di kotak briefing."""
     words = text.split()
     if not words:
         return []
@@ -61,6 +72,46 @@ def _wrap_text(text: str, font: pygame.font.Font, max_width: int) -> list[str]:
     return lines
 
 
+def _draw_animated_path(
+    surface: pygame.Surface,
+    p1: tuple[int, int],
+    p2: tuple[int, int],
+    color: tuple[int, int, int],
+    width: int,
+    anim_time: float,
+    *,
+    animated: bool = False,
+) -> None:
+    """Menggambar jalur penghubung bergaya garis rute perkamen / energi emas."""
+    dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+    dist = math.hypot(dx, dy)
+    if dist < 2.0:
+        return
+    ux, uy = dx / dist, dy / dist
+    if not animated:
+        dash, gap = 10, 8
+        pos = 0.0
+        while pos < dist:
+            end = min(dist, pos + dash)
+            s = (int(p1[0] + ux * pos), int(p1[1] + uy * pos))
+            e = (int(p1[0] + ux * end), int(p1[1] + uy * end))
+            pygame.draw.line(surface, color, s, e, width)
+            pos += dash + gap
+        return
+
+    # Jalur aktif menyala + kilau titik bergerak menuju node terbuka
+    glow = pygame.Surface(surface.get_size(), pygame.SRCALPHA)
+    pygame.draw.line(glow, (*color, 72), p1, p2, width + 6)
+    surface.blit(glow, (0, 0))
+    pygame.draw.line(surface, color, p1, p2, width)
+    phase = (anim_time * 0.55) % 1.0
+    for k in range(3):
+        frac = (phase + k / 3.0) % 1.0
+        px = int(p1[0] + dx * frac)
+        py = int(p1[1] + dy * frac)
+        pygame.draw.circle(surface, TEXT_PRIMARY, (px, py), 3)
+
+
 class StageMapUI:
     """Merender dan menangani pemilihan node 5 tahap bergaya Slay the Spire."""
 
@@ -75,7 +126,7 @@ class StageMapUI:
 
         self.top_bar_height = 76 if self._is_large else 64
         margin_x = 22 if self._is_large else 18
-        brief_h = 176 if self._is_large else 142
+        brief_h = 182 if self._is_large else 148
         self.brief_rect = pygame.Rect(
             margin_x,
             screen_height - brief_h - 14,
@@ -108,10 +159,10 @@ class StageMapUI:
             40,
         )
         self._fight_button_rect = pygame.Rect(
-            self.brief_rect.right - (220 if self._is_large else 180) - 18,
-            self.brief_rect.bottom - (46 if self._is_large else 38) - 14,
-            220 if self._is_large else 180,
-            46 if self._is_large else 38,
+            self.brief_rect.right - (228 if self._is_large else 184) - 18,
+            self.brief_rect.bottom - (48 if self._is_large else 38) - 16,
+            228 if self._is_large else 184,
+            48 if self._is_large else 38,
         )
 
         self._hovered_node_id: str | None = None
@@ -120,7 +171,6 @@ class StageMapUI:
         self._fonts: dict[str, pygame.font.Font] = {}
 
     def _get_fonts(self) -> dict[str, pygame.font.Font]:
-        """Menginisialisasi font Pygame secara malas."""
         if not self._fonts:
             if not pygame.font.get_init():
                 pygame.font.init()
@@ -136,32 +186,29 @@ class StageMapUI:
         return self._fonts
 
     def _get_enemy_info(self, enemy_id: str) -> Enemy:
-        """Mengambil dan menyimpan sementara metadata musuh untuk briefing UI."""
         if enemy_id not in self._enemy_cache:
             self._enemy_cache[enemy_id] = get_enemy_by_id(enemy_id)
         return self._enemy_cache[enemy_id]
 
     def _node_radius(self, node: MapNode) -> int:
-        """Menghitung radius visual node berdasarkan tingkatannya."""
         if node.node_type == "boss":
-            return 40 if self._is_large else 31
+            return 42 if self._is_large else 32
         if node.node_type == "elite":
-            return 32 if self._is_large else 25
-        return 28 if self._is_large else 22
+            return 33 if self._is_large else 26
+        return 29 if self._is_large else 23
 
     def get_node_screen_pos(self, node: MapNode) -> tuple[int, int]:
-        """Memproyeksikan koordinat normalisasi node ke posisi piksel di dalam map_rect."""
-        pad_x = 56 if self._is_large else 42
+        pad_x = 58 if self._is_large else 42
         top_header_space = 74 if self._is_large else 56
         pad_bottom = 68 if self._is_large else 54
         inner_x = self.map_rect.left + pad_x
         inner_w = max(120, self.map_rect.width - 2 * pad_x)
         inner_y = self.map_rect.top + top_header_space
         inner_h = max(120, self.map_rect.height - top_header_space - pad_bottom)
-
-        sx = int(round(inner_x + node.norm_x * inner_w))
-        sy = int(round(inner_y + node.norm_y * inner_h))
-        return (sx, sy)
+        return (
+            int(round(inner_x + node.norm_x * inner_w)),
+            int(round(inner_y + node.norm_y * inner_h)),
+        )
 
     def update(
         self,
@@ -169,15 +216,13 @@ class StageMapUI:
         map_manager: StageMapManager,
         dt: float,
     ) -> None:
-        """Memperbarui animasi denyut node terbuka dan deteksi hover."""
         if math.isfinite(dt) and dt > 0.0:
             self._anim_time += dt
 
         hovered: str | None = None
         for node in map_manager.nodes.values():
             nx, ny = self.get_node_screen_pos(node)
-            radius = self._node_radius(node) + 10
-            if math.hypot(mouse_pos[0] - nx, mouse_pos[1] - ny) <= radius:
+            if math.hypot(mouse_pos[0] - nx, mouse_pos[1] - ny) <= self._node_radius(node) + 10:
                 hovered = node.node_id
                 break
         self._hovered_node_id = hovered
@@ -187,7 +232,6 @@ class StageMapUI:
         event: pygame.event.Event,
         map_manager: StageMapManager,
     ) -> tuple[str, str | None]:
-        """Menangani klik node, tombol aksi peta, serta pintasan [1]-[3] dan [R]."""
         selectable = map_manager.get_selectable_node_ids()
 
         if event.type == pygame.KEYDOWN:
@@ -230,7 +274,6 @@ class StageMapUI:
         map_manager: StageMapManager,
         mouse_pos: tuple[int, int],
     ) -> None:
-        """Merender seluruh layar peta ekspedisi 5 tahap ke screen."""
         fonts = self._get_fonts()
         screen.fill(BG_DEEP)
         self._draw_top_bar(screen, map_manager, mouse_pos, fonts)
@@ -244,70 +287,54 @@ class StageMapUI:
         mouse_pos: tuple[int, int],
         fonts: dict[str, pygame.font.Font],
     ) -> None:
-        """Merender bilah atas peta: judul, Stability, progres tahap, dan tombol reset."""
         bar = pygame.Rect(0, 0, self.screen_width, self.top_bar_height)
-        pygame.draw.rect(screen, BG_PANEL, bar)
-        pygame.draw.line(screen, BORDER_DEFAULT, (0, self.top_bar_height), (self.screen_width, self.top_bar_height), 1)
+        pygame.draw.rect(screen, (13, 19, 36), bar)
+        pygame.draw.line(screen, GOLD_ARCANE, (0, self.top_bar_height - 1), (self.screen_width, self.top_bar_height - 1), 1)
 
-        title = "SLAY THE ERROR — PETA EKSPEDISI NUMERIK (5 TAHAP)"
-        t_surf = fonts["heading"].render(title, True, CYAN_GLOW)
-        screen.blit(t_surf, (22, 10))
-        sub = "Pilih jalur node fungsi matematika dari Tahap 1 hingga menaklukkan Boss Optimasi."
+        title = "PETA EKSPEDISI MENARA KONVERGENSI (5 TAHAP)"
+        screen.blit(fonts["heading"].render(title, True, GOLD_ARCANE), (22, 10))
+        sub = "Pilih jalur anomali dari Tahap 1 hingga menaklukkan Boss Optimasi Lembah Ganda."
         screen.blit(fonts["tiny"].render(sub, True, TEXT_SECONDARY), (22, 42 if self._is_large else 38))
 
-        # Stability tersisa
         hp_x = 760 if self._is_large else 620
         hp_w = 210 if self._is_large else 170
         hp_ratio = map_manager.player_stability / max(1, map_manager.max_stability)
         hp_col = EMERALD_CONVERGE if hp_ratio > 0.5 else (AMBER_WARN if hp_ratio > 0.25 else CRIMSON_DIVERGE)
         screen.blit(
-            fonts["small"].render(
-                f"Stability: {map_manager.player_stability} / {map_manager.max_stability}",
-                True,
-                TEXT_PRIMARY,
-            ),
+            fonts["small"].render(f"Stability: {map_manager.player_stability} / {map_manager.max_stability}", True, TEXT_PRIMARY),
             (hp_x, 12),
         )
-        hp_bg = pygame.Rect(hp_x, 40 if self._is_large else 36, hp_w, 18)
-        pygame.draw.rect(screen, BG_DEEP, hp_bg, border_radius=5)
-        if hp_ratio > 0.0:
-            pygame.draw.rect(
-                screen,
-                hp_col,
-                pygame.Rect(hp_x, hp_bg.top, max(4, int(hp_w * hp_ratio)), 18),
-                border_radius=5,
-            )
-        pygame.draw.rect(screen, BORDER_DEFAULT, hp_bg, 1, border_radius=5)
+        draw_rpg_bar(screen, pygame.Rect(hp_x, 40 if self._is_large else 36, hp_w, 18), hp_ratio, hp_col, border_color=hp_col)
 
-        # Progres tahap selesai
         prog_x = hp_x + hp_w + (26 if self._is_large else 18)
         prog_w = 190 if self._is_large else 160
         prog_rect = pygame.Rect(prog_x, 14, prog_w, self.top_bar_height - 28)
-        pygame.draw.rect(screen, BG_CARD, prog_rect, border_radius=6)
-        pygame.draw.rect(screen, GOLD_ARCANE if map_manager.is_run_victory else BORDER_DEFAULT, prog_rect, 1, border_radius=6)
-        prog_txt = f"Tahap: {map_manager.current_stage} / {map_manager.total_stages}"
-        p_surf = fonts["mono"].render(prog_txt, True, GOLD_ARCANE if map_manager.is_run_victory else TEXT_PRIMARY)
-        screen.blit(
-            p_surf,
-            (prog_rect.centerx - p_surf.get_width() // 2, prog_rect.centery - p_surf.get_height() // 2),
+        pygame.draw.rect(screen, BG_CARD, prog_rect, border_radius=7)
+        pygame.draw.rect(screen, GOLD_ARCANE if map_manager.is_run_victory else BORDER_DEFAULT, prog_rect, 1, border_radius=7)
+        p_surf = fonts["mono"].render(
+            f"Tahap: {map_manager.current_stage} / {map_manager.total_stages}",
+            True,
+            GOLD_ARCANE if map_manager.is_run_victory else TEXT_PRIMARY,
         )
+        screen.blit(p_surf, (prog_rect.centerx - p_surf.get_width() // 2, prog_rect.centery - p_surf.get_height() // 2))
 
-        self._draw_button(
+        draw_ornate_button(
             screen,
             self.menu_button_rect,
             "Menu Utama",
             CYAN_GLOW,
-            mouse_pos,
+            self.menu_button_rect.collidepoint(mouse_pos),
             fonts["small"] if self._is_large else fonts["tiny"],
+            radius=7,
         )
-
-        self._draw_button(
+        draw_ornate_button(
             screen,
             self.reset_button_rect,
             "Mulai Ulang Peta [R]",
             GOLD_ARCANE,
-            mouse_pos,
+            self.reset_button_rect.collidepoint(mouse_pos),
             fonts["small"],
+            radius=7,
         )
 
     def _draw_map_area(
@@ -317,19 +344,12 @@ class StageMapUI:
         mouse_pos: tuple[int, int],
         fonts: dict[str, pygame.font.Font],
     ) -> None:
-        """Merender latar blueprint, pembatas 5 tahap, garis jalur, dan node interaktif."""
         m = self.map_rect
-        pygame.draw.rect(screen, BG_PANEL, m, border_radius=10)
-
-        # Grid blueprint halus di belakang peta
-        step_grid = 48
-        for gx in range(m.left + step_grid, m.right, step_grid):
-            pygame.draw.line(screen, GRID_MINOR, (gx, m.top + 8), (gx, m.bottom - 8), 1)
-        for gy in range(m.top + step_grid, m.bottom, step_grid):
-            pygame.draw.line(screen, GRID_MINOR, (m.left + 8, gy), (m.right - 8, gy), 1)
+        map_art = get_map_backdrop(m.width, m.height)
+        screen.blit(map_art, m.topleft)
 
         # Header kolom 5 tahap
-        stage_names = ("TAHAP 1", "TAHAP 2", "TAHAP 3", "TAHAP 4", "TAHAP 5: BOSS")
+        stage_names = ("TAHAP I", "TAHAP II", "TAHAP III", "TAHAP IV", "TAHAP V • BOSS")
         for idx, name in enumerate(stage_names):
             stage_num = idx + 1
             sample_nodes = map_manager.nodes_by_stage(stage_num)
@@ -338,13 +358,16 @@ class StageMapUI:
                 prev_nodes = map_manager.nodes_by_stage(stage_num - 1)
                 prev_x = self.get_node_screen_pos(prev_nodes[0])[0]
                 div_x = (prev_x + col_x) // 2
-                pygame.draw.line(screen, GRID_MAJOR, (div_x, m.top + 14), (div_x, m.bottom - 14), 1)
+                pygame.draw.line(screen, GRID_MAJOR, (div_x, m.top + 18), (div_x, m.bottom - 18), 1)
 
             col = GOLD_ARCANE if stage_num == 5 else (EMERALD_CONVERGE if stage_num <= map_manager.current_stage else TEXT_SECONDARY)
             h_surf = fonts["mono"].render(name, True, col)
-            screen.blit(h_surf, (col_x - h_surf.get_width() // 2, m.top + 14))
+            pill = pygame.Rect(col_x - h_surf.get_width() // 2 - 12, m.top + 12, h_surf.get_width() + 24, 26)
+            pygame.draw.rect(screen, BG_DEEP, pill, border_radius=13)
+            pygame.draw.rect(screen, col, pill, 1, border_radius=13)
+            screen.blit(h_surf, (pill.centerx - h_surf.get_width() // 2, pill.centery - h_surf.get_height() // 2))
 
-        # 1. Garis penghubung antar node
+        # 1. Jalur penghubung antar node
         selectable_set = set(map_manager.get_selectable_node_ids())
         for node in map_manager.nodes.values():
             p1 = self.get_node_screen_pos(node)
@@ -352,42 +375,37 @@ class StageMapUI:
                 nxt = map_manager.get_node(next_id)
                 p2 = self.get_node_screen_pos(nxt)
                 if map_manager.is_node_cleared(node.node_id) and map_manager.is_node_cleared(next_id):
-                    line_col = EMERALD_CONVERGE
-                    width = 4
+                    _draw_animated_path(screen, p1, p2, EMERALD_CONVERGE, 4, self._anim_time, animated=True)
                 elif node.node_id == map_manager.last_cleared_node_id and next_id in selectable_set:
-                    line_col = GOLD_ARCANE
-                    width = 3
+                    _draw_animated_path(screen, p1, p2, GOLD_ARCANE, 3, self._anim_time, animated=True)
                 else:
-                    line_col = BORDER_DEFAULT
-                    width = 2
-                pygame.draw.line(screen, line_col, p1, p2, width)
+                    _draw_animated_path(screen, p1, p2, BORDER_DEFAULT, 2, self._anim_time, animated=False)
 
-        # 2. Node pertarungan
+        # 2. Node pertarungan dengan ikon RPG vektor
         selectable_list = map_manager.get_selectable_node_ids()
         for node in map_manager.nodes.values():
             self._draw_single_node(screen, map_manager, node, selectable_list, fonts)
 
         # 3. Banner kemenangan kampanye penuh
         if map_manager.is_run_victory:
-            banner = pygame.Rect(m.left + 80, m.top + 40, m.width - 160, 82 if self._is_large else 68)
-            pygame.draw.rect(screen, BG_DEEP, banner, border_radius=10)
-            pygame.draw.rect(screen, EMERALD_CONVERGE, banner, 2, border_radius=10)
-            win_txt = "EKSPEDISI SELESAI! SELURUH 5 TAHAP & BOSS OPTIMASI BERHASIL DITAKLUKKAN!"
+            banner = pygame.Rect(m.left + 80, m.top + 48, m.width - 160, 88 if self._is_large else 72)
+            draw_arcane_panel(screen, banner, fill=(14, 24, 34), alpha=245, border=EMERALD_CONVERGE, accent=GOLD_ARCANE, radius=12)
+            win_txt = "EKSPEDISI SELESAI! SELURUH 5 TAHAP & BOSS OPTIMASI DITAKLUKKAN!"
             w_surf = fonts["heading"].render(win_txt, True, EMERALD_CONVERGE)
-            screen.blit(w_surf, (banner.centerx - w_surf.get_width() // 2, banner.top + 10))
-            self.victory_reset_rect = pygame.Rect(
-                banner.centerx - 125, banner.bottom - 38, 250, 32
-            )
-            self._draw_button(
+            screen.blit(w_surf, (banner.centerx - w_surf.get_width() // 2, banner.top + 12))
+            self.victory_reset_rect = pygame.Rect(banner.centerx - 130, banner.bottom - 42, 260, 34)
+            draw_ornate_button(
                 screen,
                 self.victory_reset_rect,
                 "Mulai Ekspedisi Baru [R]",
                 GOLD_ARCANE,
-                mouse_pos,
+                self.victory_reset_rect.collidepoint(mouse_pos),
                 fonts["small"],
+                radius=7,
             )
 
-        pygame.draw.rect(screen, BORDER_DEFAULT, m, 1, border_radius=10)
+        pygame.draw.rect(screen, GOLD_ARCANE, m, 2, border_radius=12)
+        draw_corner_filigree(screen, m, GOLD_ARCANE, size=14)
 
     def _draw_single_node(
         self,
@@ -397,7 +415,6 @@ class StageMapUI:
         selectable_list: list[str],
         fonts: dict[str, pygame.font.Font],
     ) -> None:
-        """Merender satu node peta beserta status terbuka/selesai/terkunci dan labelnya."""
         pos = self.get_node_screen_pos(node)
         base_r = self._node_radius(node)
         is_sel = node.node_id in selectable_list
@@ -405,14 +422,14 @@ class StageMapUI:
         is_skipped = map_manager.is_node_skipped(node.node_id)
         is_hovered = self._hovered_node_id == node.node_id
 
-        r = base_r + (4 if is_hovered else 0)
+        r = base_r + (5 if is_hovered else 0)
 
         if is_cleared:
-            fill_col = BG_CARD_HOVER
+            fill_col = blend_rgb(BG_CARD, EMERALD_CONVERGE, 0.24)
             ring_col = EMERALD_CONVERGE
             text_col = EMERALD_CONVERGE
         elif is_sel:
-            fill_col = BG_CARD_HOVER if is_hovered else BG_CARD
+            fill_col = blend_rgb(BG_CARD_HOVER, GOLD_ARCANE if node.node_type != "combat" else CYAN_GLOW, 0.22 if is_hovered else 0.12)
             ring_col = GOLD_ARCANE if node.node_type in ("elite", "boss") else CYAN_GLOW
             text_col = TEXT_PRIMARY
         elif is_skipped:
@@ -424,57 +441,37 @@ class StageMapUI:
             ring_col = VIOLET_METHOD if node.node_type == "elite" else (CRIMSON_DIVERGE if node.node_type == "boss" else BORDER_DEFAULT)
             text_col = TEXT_SECONDARY
 
-        # Denyut lingkaran luar untuk node yang terbuka
         if is_sel:
-            pulse = r + 7 + int(round(3.5 * math.sin(4.5 * self._anim_time)))
-            halo = pygame.Surface((pulse * 2 + 6, pulse * 2 + 6), pygame.SRCALPHA)
-            pygame.draw.circle(
-                halo,
-                (*ring_col, 70),
-                (pulse + 3, pulse + 3),
-                pulse,
-                3,
-            )
-            screen.blit(halo, (pos[0] - pulse - 3, pos[1] - pulse - 3))
+            draw_rune_ring(screen, pos, r + 13, self._anim_time * 1.1, ring_col, alpha=145, ticks=12)
 
+        pygame.draw.circle(screen, BG_DEEP, pos, r + 3)
         pygame.draw.circle(screen, fill_col, pos, r)
         pygame.draw.circle(screen, ring_col, pos, r, 3 if (is_sel or is_cleared) else 2)
 
-        if node.node_type in ("elite", "boss"):
-            inner_col = GOLD_ARCANE if node.node_type == "boss" else VIOLET_METHOD
-            pygame.draw.circle(screen, inner_col, pos, max(8, r - 6), 1)
+        icon_col = (
+            EMERALD_CONVERGE
+            if is_cleared
+            else (GOLD_ARCANE if node.node_type == "boss" else (VIOLET_METHOD if node.node_type == "elite" else (CYAN_GLOW if is_sel else text_col)))
+        )
+        draw_node_rpg_icon(screen, pos, node.node_type, icon_col, size=int(r * 0.48), cleared=is_cleared)
 
-        # Ikon tengah node
-        if is_cleared:
-            icon = "OK"
-            icon_col = EMERALD_CONVERGE
-        elif node.node_type == "boss":
-            icon = "BOSS"
-            icon_col = GOLD_ARCANE if is_sel else CRIMSON_DIVERGE
-        elif node.node_type == "elite":
-            icon = "ELT"
-            icon_col = GOLD_ARCANE if is_sel else VIOLET_METHOD
-        else:
-            icon = f"T{node.stage}"
-            icon_col = CYAN_GLOW if is_sel else text_col
-
-        i_surf = fonts["mono"].render(icon, True, icon_col)
-        screen.blit(i_surf, (pos[0] - i_surf.get_width() // 2, pos[1] - i_surf.get_height() // 2))
-
-        # Badge hotkey [1], [2], [3] di atas node yang dapat dipilih
         if is_sel:
             hk_idx = selectable_list.index(node.node_id) + 1
             hk_surf = fonts["mono_tiny"].render(f"[{hk_idx}]", True, GOLD_ARCANE)
-            screen.blit(hk_surf, (pos[0] - hk_surf.get_width() // 2, pos[1] - r - 20))
+            hk_bg = pygame.Rect(pos[0] - hk_surf.get_width() // 2 - 6, pos[1] - r - 26, hk_surf.get_width() + 12, 20)
+            pygame.draw.rect(screen, BG_DEEP, hk_bg, border_radius=5)
+            pygame.draw.rect(screen, GOLD_ARCANE, hk_bg, 1, border_radius=5)
+            screen.blit(hk_surf, (hk_bg.left + 6, hk_bg.top + 2))
 
-        # Judul & modul di bawah node
         lbl_surf = fonts["tiny"].render(node.title, True, text_col)
+        lbl_bg = pygame.Rect(pos[0] - lbl_surf.get_width() // 2 - 6, pos[1] + r + 5, lbl_surf.get_width() + 12, 19)
+        pygame.draw.rect(screen, (10, 14, 26), lbl_bg, border_radius=4)
         screen.blit(lbl_surf, (pos[0] - lbl_surf.get_width() // 2, pos[1] + r + 6))
+
         mod_surf = fonts["mono_tiny"].render(node.module_tag, True, ring_col if is_sel else TEXT_MUTED)
-        screen.blit(mod_surf, (pos[0] - mod_surf.get_width() // 2, pos[1] + r + 24))
+        screen.blit(mod_surf, (pos[0] - mod_surf.get_width() // 2, pos[1] + r + 25))
 
     def _resolve_preview_node_id(self, map_manager: StageMapManager) -> str | None:
-        """Menentukan node yang ditampilkan di panel briefing bawah."""
         if self._hovered_node_id is not None and self._hovered_node_id in map_manager.nodes:
             return self._hovered_node_id
         selectable = map_manager.get_selectable_node_ids()
@@ -491,92 +488,88 @@ class StageMapUI:
         mouse_pos: tuple[int, int],
         fonts: dict[str, pygame.font.Font],
     ) -> None:
-        """Merender panel informasi musuh dan aksi node pada bagian bawah peta."""
         b = self.brief_rect
-        pygame.draw.rect(screen, BG_PANEL, b, border_radius=10)
-
         node_id = self._resolve_preview_node_id(map_manager)
         if node_id is None:
-            pygame.draw.rect(screen, BORDER_DEFAULT, b, 1, border_radius=10)
+            draw_arcane_panel(screen, b, fill=(14, 20, 36), alpha=244, border=BORDER_DEFAULT, accent=GOLD_ARCANE, radius=10)
             return
 
         node = map_manager.get_node(node_id)
         enemy = self._get_enemy_info(node.enemy_id)
         is_sel = map_manager.is_node_selectable(node_id)
         is_cleared = map_manager.is_node_cleared(node_id)
+        border_col = GOLD_ARCANE if is_sel else (EMERALD_CONVERGE if is_cleared else BORDER_DEFAULT)
+        draw_arcane_panel(screen, b, fill=(14, 20, 36), alpha=244, border=border_col, accent=GOLD_ARCANE, radius=10)
 
-        border_col = (
-            GOLD_ARCANE
-            if is_sel
-            else (EMERALD_CONVERGE if is_cleared else BORDER_DEFAULT)
-        )
-        pygame.draw.rect(screen, border_col, b, 2 if is_sel else 1, border_radius=10)
-
-        x = b.left + 20
-        text_max_w = b.width - 280
-
-        # Tier pill + Nama musuh
-        tier_txt, tier_col = (
-            ("BOSS FINAL", CRIMSON_DIVERGE)
+        # Medallion Potret Hidup Entitas Musuh (100% prosedural beranimasi!)
+        portrait_sz = 134 if self._is_large else 108
+        portrait_rect = pygame.Rect(b.left + 18, b.centery - portrait_sz // 2, portrait_sz, portrait_sz)
+        pygame.draw.rect(screen, BG_DEEP, portrait_rect, border_radius=10)
+        tier_col = (
+            CRIMSON_DIVERGE
             if node.node_type == "boss"
-            else (("ELITE", VIOLET_METHOD) if node.node_type == "elite" else ("PERTARUNGAN", CYAN_GLOW))
+            else (VIOLET_METHOD if node.node_type == "elite" else CYAN_GLOW)
         )
+        draw_enemy_portrait(screen, portrait_rect.inflate(-6, -6), enemy, self._anim_time)
+        pygame.draw.rect(screen, tier_col, portrait_rect, 2, border_radius=10)
+
+        x = portrait_rect.right + 18
+        text_max_w = max(240, self._fight_button_rect.left - x - 20)
+
+        tier_txt = "BOSS FINAL" if node.node_type == "boss" else ("ELITE" if node.node_type == "elite" else "PERTARUNGAN")
         t_surf = fonts["mono_tiny"].render(f"TAHAP {node.stage}/5  |  {tier_txt}", True, tier_col)
-        t_rect = pygame.Rect(x, b.top + 12, t_surf.get_width() + 16, 24)
+        t_rect = pygame.Rect(x, b.top + 14, t_surf.get_width() + 16, 24)
         pygame.draw.rect(screen, BG_DEEP, t_rect, border_radius=5)
         pygame.draw.rect(screen, tier_col, t_rect, 1, border_radius=5)
         screen.blit(t_surf, (t_rect.left + 8, t_rect.centery - t_surf.get_height() // 2))
 
-        name_surf = fonts["heading"].render(enemy.name, True, TEXT_PRIMARY)
-        screen.blit(name_surf, (t_rect.right + 14, b.top + 10))
+        name_surf = fonts["heading"].render(enemy.name, True, GOLD_ARCANE if enemy.is_boss else TEXT_PRIMARY)
+        screen.blit(name_surf, (t_rect.right + 14, b.top + 12))
 
-        # Rumus matematika & deskripsi musuh
         screen.blit(
-            fonts["mono"].render(f"Sistem: {enemy.formula_str}   |   Target galat < {enemy.epsilon}", True, CYAN_GLOW),
-            (x, b.top + (46 if self._is_large else 42)),
+            fonts["mono"].render(f"Sistem: {enemy.formula_str}   |   Target galat < {enemy.epsilon:g}", True, CYAN_GLOW),
+            (x, b.top + (48 if self._is_large else 44)),
         )
 
-        dy = b.top + (74 if self._is_large else 66)
-        line_h = 21 if self._is_large else 18
+        dy = b.top + (78 if self._is_large else 68)
+        line_h = 22 if self._is_large else 18
         for line in _wrap_text(enemy.description, fonts["small"], text_max_w)[:3]:
             screen.blit(fonts["small"].render(line, True, TEXT_SECONDARY), (x, dy))
             dy += line_h
 
-        # Status & tombol Bertarung di sisi kanan panel briefing
         active_id = map_manager.active_node_id
         active_node = map_manager.nodes.get(active_id) if active_id is not None else None
-        target_node = map_manager.nodes.get(node_id)
         same_stage_locked = (
             not is_sel
             and not is_cleared
             and active_node is not None
-            and target_node is not None
-            and target_node.stage == active_node.stage
+            and node.stage == active_node.stage
         )
 
         if is_sel:
             sel_list = map_manager.get_selectable_node_ids()
             idx_num = sel_list.index(node_id) + 1
             if active_id == node_id:
-                status_lbl = f"SEDANG BERTARUNG — Lanjutkan Node Ini [{idx_num}]!"
+                status_lbl = f"SEDANG BERTARUNG — Lanjutkan [{idx_num}]!"
                 btn_lbl = f"Lanjutkan [{idx_num}]"
             else:
-                status_lbl = f"TERBUKA — Klik Node atau Tekan [{idx_num}]!"
-                btn_lbl = f"Bertarung [{idx_num}]"
+                status_lbl = f"TERBUKA — Klik Node / Tekan [{idx_num}]!"
+                btn_lbl = f"Masuk Duel [{idx_num}]"
             status_col = GOLD_ARCANE
-            self._draw_button(
+            draw_ornate_button(
                 screen,
                 self._fight_button_rect,
                 btn_lbl,
                 EMERALD_CONVERGE,
-                mouse_pos,
+                self._fight_button_rect.collidepoint(mouse_pos),
                 fonts["body"],
+                radius=8,
             )
         elif is_cleared:
-            status_lbl = "SUDAH DITAKLUKKAN (Kalibrasi Selesai)"
+            status_lbl = "SUDAH DITAKLUKKAN"
             status_col = EMERALD_CONVERGE
         elif same_stage_locked:
-            status_lbl = "TERKUNCI — Sudah memilih jalur lain di tahap ini"
+            status_lbl = "TERKUNCI — Jalur lain dipilih"
             status_col = TEXT_MUTED
         else:
             status_lbl = "TERKUNCI — Selesaikan tahap sebelumnya"
@@ -584,19 +577,3 @@ class StageMapUI:
 
         st_surf = fonts["small"].render(status_lbl, True, status_col)
         screen.blit(st_surf, (b.right - st_surf.get_width() - 20, b.top + 18))
-
-    @staticmethod
-    def _draw_button(
-        screen: pygame.Surface,
-        rect: pygame.Rect,
-        text: str,
-        accent: tuple[int, int, int],
-        mouse_pos: tuple[int, int],
-        font: pygame.font.Font,
-    ) -> None:
-        """Menggambar tombol peta dengan efek hover."""
-        hovered = rect.collidepoint(mouse_pos)
-        pygame.draw.rect(screen, BG_CARD_HOVER if hovered else BG_CARD, rect, border_radius=6)
-        pygame.draw.rect(screen, accent, rect, 2 if hovered else 1, border_radius=6)
-        surf = font.render(text, True, TEXT_PRIMARY if hovered else accent)
-        screen.blit(surf, (rect.centerx - surf.get_width() // 2, rect.centery - surf.get_height() // 2))

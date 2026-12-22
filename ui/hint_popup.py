@@ -31,6 +31,7 @@ from config import (
 )
 from engine.combat.hint_advisor import generate_combat_hint
 from engine.combat.models import CombatState
+from ui.assets import draw_arcane_panel, draw_ornate_button
 
 _PRIORITY_COLORS: dict[str, tuple[int, int, int]] = {
     "PRIORITAS": GOLD_ARCANE,
@@ -154,9 +155,15 @@ class HintPopupOverlay:
         screen.blit(dim, (0, 0))
 
         m = self.modal_rect
-        pygame.draw.rect(screen, BG_PANEL, m, border_radius=12)
-        pygame.draw.rect(screen, GOLD_ARCANE, m, 2, border_radius=12)
-        self._draw_corner_accents(screen, m)
+        draw_arcane_panel(
+            screen,
+            m,
+            fill=(14, 20, 36),
+            alpha=250,
+            border=GOLD_ARCANE,
+            accent=CYAN_GLOW,
+            radius=12,
+        )
 
         x = m.left + 22
         max_w = m.width - 44
@@ -169,20 +176,14 @@ class HintPopupOverlay:
         sub_txt = f"{state.enemy.name}  |  {state.enemy.formula_str}"
         screen.blit(fonts["mono_tiny"].render(sub_txt, True, CYAN_GLOW), (x, m.top + 44))
 
-        close_hover = self.close_button_rect.collidepoint(mouse_pos)
-        pygame.draw.rect(
-            screen, BG_CARD_HOVER if close_hover else BG_CARD, self.close_button_rect, border_radius=6
-        )
-        pygame.draw.rect(screen, CRIMSON_DIVERGE, self.close_button_rect, 1, border_radius=6)
-        c_surf = fonts["small"].render(
-            "Tutup [I]", True, TEXT_PRIMARY if close_hover else CRIMSON_DIVERGE
-        )
-        screen.blit(
-            c_surf,
-            (
-                self.close_button_rect.centerx - c_surf.get_width() // 2,
-                self.close_button_rect.centery - c_surf.get_height() // 2,
-            ),
+        draw_ornate_button(
+            screen,
+            self.close_button_rect,
+            "Tutup [I]",
+            CRIMSON_DIVERGE,
+            self.close_button_rect.collidepoint(mouse_pos),
+            fonts["small"],
+            radius=6,
         )
 
         # 2. Analisis & Peringatan Kondisi Saat Ini

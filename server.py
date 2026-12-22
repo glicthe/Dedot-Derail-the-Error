@@ -1,0 +1,655 @@
+"""Server HTTP/JSON lokal murni Python untuk menghubungkan Frontend 3D (Three.js) ke Engine Numerik.
+
+Menggunakan pustaka standar Python (http.server) tanpa ketergantungan tambahan
+dan tanpa import Pygame. Seluruh perhitungan numerik dieksekusi langsung oleh
+engine/numerical/ dan engine/combat/ yang teruji oleh pytest.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import mimetypes
+import random
+import threading
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
+
+from data.cards import build_deck_for_enemy
+from data.enemies import get_enemy_by_id
+from engine.combat.deck_manager import DeckManager
+from engine.combat.experiment_config import (
+    EXPERIMENT_PRESETS,
+    ExperimentConfig,
+    apply_config_to_combat,
+    get_experiment_preset,
+)
+from engine.combat.hint_advisor import generate_combat_hint
+from engine.combat.map_manager import MapNode, StageMapManager
+from engine.combat.models import Card, CombatState, Enemy, EnemyType, NumericalResult
+from engine.combat.turn_manager import TurnManager
+
+PROJECT_ROOT = Path(__file__).resolve().parent
+WEB_DIST_DIR = PROJECT_ROOT / "web" / "dist"
+
+
+def _safe_num(val: Any) -> float | None:
+    """Mengonversi bilangan ke float aman JSON (NaN/Inf -> None agar JSON selalu valid)."""
+    if val is None:
+        return None
+    try:
+        f = float(val)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+
+def _sanitize_json(obj: Any) -> Any:
+    """Membersihkan struktur bersarang dari NaN/Inf agar serialisasi JSON 100% valid."""
+    if isinstance(obj, bool) or obj is None or isinstance(obj, (int, str)):
+        return obj
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, dict):
+        return {str(k): _sanitize_json(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_sanitize_json(v) for v in obj]
+    return str(obj)
+
+
+def _sample_curve(enemy: Enemy, count: int = 160) -> list[list[list[float]]]:
+    """Mengambil sampel kurva f(x) pada domain musuh dan memisah segmen asimtot."""
+    x_min, x_max = enemy.x_domain
+    y_min, y_max = enemy.y_domain
+    y_span = max(1e-6, y_max - y_min)
+    soft_lo, soft_hi = y_min - 3.5 * y_span, y_max + 3.5 * y_span
+    jump_lim = 3.5 * y_span
+
+    segments: list[list[list[float]]] = []
+    cur: list[list[float]] = []
+    prev_y: float | None = None
+    for i in range(max(2, count)):
+        x = x_min + (x_max - x_min) * (i / max(1, count - 1))
+        try:
+            y = float(enemy.func(x))
+        except (ZeroDivisionError, OverflowError, ValueError, TypeError):
+            y = float("nan")
+        if not math.isfinite(y):
+            if len(cur) >= 2:
+                segments.append(cur)
+            cur = []
+            prev_y = None
+            continue
+        if prev_y is not None and abs(y - prev_y) > jump_lim:
+            if len(cur) >= 2:
+                segments.append(cur)
+            cur = []
+        clamped = max(soft_lo, min(soft_hi, y))
+        cur.append([round(x, 5), round(clamped, 5)])
+        prev_y = y
+    if len(cur) >= 2:
+        segments.append(cur)
+    return segments
+
+
+def _sample_slope_field(enemy: Enemy) -> list[list[float]]:
+    """Menghasilkan sampel medan kemiringan [t, y, slope] untuk musuh PDB."""
+    if enemy.enemy_type != EnemyType.ODE_GROWTH or enemy.ode_func is None:
+        return []
+    x0, x1 = enemy.x_domain
+    y0, y1 = enemy.y_domain
+    vectors: list[list[float]] = []
+    cols, rows = 9, 6
+    for ix in range(cols):
+        wt = x0 + (x1 - x0) * ((ix + 0.5) / cols)
+        for iy in range(rows):
+            wy = y0 + (y1 - y0) * ((iy + 0.5) / rows)
+            try:
+                sl = float(enemy.ode_func(wt, wy))
+            except (ZeroDivisionError, OverflowError, ValueError, TypeError):
+                continue
+            if math.isfinite(sl):
+                vectors.append([round(wt, 4), round(wy, 4), round(sl, 4)])
+    return vectors
+
+
+def _serialize_card(card: Card, index: int = -1, *, can_play: bool = True, reason: str = "") -> dict[str, Any]:
+    return {
+        "index": index,
+        "card_id": card.card_id,
+        "name": card.name,
+        "card_type": card.card_type.value,
+        "module": card.module.value,
+        "flops_cost": card.flops_cost,
+        "description": card.description,
+        "method_key": card.method_key,
+        "params": _sanitize_json(card.params),
+        "unplayable": card.unplayable,
+        "can_play": can_play,
+        "blocked_reason": reason,
+    }
+
+
+def _serialize_result(res: NumericalResult | None) -> dict[str, Any] | None:
+    if res is None:
+        return None
+    return _sanitize_json(
+        {
+            "next_x": _safe_num(res.next_x),
+            "current_error": _safe_num(res.current_error),
+            "is_divergent": res.is_divergent,
+            "steps_log": list(res.steps_log),
+            "visual_points": [[_safe_num(px), _safe_num(py)] for px, py in res.visual_points],
+            "method_name": res.method_name,
+            "formula_display": res.formula_display,
+            "computed_value": _safe_num(res.computed_value),
+            "block_area": _safe_num(res.block_area),
+            "gradient": _safe_num(res.gradient),
+            "is_converged": res.is_converged,
+            "stability_penalty": res.stability_penalty,
+            "status_cards_to_add": list(res.status_cards_to_add),
+            "guard_triggered": res.guard_triggered,
+            "guard_reason": res.guard_reason,
+            "visual_geometry": res.visual_geometry,
+            "metadata": res.metadata,
+        }
+    )
+
+
+def _serialize_enemy(enemy: Enemy) -> dict[str, Any]:
+    return _sanitize_json(
+        {
+            "enemy_id": enemy.enemy_id,
+            "name": enemy.name,
+            "description": enemy.description,
+            "enemy_type": enemy.enemy_type.value,
+            "formula_str": enemy.formula_str,
+            "target_x": _safe_num(enemy.target_x),
+            "target_value": _safe_num(enemy.target_value),
+            "epsilon": _safe_num(enemy.epsilon),
+            "x_domain": [enemy.x_domain[0], enemy.x_domain[1]],
+            "y_domain": [enemy.y_domain[0], enemy.y_domain[1]],
+            "initial_x": _safe_num(enemy.initial_x),
+            "initial_t": _safe_num(enemy.initial_t),
+            "initial_y": _safe_num(enemy.initial_y),
+            "shield_strength": _safe_num(enemy.shield_strength),
+            "shield_wave_harmonics": enemy.shield_wave_harmonics,
+            "local_minima": [list(pt) for pt in enemy.local_minima],
+            "global_minimum": list(enemy.global_minimum) if enemy.global_minimum else None,
+            "is_boss": enemy.is_boss,
+            "is_elite": "ELITE" in enemy.name.upper(),
+            "curve_segments": _sample_curve(enemy),
+            "slope_field": _sample_slope_field(enemy),
+        }
+    )
+
+
+def _serialize_config(cfg: ExperimentConfig) -> dict[str, Any]:
+    return {
+        "preset_id": cfg.preset_id,
+        "preset_name": cfg.preset_name,
+        "description": cfg.description,
+        "is_default": cfg.is_default(),
+        "rng_seed": cfg.rng_seed,
+        "fourier_harmonics": cfg.fourier_harmonics,
+        "taylor_anchor": cfg.taylor_anchor,
+        "epsilon": cfg.epsilon,
+        "initial_partition_n": cfg.initial_partition_n,
+        "derivative_h": cfg.derivative_h,
+        "ode_euler_h": cfg.ode_euler_h,
+        "ode_rk4_h": cfg.ode_rk4_h,
+        "initial_alpha": cfg.initial_alpha,
+        "sa_temperature": cfg.sa_temperature,
+    }
+
+
+class GameSession:
+    """Pengelola sesi permainan sisi server yang membungkus StageMapManager & TurnManager."""
+
+    def __init__(
+        self,
+        *,
+        seed: int | None = None,
+        preset: str = "default",
+    ) -> None:
+        self._lock = threading.Lock()
+        self.exp_config: ExperimentConfig = (
+            get_experiment_preset(preset) if preset in EXPERIMENT_PRESETS else ExperimentConfig()
+        )
+        if seed is not None:
+            self.exp_config.rng_seed = int(seed)
+
+        self.map_manager = StageMapManager()
+        self.turn_manager = self._build_turn_manager()
+        self.state: CombatState | None = None
+        self.notification: str = ""
+        self.victory_heal_note: str = ""
+        self._node_completed_recorded: bool = False
+        self._enemy_preview_cache: dict[str, dict[str, Any]] = {}
+
+    def _build_turn_manager(self) -> TurnManager:
+        rng = (
+            random.Random(self.exp_config.rng_seed)
+            if self.exp_config.rng_seed is not None
+            else random.Random()
+        )
+        return TurnManager(deck_manager=DeckManager(rng=rng), rng=rng)
+
+    def _get_enemy_brief(self, enemy_id: str) -> dict[str, Any]:
+        if enemy_id not in self._enemy_preview_cache:
+            e = get_enemy_by_id(enemy_id)
+            self._enemy_preview_cache[enemy_id] = {
+                "enemy_id": e.enemy_id,
+                "name": e.name,
+                "description": e.description,
+                "enemy_type": e.enemy_type.value,
+                "formula_str": e.formula_str,
+                "epsilon": e.epsilon,
+                "is_boss": e.is_boss,
+                "is_elite": "ELITE" in e.name.upper(),
+            }
+        return self._enemy_preview_cache[enemy_id]
+
+    def get_map_payload(self) -> dict[str, Any]:
+        mm = self.map_manager
+        selectable = mm.get_selectable_node_ids()
+        nodes_out: list[dict[str, Any]] = []
+        for stage in range(1, mm.total_stages + 1):
+            for node in mm.nodes_by_stage(stage):
+                nodes_out.append(self._serialize_node(node, selectable))
+        return {
+            "total_stages": mm.total_stages,
+            "current_stage": mm.current_stage,
+            "player_stability": mm.player_stability,
+            "max_stability": mm.max_stability,
+            "active_node_id": mm.active_node_id,
+            "last_cleared_node_id": mm.last_cleared_node_id,
+            "cleared_node_ids": sorted(mm.cleared_node_ids),
+            "selectable_node_ids": selectable,
+            "visited_path": list(mm.visited_path),
+            "is_run_victory": mm.is_run_victory,
+            "nodes": nodes_out,
+        }
+
+    def _serialize_node(self, node: MapNode, selectable: list[str]) -> dict[str, Any]:
+        mm = self.map_manager
+        return {
+            "node_id": node.node_id,
+            "stage": node.stage,
+            "lane": node.lane,
+            "enemy_id": node.enemy_id,
+            "title": node.title,
+            "module_tag": node.module_tag,
+            "node_type": node.node_type,
+            "next_nodes": list(node.next_nodes),
+            "norm_x": node.norm_x,
+            "norm_y": node.norm_y,
+            "selectable": node.node_id in selectable,
+            "cleared": mm.is_node_cleared(node.node_id),
+            "skipped": mm.is_node_skipped(node.node_id),
+            "enemy": self._get_enemy_brief(node.enemy_id),
+        }
+
+    def get_combat_payload(self) -> dict[str, Any] | None:
+        st = self.state
+        if st is None:
+            return None
+        hand_out = []
+        for idx, card in enumerate(st.hand):
+            ok, reason = self.turn_manager.can_play_card(st, card)
+            hand_out.append(_serialize_card(card, index=idx, can_play=ok, reason=reason))
+
+        cursor_x = st.ode_t if st.enemy.enemy_type == EnemyType.ODE_GROWTH else st.current_x
+        try:
+            cursor_y = st.ode_y if st.enemy.enemy_type == EnemyType.ODE_GROWTH else float(st.enemy.func(cursor_x))
+        except (ZeroDivisionError, OverflowError, ValueError, TypeError):
+            cursor_y = 0.0
+
+        return _sanitize_json(
+            {
+                "stage_label": self.map_manager.get_stage_label(),
+                "enemy": _serialize_enemy(st.enemy),
+                "player_stability": st.player_stability,
+                "max_stability": st.max_stability,
+                "flops": st.flops,
+                "max_flops": st.max_flops,
+                "block": _safe_num(st.block) or 0.0,
+                "turn_number": st.turn_number,
+                "iteration_count": st.iteration_count,
+                "current_x": _safe_num(st.current_x) or 0.0,
+                "cursor_x": _safe_num(cursor_x) or 0.0,
+                "cursor_y": _safe_num(cursor_y) or 0.0,
+                "current_error": _safe_num(st.current_error),
+                "epsilon": _safe_num(st.epsilon) or 0.01,
+                "bracket_a": _safe_num(st.bracket_a),
+                "bracket_b": _safe_num(st.bracket_b),
+                "taylor_order": st.taylor_order,
+                "taylor_anchor": _safe_num(st.taylor_anchor) or 0.0,
+                "active_shield": _safe_num(st.active_shield) or 0.0,
+                "ode_t": _safe_num(st.ode_t) or 0.0,
+                "ode_y": _safe_num(st.ode_y) or 0.0,
+                "learning_rate": _safe_num(st.learning_rate) or 0.1,
+                "temperature": _safe_num(st.temperature) or 10.0,
+                "partition_n": st.partition_n,
+                "next_attack_multiplier": _safe_num(st.next_attack_multiplier) or 1.0,
+                "peeked_intent": st.peeked_intent,
+                "peeked_draw_card": st.peeked_draw_card.name if st.peeked_draw_card else None,
+                "draw_count": len(st.draw_pile),
+                "discard_count": len(st.discard_pile),
+                "exhaust_count": len(st.exhaust_pile),
+                "hand": hand_out,
+                "current_intent": st.current_intent,
+                "last_result": _serialize_result(st.last_result),
+                "history_results": [_serialize_result(r) for r in st.history_results[-30:]],
+                "academic_log": list(st.academic_log[-30:]),
+                "is_victory": st.is_victory,
+                "is_defeat": st.is_defeat,
+                "notification": self.notification,
+                "victory_heal_note": self.victory_heal_note,
+            }
+        )
+
+    def get_full_snapshot(self, extra_event: dict[str, Any] | None = None) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "map": self.get_map_payload(),
+            "combat": self.get_combat_payload(),
+            "config": _serialize_config(self.exp_config),
+            "presets": [_serialize_config(p) for p in EXPERIMENT_PRESETS.values()],
+        }
+        if extra_event is not None:
+            payload["event"] = _sanitize_json(extra_event)
+        return payload
+
+    def select_node(self, node_id: str) -> dict[str, Any]:
+        with self._lock:
+            resuming = (
+                self.state is not None
+                and not (self.state.is_victory or self.state.is_defeat)
+                and self.map_manager.active_node_id == node_id
+            )
+            if resuming and self.state is not None:
+                self.notification = f"Melanjutkan pertarungan vs {self.state.enemy.name}."
+                return self.get_full_snapshot({"type": "resume_combat"})
+
+            enemy = self.map_manager.select_node(node_id)
+            self._start_enemy_combat(enemy, initial_stability=self.map_manager.player_stability)
+            return self.get_full_snapshot({"type": "start_combat", "enemy_id": enemy.enemy_id})
+
+    def _start_enemy_combat(self, enemy: Enemy, initial_stability: int | None = None) -> None:
+        self.turn_manager = self._build_turn_manager()
+        deck = build_deck_for_enemy(enemy.enemy_type)
+        state = CombatState.from_enemy(enemy, deck=deck)
+        if initial_stability is not None:
+            state.player_stability = max(1, min(state.max_stability, int(initial_stability)))
+        apply_config_to_combat(self.exp_config, state)
+        self.turn_manager.start_combat(state)
+        self.state = state
+        self._node_completed_recorded = False
+        self.victory_heal_note = ""
+        tag = f" [{self.exp_config.preset_name}]" if not self.exp_config.is_default() else ""
+        self.notification = f"Pertarungan dimulai melawan {enemy.name}!{tag}"
+
+    def play_card(self, hand_index: int) -> dict[str, Any]:
+        with self._lock:
+            st = self.state
+            if st is None:
+                raise ValueError("Tidak ada pertarungan aktif.")
+
+            played_card = st.hand[hand_index] if 0 <= hand_index < len(st.hand) else None
+            prev_hp = st.player_stability
+            prev_err = st.current_error
+            prev_shield = st.active_shield
+            prev_block = st.block
+            was_doubled = st.next_attack_multiplier > 1.0
+
+            ok, res, msg = self.turn_manager.play_card(st, hand_index)
+            self.notification = msg
+
+            if st.is_victory and not self._node_completed_recorded:
+                comp = self.map_manager.complete_active_node(st.player_stability)
+                self._node_completed_recorded = True
+                if not comp.get("skipped"):
+                    if comp["is_run_victory"]:
+                        self.victory_heal_note = "Seluruh 5 Tahap & Boss Optimasi Berhasil Ditaklukkan!"
+                    else:
+                        self.victory_heal_note = (
+                            f"Kalibrasi Sistem: +{comp['healed']} Stability "
+                            f"(Total {comp['new_stability']}/{self.map_manager.max_stability})"
+                        )
+
+            event = {
+                "type": "play_card",
+                "ok": ok,
+                "card_id": played_card.card_id if played_card else "",
+                "card_name": played_card.name if played_card else "",
+                "card_type": played_card.card_type.value if played_card else "",
+                "method_key": played_card.method_key if played_card else "",
+                "was_doubled": was_doubled,
+                "is_divergent": bool(res.is_divergent) if res else False,
+                "guard_triggered": bool(res.guard_triggered) if res else False,
+                "hp_lost": max(0, prev_hp - st.player_stability),
+                "block_gained": max(0.0, st.block - prev_block),
+                "shield_broken": prev_shield > 0.0 and st.active_shield <= 0.0,
+                "error_reduced": math.isfinite(prev_err) and st.current_error < prev_err,
+                "status_added": list(res.status_cards_to_add) if res else [],
+                "is_uphill_jump": bool(res.metadata.get("is_uphill_jump", False)) if res else False,
+                "trapped_local": bool(res.metadata.get("trapped_in_local_minimum", False)) if res else False,
+                "victory": st.is_victory,
+                "defeat": st.is_defeat,
+                "message": msg,
+            }
+            return self.get_full_snapshot(event)
+
+    def end_turn(self) -> dict[str, Any]:
+        with self._lock:
+            st = self.state
+            if st is None:
+                raise ValueError("Tidak ada pertarungan aktif.")
+            summary = self.turn_manager.end_player_turn(st)
+            if not summary.get("skipped"):
+                self.notification = (
+                    f"Giliran musuh: {summary['raw_damage']:.1f} dmg "
+                    f"(ditahan Blok {summary['blocked']:.1f}, "
+                    f"Stability -{summary['stability_lost']})."
+                )
+            return self.get_full_snapshot({"type": "enemy_attack", **summary})
+
+    def reset_combat(self) -> dict[str, Any]:
+        with self._lock:
+            if self.state is None:
+                raise ValueError("Tidak ada pertarungan aktif untuk diulang.")
+            enemy = get_enemy_by_id(self.state.enemy.enemy_id)
+            self._start_enemy_combat(enemy, initial_stability=self.map_manager.player_stability)
+            return self.get_full_snapshot({"type": "reset_combat"})
+
+    def reset_map(self) -> dict[str, Any]:
+        with self._lock:
+            self.map_manager.reset_run()
+            self.state = None
+            self._node_completed_recorded = False
+            self.victory_heal_note = ""
+            self.notification = "Peta ekspedisi dimulai ulang dari Tahap 1."
+            return self.get_full_snapshot({"type": "reset_map"})
+
+    def get_hint(self) -> dict[str, Any]:
+        with self._lock:
+            if self.state is None:
+                raise ValueError("Tidak ada pertarungan aktif.")
+            hint = generate_combat_hint(self.state)
+            return {
+                "title": hint.title,
+                "enemy_analysis": hint.enemy_analysis,
+                "live_warnings": list(hint.live_warnings),
+                "recommended_cards": [
+                    {
+                        "hand_index": c.hand_index,
+                        "card_id": c.card_id,
+                        "card_name": c.card_name,
+                        "flops_cost": c.flops_cost,
+                        "priority_label": c.priority_label,
+                        "reason": c.reason,
+                    }
+                    for c in hint.recommended_cards
+                ],
+                "recommended_combos": list(hint.recommended_combos),
+                "recommended_hand_indices": list(hint.recommended_hand_indices),
+            }
+
+    def apply_lab_config(self, body: dict[str, Any]) -> dict[str, Any]:
+        with self._lock:
+            preset_id = body.get("preset_id")
+            if isinstance(preset_id, str) and preset_id in EXPERIMENT_PRESETS:
+                cfg = get_experiment_preset(preset_id)
+            else:
+                cfg = self.exp_config.clone()
+                cfg.preset_id = "custom"
+                cfg.preset_name = str(body.get("preset_name", "Kustom (Manual)"))
+
+            if "rng_seed" in body:
+                raw_seed = body["rng_seed"]
+                cfg.rng_seed = None if raw_seed in (None, "", "null") else int(raw_seed)
+            if "fourier_harmonics" in body:
+                cfg.fourier_harmonics = max(1, min(8, int(body["fourier_harmonics"])))
+            if "epsilon" in body:
+                cfg.epsilon = max(1e-6, min(1.0, float(body["epsilon"])))
+            if "initial_partition_n" in body:
+                cfg.initial_partition_n = max(1, min(16, int(body["initial_partition_n"])))
+            if "derivative_h" in body:
+                cfg.derivative_h = max(0.01, min(2.0, float(body["derivative_h"])))
+            if "ode_euler_h" in body:
+                cfg.ode_euler_h = max(0.05, min(1.5, float(body["ode_euler_h"])))
+            if "ode_rk4_h" in body:
+                cfg.ode_rk4_h = max(0.05, min(1.5, float(body["ode_rk4_h"])))
+            if "initial_alpha" in body:
+                cfg.initial_alpha = max(0.005, min(2.0, float(body["initial_alpha"])))
+            if "sa_temperature" in body:
+                cfg.sa_temperature = max(0.5, min(50.0, float(body["sa_temperature"])))
+
+            self.exp_config = cfg
+            if self.state is not None:
+                enemy = get_enemy_by_id(self.state.enemy.enemy_id)
+                self._start_enemy_combat(enemy, initial_stability=self.map_manager.player_stability)
+            return self.get_full_snapshot({"type": "apply_config", "preset_name": cfg.preset_name})
+
+
+def create_server(
+    host: str = "127.0.0.1",
+    port: int = 8765,
+    *,
+    seed: int | None = None,
+    preset: str = "default",
+    static_dir: Path | None = None,
+) -> ThreadingHTTPServer:
+    """Membuat instans ThreadingHTTPServer yang melayani REST API + berkas web statis."""
+    session = GameSession(seed=seed, preset=preset)
+    dist_root = (static_dir if static_dir is not None else WEB_DIST_DIR).resolve()
+
+    class RequestHandler(BaseHTTPRequestHandler):
+        def log_message(self, format: str, *args: Any) -> None:
+            return
+
+        def _send_json(self, data: dict[str, Any], status: int = HTTPStatus.OK) -> None:
+            raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Length", str(len(raw)))
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.end_headers()
+            self.wfile.write(raw)
+
+        def _read_json_body(self) -> dict[str, Any]:
+            length = int(self.headers.get("Content-Length", "0") or 0)
+            if length <= 0:
+                return {}
+            raw = self.rfile.read(length).decode("utf-8")
+            return json.loads(raw) if raw.strip() else {}
+
+        def do_OPTIONS(self) -> None:
+            self.send_response(HTTPStatus.NO_CONTENT)
+            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.end_headers()
+
+        def do_GET(self) -> None:
+            path = urlparse(self.path).path
+            try:
+                if path == "/api/health":
+                    self._send_json({"status": "ok"})
+                    return
+                if path == "/api/state":
+                    self._send_json(session.get_full_snapshot())
+                    return
+                if path == "/api/combat/hint":
+                    self._send_json(session.get_hint())
+                    return
+            except (KeyError, ValueError) as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+                return
+
+            self._serve_static(path)
+
+        def do_POST(self) -> None:
+            path = urlparse(self.path).path
+            try:
+                body = self._read_json_body()
+                if path == "/api/map/select":
+                    node_id = str(body.get("node_id", ""))
+                    self._send_json(session.select_node(node_id))
+                    return
+                if path == "/api/map/reset":
+                    self._send_json(session.reset_map())
+                    return
+                if path == "/api/combat/play-card":
+                    idx = int(body.get("hand_index", -1))
+                    self._send_json(session.play_card(idx))
+                    return
+                if path == "/api/combat/end-turn":
+                    self._send_json(session.end_turn())
+                    return
+                if path == "/api/combat/reset":
+                    self._send_json(session.reset_combat())
+                    return
+                if path == "/api/lab/apply":
+                    self._send_json(session.apply_lab_config(body))
+                    return
+                self._send_json({"error": f"Endpoint tidak ditemukan: {path}"}, status=HTTPStatus.NOT_FOUND)
+            except (KeyError, ValueError, TypeError, json.JSONDecodeError) as exc:
+                self._send_json({"error": str(exc)}, status=HTTPStatus.BAD_REQUEST)
+
+        def _serve_static(self, req_path: str) -> None:
+            if not dist_root.exists():
+                self._send_json(
+                    {"error": "Frontend web/dist belum di-build. Jalankan 'npm run build' di folder web/."},
+                    status=HTTPStatus.SERVICE_UNAVAILABLE,
+                )
+                return
+            rel = req_path.lstrip("/") or "index.html"
+            candidate = (dist_root / rel).resolve()
+            try:
+                candidate.relative_to(dist_root)
+            except ValueError:
+                self.send_error(HTTPStatus.FORBIDDEN)
+                return
+            if not candidate.is_file():
+                candidate = dist_root / "index.html"
+            if not candidate.is_file():
+                self.send_error(HTTPStatus.NOT_FOUND)
+                return
+
+            content = candidate.read_bytes()
+            ctype, _ = mimetypes.guess_type(str(candidate))
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", ctype or "application/octet-stream")
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+
+    httpd = ThreadingHTTPServer((host, port), RequestHandler)
+    httpd.session = session  # type: ignore[attr-defined]
+    return httpd

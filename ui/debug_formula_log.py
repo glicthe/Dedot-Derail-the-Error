@@ -36,6 +36,7 @@ from config import (
     VIOLET_METHOD,
 )
 from engine.combat.models import CombatState, NumericalResult
+from ui.assets import draw_arcane_panel, draw_ornate_button
 
 
 def _fmt(val: float | None, precision: int = 5) -> str:
@@ -167,13 +168,17 @@ class AcademicModeOverlay:
         if not self.visible:
             return
 
-        # Latar panel semi-transparan di atas MathCanvas
-        panel_surf = pygame.Surface(self.panel_rect.size, pygame.SRCALPHA)
-        panel_surf.fill((10, 15, 29, 238))
-        screen.blit(panel_surf, self.panel_rect.topleft)
-        pygame.draw.rect(screen, VIOLET_METHOD, self.panel_rect, 2, border_radius=8)
-
+        # Latar panel Grimoire semi-transparan di atas arena
         p = self.panel_rect
+        draw_arcane_panel(
+            screen,
+            p,
+            fill=(11, 16, 31),
+            alpha=244,
+            border=VIOLET_METHOD,
+            accent=GOLD_ARCANE,
+            radius=12,
+        )
         x = p.left + 16
         max_w = p.width - 32
 
@@ -187,18 +192,14 @@ class AcademicModeOverlay:
         )
 
         # Tombol Tutup di sudut kanan atas overlay
-        close_hover = self.close_button_rect.collidepoint(mouse_pos)
-        pygame.draw.rect(
-            screen, BG_CARD_HOVER if close_hover else BG_CARD, self.close_button_rect, border_radius=5
-        )
-        pygame.draw.rect(screen, CRIMSON_DIVERGE, self.close_button_rect, 1, border_radius=5)
-        c_surf = fonts["tiny"].render("Tutup [Tab/F1]", True, TEXT_PRIMARY if close_hover else CRIMSON_DIVERGE)
-        screen.blit(
-            c_surf,
-            (
-                self.close_button_rect.centerx - c_surf.get_width() // 2,
-                self.close_button_rect.centery - c_surf.get_height() // 2,
-            ),
+        draw_ornate_button(
+            screen,
+            self.close_button_rect,
+            "Tutup [Tab/F1]",
+            CRIMSON_DIVERGE,
+            self.close_button_rect.collidepoint(mouse_pos),
+            fonts["tiny"],
+            radius=6,
         )
 
         # Pil status di sebelah tombol tutup
