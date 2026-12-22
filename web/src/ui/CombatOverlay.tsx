@@ -1,0 +1,338 @@
+import React, { useEffect, useRef } from 'react';
+import { soundEngine } from '../audio/SoundEngine.ts';
+import type { HudDomRefs } from '../scene/StageController.ts';
+import type { CombatPayload, FloatingLabelItem } from '../types/game.ts';
+import { CardHand } from './CardHand.tsx';
+
+interface CombatOverlayProps {
+  combat: CombatPayload;
+  floatingLabels: FloatingLabelItem[];
+  busy: boolean;
+  muted: boolean;
+  highlightedIndices: number[];
+  onBindHudRefs: (refs: HudDomRefs) => void;
+  onPlayCard: (index: number) => void;
+  onEndTurn: () => void;
+  onResetCombat: () => void;
+  onOpenAcademic: () => void;
+  onOpenHint: () => void;
+  onOpenLab: () => void;
+  onOpenSettings: () => void;
+  onBackMap: () => void;
+  onToggleMute: () => void;
+}
+
+const ROOM_LABELS: Record<number, string> = {
+  1: 'Kamar Tidur & Benteng Selimut',
+  2: 'Ruang TV Statis',
+  3: 'Loteng Musik Bulan Purnama',
+  4: 'Kamar Mandi Gelembung',
+  5: 'Istana Bantal Tengah Malam',
+};
+
+function getRoomLabel(combat: CombatPayload): string {
+  if (combat.enemy.is_boss) return ROOM_LABELS[5];
+  const m = /(\d+)\s*\//.exec(combat.stage_label || '');
+  const idx = m ? Number(m[1]) : 1;
+  return ROOM_LABELS[idx] ?? ROOM_LABELS[1];
+}
+
+function fmtNum(val: number | null | undefined, prec = 4): string {
+  if (val === null || val === undefined || !Number.isFinite(val)) return '∞';
+  if (Math.abs(val) < 1e-12) return '0';
+  if (Math.abs(val) < 0.001 || Math.abs(val) >= 10000) return val.toExponential(2);
+  return Number(val.toFixed(prec)).toString();
+}
+
+export const CombatOverlay: React.FC<CombatOverlayProps> = ({
+  combat,
+  floatingLabels,
+  busy,
+  muted,
+  highlightedIndices,
+  onBindHudRefs,
+  onPlayCard,
+  onEndTurn,
+  onResetCombat,
+  onOpenAcademic,
+  onOpenHint,
+  onOpenLab,
+  onOpenSettings,
+  onBackMap,
+  onToggleMute,
+}) => {
+  const heroFeetRef = useRef<HTMLDivElement | null>(null);
+  const heroHeadRef = useRef<HTMLDivElement | null>(null);
+  const enemyFeetRef = useRef<HTMLDivElement | null>(null);
+  const enemyHeadRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    onBindHudRefs({
+      heroFeetEl: heroFeetRef.current,
+      heroHeadEl: heroHeadRef.current,
+      enemyFeetEl: enemyFeetRef.current,
+      enemyHeadEl: enemyHeadRef.current,
+    });
+    return () => {
+      onBindHudRefs({ heroFeetEl: null, heroHeadEl: null, enemyFeetEl: null, enemyHeadEl: null });
+    };
+  }, [onBindHudRefs, combat.is_victory, combat.next_attack_multiplier]);
+
+  const hpRatio = Math.max(0, Math.min(1, combat.player_stability / Math.max(1, combat.max_stability)));
+  const hpFill = hpRatio > 0.5 ? '#42d6a4' : hpRatio > 0.25 ? '#ffcf56' : '#ef476f';
+
+  const errVal = combat.current_error;
+  let errRatio = 1.0;
+  if (combat.is_victory) {
+    errRatio = 0;
+  } else if (errVal !== null && Number.isFinite(errVal) && errVal > 0) {
+    const logEps = Math.log10(Math.max(combat.epsilon, 1e-6));
+    const logErr = Math.log10(Math.max(errVal, combat.epsilon * 0.5));
+    errRatio = Math.max(0.05, Math.min(1, (logErr - logEps) / (2.0 - logEps)));
+  }
+
+  return (
+    <div className="combat-hud-layer">
+      {/* === PITA KAIN JAHIT ATAS (Stitched Patch HUD ala Nightmary Rhymes!) === */}
+      <header className="nursery-topbar">
+        <div className="nursery-title-pill">
+          <span className="nursery-stage-tag">{combat.stage_label}</span>
+          <strong>{combat.enemy.name}</strong>
+          <span className="pill-sep">·</span>
+          <span className="room-badge-txt">{getRoomLabel(combat)}</span>
+          <span className="pill-sep">·</span>
+          <span className="pill-metric">
+            Giliran <b>{combat.turn_number}</b> · Iter <b>{combat.iteration_count}</b> · Galat{' '}
+            <b className="txt-coral">{fmtNum(combat.current_error, 4)}</b>
+          </span>
+        </div>
+
+        <nav className="nursery-nav-group" aria-label="Navigasi Nightmary">
+          <button type="button" className="toy-nav-btn nav-coral" onClick={onOpenAcademic}>
+            Akademik [F1]
+          </button>
+          <button type="button" className="toy-nav-btn nav-butter" onClick={onOpenHint}>
+            Petunjuk [I]
+          </button>
+          <button type="button" className="toy-nav-btn nav-sky" onClick={onOpenLab}>
+            Lab [L]
+          </button>
+          <button type="button" className="toy-nav-btn nav-cream" onClick={onResetCombat}>
+            Ulang [R]
+          </button>
+          <button type="button" className="toy-nav-btn nav-cream" onClick={onBackMap}>
+            Peta [M]
+          </button>
+          <button type="button" className="toy-nav-btn nav-cream" onClick={onOpenSettings} title="Setelan Audio & Aksesibilitas">
+            ⚙
+          </button>
+          <button type="button" className="toy-nav-btn nav-cream" onClick={onToggleMute} title="Bisukan Suara [S]">
+            {muted ? '🔇' : '🔊'}
+          </button>
+        </nav>
+      </header>
+
+      {/* === CATATAN PARAMETER DI ATAS PAPAN PROYEKSI === */}
+      <div className="chalk-margin-strip">
+        <div className="margin-chips">
+          <span className="nursery-chip">
+            xₙ = <code>{fmtNum(combat.current_x, 3)}</code>
+          </span>
+          <span className="nursery-chip">
+            Partisi{' '}
+            <code className={combat.partition_n % 2 === 0 ? 'txt-mint' : 'txt-coral'}>
+              n={combat.partition_n} ({combat.partition_n % 2 === 0 ? 'Genap' : 'Ganjil'})
+            </code>
+          </span>
+          {combat.bracket_a !== null && combat.bracket_b !== null && (
+            <span className="nursery-chip">
+              [a,b] = <code>[{fmtNum(combat.bracket_a, 2)}, {fmtNum(combat.bracket_b, 2)}]</code>
+            </span>
+          )}
+          <span className="nursery-chip">
+            Taylor <code>n={combat.taylor_order}</code>
+          </span>
+          {combat.enemy.enemy_type === 'ODE Growth' && (
+            <span className="nursery-chip">
+              PDB <code>y({fmtNum(combat.ode_t, 2)})={fmtNum(combat.ode_y, 2)}</code>
+            </span>
+          )}
+          {combat.enemy.enemy_type === 'Optimization Boss' && (
+            <>
+              <span className="nursery-chip">
+                α = <code>{fmtNum(combat.learning_rate, 3)}</code>
+              </span>
+              <span className="nursery-chip">
+                T = <code>{fmtNum(combat.temperature, 2)}</code>
+              </span>
+            </>
+          )}
+          {combat.peeked_draw_card && (
+            <span className="nursery-chip chip-peek">
+              Intip: <strong>{combat.peeked_draw_card}</strong>
+            </span>
+          )}
+        </div>
+        {combat.notification && <div className="nursery-toast-pill">{combat.notification}</div>}
+      </div>
+
+      {/* === LENCANA 2× & BAR STABILITY DEDOT === */}
+      <div
+        ref={heroHeadRef}
+        className="projected-anchor-zero"
+        style={{ display: combat.next_attack_multiplier > 1 ? 'block' : 'none' }}
+      >
+        <div className="toy-overcharge-badge">★ 2× PANAH BINTANG</div>
+      </div>
+
+      <div ref={heroFeetRef} className="projected-anchor-zero projected-pedestal-bar">
+        <div className="stitched-hud-card">
+          <div className="toy-gauge">
+            <div className="toy-gauge-fill" style={{ width: `${hpRatio * 100}%`, background: hpFill }} />
+            <span className="toy-gauge-text">
+              STABILITY {combat.player_stability}/{combat.max_stability}
+            </span>
+          </div>
+          <div className="pedestal-subrow">
+            <span className="pedestal-name">♛ Dedot</span>
+            {combat.block > 0 && <span className="pedestal-shield-pill">★ +{combat.block.toFixed(1)}</span>}
+          </div>
+        </div>
+      </div>
+
+      {/* === LENCANA INTENT & BAR GALAT MAINAN MUSUH === */}
+      <div
+        ref={enemyHeadRef}
+        className="projected-anchor-zero"
+        style={{ display: !combat.is_victory ? 'block' : 'none' }}
+      >
+        <div className="toy-intent-badge" title={combat.current_intent.description}>
+          <span className="intent-pop-icon" aria-hidden="true">!</span>
+          <div className="intent-text-col">
+            <strong>{Math.round(combat.current_intent.damage)}</strong>
+            <span>{combat.current_intent.name}</span>
+          </div>
+        </div>
+      </div>
+
+      <div ref={enemyFeetRef} className="projected-anchor-zero projected-pedestal-bar">
+        <div className="stitched-hud-card">
+          <div className="toy-gauge">
+            <div
+              className="toy-gauge-fill"
+              style={{
+                width: `${errRatio * 100}%`,
+                background: combat.is_victory ? '#42d6a4' : '#e5455c',
+              }}
+            />
+            <span className="toy-gauge-text">
+              {combat.is_victory ? '★ LEBUR · KONVERGEN ★' : `GALAT ${fmtNum(combat.current_error, 3)}`}
+            </span>
+          </div>
+          <div className="pedestal-subrow">
+            <span className="pedestal-name">
+              {combat.enemy.is_boss ? '♛ LORD SOMNUS' : `Target < ${combat.epsilon}`}
+            </span>
+            {combat.active_shield > 0 && (
+              <span className="pedestal-ward-pill">♪ Perisai {combat.active_shield.toFixed(0)}</span>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* === POPUP DAMPAK === */}
+      <div className="floating-labels-layer" aria-live="polite">
+        {floatingLabels.map((item) => (
+          <div
+            key={item.id}
+            className={`floating-combat-label ${item.large ? 'is-large' : ''}`}
+            style={{ left: `${item.x}px`, top: `${item.y}px`, color: item.color }}
+          >
+            {item.text}
+          </div>
+        ))}
+      </div>
+
+      {/* === TOMBOL KANCING JAHIT AKHIRI GILIRAN === */}
+      <div className="end-turn-anchor">
+        <button
+          type="button"
+          className="btn-squishy-endturn"
+          disabled={busy || combat.is_victory || combat.is_defeat}
+          onClick={() => {
+            soundEngine.playClick();
+            onEndTurn();
+          }}
+        >
+          <span>AKHIRI GILIRAN</span>
+          <small>[E]</small>
+        </button>
+      </div>
+
+      {/* === KIPAS KARTU JAHIT === */}
+      <CardHand
+        cards={combat.hand}
+        flops={combat.flops}
+        maxFlops={combat.max_flops}
+        drawCount={combat.draw_count}
+        discardCount={combat.discard_count}
+        exhaustCount={combat.exhaust_count}
+        disabled={busy || combat.is_victory || combat.is_defeat}
+        highlightedIndices={highlightedIndices}
+        onPlayCard={onPlayCard}
+      />
+
+      {/* === MODAL KEMENANGAN / KEKALAHAN === */}
+      {(combat.is_victory || combat.is_defeat) && (
+        <div className="modal-backdrop">
+          <div className={`storybook-modal outcome-storybook ${combat.is_victory ? 'is-victory' : 'is-defeat'}`}>
+            <span className="storybook-eyebrow">
+              {combat.is_victory ? '★ MIMPI BURUK TERLEBUR · KONVERGEN ★' : 'WAKTUNYA KEMBALI KE RANJANG...'}
+            </span>
+            <h2>{combat.is_victory ? 'MAINAN DITAKLUKKAN!' : 'STABILITY HABIS'}</h2>
+            <p className="outcome-summary">
+              {combat.is_victory
+                ? `${combat.enemy.name} dilebur dalam ${combat.turn_number} giliran (${combat.iteration_count} iterasi) dengan galat akhir ${fmtNum(combat.current_error, 5)}.`
+                : `Dedot kelelahan saat menghadapi ${combat.enemy.name}. Sesuaikan strategi atau parameter lalu bangkit lagi!`}
+            </p>
+            {combat.victory_heal_note && (
+              <div className="outcome-heal-pill">{combat.victory_heal_note}</div>
+            )}
+            <div className="outcome-actions">
+              <button
+                type="button"
+                className="btn-toy-primary"
+                onClick={() => {
+                  soundEngine.playClick();
+                  onBackMap();
+                }}
+              >
+                {combat.is_victory ? 'Lanjut ke Ruangan Berikutnya' : 'Kembali ke Denah Rumah'}
+              </button>
+              <button
+                type="button"
+                className="btn-wood-secondary"
+                onClick={() => {
+                  soundEngine.playClick();
+                  onResetCombat();
+                }}
+              >
+                Ulang Pertarungan [R]
+              </button>
+              <button
+                type="button"
+                className="btn-wood-secondary"
+                onClick={() => {
+                  soundEngine.playClick();
+                  onOpenAcademic();
+                }}
+              >
+                Bukti Numerik [F1]
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

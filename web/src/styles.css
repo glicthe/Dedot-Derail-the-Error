@@ -1,0 +1,3763 @@
+/* ==========================================================================
+   SLAY THE ERROR: NIGHTMARY TOYBOX — 2.5D Bedtime Soulslike & Stitched Patch UI
+   Inspired by Nightmary Rhymes (ActualFoo):
+   - Stitched cloth-patch buttons & badges (`dashed` inner thread + sewn 4-hole button)
+   - Deep plum velvet HUD plaques (`#251c35`) with warm fairy-light gold (`#ffcf56`)
+   - Cream stitched storybook cards & modals (`#fff8eb`) with crisp cocoa-plum ink (`#1f1630`)
+   - Typography: 'Mystery Quest' (curled fairytale display) + 'Fredoka' + 'Nunito' + 'JetBrains Mono'
+   ========================================================================== */
+
+:root {
+  --night-bg: #171126;
+  --velvet: #251c36;
+  --velvet-hi: #34274c;
+  --cream: #fff8eb;
+  --cream-mid: #f7ebd4;
+  --ink: #1f1630;
+  --ink-mid: #4a3d61;
+  --ink-muted: #7b6e94;
+  --crimson: #d9384a;
+  --crimson-dk: #a12032;
+  --gold: #ffcf56;
+  --gold-dk: #c78f18;
+  --sky: #52b2ff;
+  --mint: #42d6a4;
+  --purple: #9b6ee6;
+
+  --patch-sky: #a8bee5;
+  --patch-rose: #e38ba7;
+  --patch-butter: #edd58c;
+  --patch-mint: #9ecdb8;
+
+  --font-whimsy: 'Mystery Quest', 'Fredoka', Georgia, serif;
+  --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  background: var(--night-bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
+/* ==================== PANGGUNG PERTARUNGAN 2.5D ==================== */
+
+.game-viewport {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: var(--night-bg);
+}
+
+.codex-stage-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.nightmary-stage-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* ==================== TOAST ERROR ==================== */
+
+.error-toast {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  background: var(--cream);
+  color: var(--crimson-dk);
+  border: 2.5px solid var(--crimson);
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(10, 6, 20, 0.55);
+  font-weight: 800;
+}
+
+.error-toast button {
+  background: transparent;
+  border: none;
+  color: var(--crimson-dk);
+  font-weight: 800;
+  font-size: 16px;
+}
+
+/* ==================== TOMBOL KAIN JAHIT & KANCING (NIGHTMARY STYLE) ==================== */
+
+.btn-toy-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 26px;
+  background: linear-gradient(180deg, #ee5566 0%, var(--crimson) 58%, #b32236 100%);
+  color: #fffbf2;
+  border: 2.8px solid var(--ink);
+  border-radius: 18px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 224, 150, 0.28),
+    0 5px 0 #160e24,
+    0 12px 24px rgba(10, 5, 22, 0.45);
+  transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), filter 0.12s ease;
+}
+
+.btn-toy-primary:hover:not(:disabled) {
+  transform: translateY(-3px);
+  filter: brightness(1.07);
+}
+
+.btn-toy-primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #160e24;
+}
+
+.btn-toy-primary:disabled {
+  opacity: 0.52;
+  cursor: not-allowed;
+}
+
+/* Patch kain jahit bergaya header Nightmary Rhymes (`ref_4..9.png`!) */
+.btn-patch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 15px;
+  border: 2.2px solid var(--ink);
+  border-radius: 14px;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: 0 4px 0 rgba(20, 12, 34, 0.55);
+  transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), filter 0.12s ease;
+}
+
+.btn-patch::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 10px;
+  border: 1.6px dashed rgba(31, 22, 48, 0.45);
+  pointer-events: none;
+}
+
+.btn-patch:hover {
+  transform: translateY(-2px) rotate(-1deg);
+  filter: brightness(1.04);
+}
+
+.patch-sky { background: var(--patch-sky); }
+.patch-rose { background: var(--patch-rose); }
+.patch-butter { background: var(--patch-butter); }
+.patch-mint { background: var(--patch-mint); }
+
+.patch-btn-dot {
+  font-size: 14px;
+  opacity: 0.72;
+}
+
+.btn-wood-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 16px;
+  background: var(--cream);
+  color: var(--ink);
+  border: 2.4px solid var(--ink);
+  border-radius: 14px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  box-shadow: 0 4px 0 rgba(20, 12, 34, 0.45);
+  transition: transform 0.13s cubic-bezier(0.22, 1.4, 0.36, 1), background 0.12s ease;
+}
+
+.btn-wood-secondary:hover {
+  background: #ffffff;
+  transform: translateY(-2px);
+}
+
+.btn-compact {
+  padding: 7px 13px;
+  font-size: 13px;
+}
+
+.btn-bubble-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--crimson);
+  color: #fffbf2;
+  border: 2.5px solid var(--ink);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 16px;
+  box-shadow: 0 3px 0 var(--ink);
+}
+
+.btn-bubble-close:hover {
+  transform: scale(1.08);
+}
+
+/* ==================== MAIN MENU CERAH BERAWAN & KERAJINAN KARDUS 10-LAPISAN ==================== */
+
+.title-storybook-root {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #9bd4fa 0%, #cdeaff 42%, #fff1d4 100%);
+}
+
+/* Diorama 10-Lapisan Parallax Awan & Kardus */
+.storybook-sky-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.storybook-sky-canvas,
+.menu-parallax-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 2;
+  transform: translateZ(0);
+  will-change: transform;
+}
+
+/* ==================== POJOK KANAN ATAS: TOMBOL MUSIK KANCING SQUISHY ==================== */
+
+.top-right-music-dock {
+  position: absolute;
+  top: clamp(16px, 2.6vh, 28px);
+  right: clamp(16px, 2.6vw, 30px);
+  z-index: 30;
+}
+
+/* POJOK KIRI BAWAH: TOMBOL CREDIT SQUISHY STORYBOOK */
+.title-credits-dock {
+  position: absolute;
+  left: clamp(16px, 2.4vw, 28px);
+  bottom: clamp(14px, 2.2vh, 24px);
+  z-index: 30;
+  pointer-events: auto;
+}
+
+.credits-charm-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 18px 6px 7px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f8ebd4 100%);
+  border: 3.2px solid #2b163e;
+  border-radius: 999px;
+  color: #2b163e;
+  transform: translateZ(0);
+  will-change: transform;
+  box-shadow:
+    inset 0 0 0 2.5px rgba(217, 152, 82, 0.35),
+    0 5px 0 #2b163e,
+    0 12px 24px rgba(66, 38, 92, 0.24);
+  transition:
+    transform 0.24s cubic-bezier(0.34, 1.75, 0.64, 1),
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.credits-tape-strip {
+  position: absolute;
+  top: -8px;
+  right: 16px;
+  width: 26px;
+  height: 10px;
+  border-radius: 2px;
+  background: #ffb8d0;
+  border: 2px solid #2b163e;
+  transform: rotate(10deg);
+  pointer-events: none;
+  transition: transform 0.25s ease;
+}
+
+.credits-medal-face {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 34% 28%, #fff3b0, #ffcf56 62%, #d9941e);
+  border: 2.6px solid #2b163e;
+  font-size: 16px;
+  color: #2b163e;
+  box-shadow: inset 0 0 0 2.5px rgba(255, 255, 255, 0.44);
+  transition: transform 0.36s cubic-bezier(0.34, 1.8, 0.64, 1);
+}
+
+.credits-pill-label {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.credits-charm-btn:hover {
+  animation: jellyJiggle 0.56s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+  background: linear-gradient(180deg, #fffdf6 0%, #ffe8a8 100%);
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 198, 72, 0.55),
+    0 7px 0 #2b163e,
+    0 16px 30px rgba(232, 160, 42, 0.36);
+}
+
+.credits-charm-btn:hover .credits-medal-face {
+  transform: rotate(360deg) scale(1.1);
+}
+
+.credits-charm-btn:hover .credits-tape-strip {
+  transform: rotate(18deg) translateY(-2px);
+}
+
+.credits-charm-btn:active {
+  animation: none;
+  transform: scale(1.14, 0.82) translateY(4px);
+  box-shadow: 0 2px 0 #2b163e;
+}
+
+/* ==================== MODAL CREDIT UNIK: PAPAN PLAYBILL BERBINGKAI & 3 PLAKAT VERTIKAL SERAGAM ==================== */
+
+.credits-backdrop {
+  background: radial-gradient(circle at 50% 45%, rgba(43, 22, 62, 0.56) 0%, rgba(16, 8, 30, 0.8) 100%);
+}
+
+.credits-playbill-frame {
+  position: relative;
+  width: min(566px, 93vw);
+  margin-top: 38px;
+  padding: 52px 22px 24px;
+  border-radius: 30px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(130, 74, 34, 0.16) 0px,
+      rgba(130, 74, 34, 0.16) 10px,
+      transparent 10px,
+      transparent 20px
+    ),
+    linear-gradient(180deg, #b8783e 0%, #8f5426 52%, #683816 100%);
+  border: 4.5px solid #2b163e;
+  box-shadow:
+    inset 0 0 0 3.5px #ffcf56,
+    0 11px 0 #2b163e,
+    0 26px 56px rgba(12, 4, 24, 0.62);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.frame-corner-pin {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #fff6c2 0%, #f5b938 65%, #b56d12 100%);
+  border: 2.4px solid #2b163e;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.frame-corner-pin.fc-tl { top: 14px; left: 16px; }
+.frame-corner-pin.fc-bl { bottom: 14px; left: 16px; }
+.frame-corner-pin.fc-br { bottom: 14px; right: 16px; }
+
+/* Tombol X menempel kokoh di sudut kanan atas papan kayu (TIDAK melayang di ruang kosong!) */
+.credits-wax-close {
+  position: absolute;
+  top: -16px;
+  right: -14px;
+  z-index: 14;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 3.6px solid #2b163e;
+  background: radial-gradient(circle at 35% 30%, #ff7688 0%, #d92b46 65%, #96142a 100%);
+  color: #fff9e6;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 224, 128, 0.5),
+    0 5px 0 #2b163e,
+    0 10px 20px rgba(18, 6, 32, 0.45);
+  transition: transform 0.24s cubic-bezier(0.34, 1.85, 0.64, 1);
+}
+
+.credits-wax-close:hover {
+  transform: scale(1.14) rotate(12deg);
+}
+
+.credits-wax-close:active {
+  transform: scale(0.92) translateY(3px);
+}
+
+.credits-crown-banner {
+  position: absolute;
+  top: -66px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(392px, 82vw);
+  z-index: 8;
+  pointer-events: none;
+}
+
+.credits-banner-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+  overflow: visible;
+}
+
+.credits-banner-title-shadow {
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  fill: #16062b;
+}
+
+.credits-banner-title {
+  font-family: var(--font-display);
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  fill: #fff6cf;
+}
+
+/* Latar Dalam Perkamen Krim Jahit dengan Pendar Hangat & Tekstur Garis Buku Dongeng */
+.credits-parchment-well {
+  width: 100%;
+  padding: 10px 20px 26px;
+  border-radius: 20px;
+  border: 3.4px solid #2b163e;
+  background:
+    radial-gradient(circle at 50% 18%, rgba(255, 246, 206, 0.96) 0%, rgba(248, 232, 198, 0.94) 68%, rgba(235, 212, 170, 0.96) 100%);
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 255, 255, 0.62),
+    inset 0 4px 16px rgba(96, 54, 24, 0.16);
+  position: relative;
+}
+
+.credits-parchment-well::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 13px;
+  border: 2px dashed rgba(176, 122, 62, 0.45);
+  pointer-events: none;
+}
+
+.credits-hanging-stack {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.credits-chains-row {
+  position: relative;
+  z-index: 1;
+  width: 62%;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 18px;
+  height: 24px;
+  margin: -7px 0;
+  pointer-events: none;
+}
+
+/* Rantai atas menyambung ke belakang pita CREDIT sekaligus berada DI BELAKANG plakat nama! */
+.credits-chains-row.is-top {
+  z-index: 2;
+  height: 58px;
+  margin-top: -46px;
+  margin-bottom: -9px;
+}
+
+.credits-chains-row.is-short {
+  z-index: 1;
+  height: 24px;
+  margin: -7px 0;
+}
+
+.credits-brass-chain {
+  width: 6px;
+  height: 100%;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    180deg,
+    #fff2ad 0px,
+    #f0b335 4px,
+    #8f5414 4px,
+    #8f5414 6px
+  );
+  border-left: 2px solid #2b163e;
+  border-right: 2px solid #2b163e;
+}
+
+.credits-name-plaque {
+  position: relative;
+  z-index: 5;
+  width: 100%;
+  min-height: 74px;
+  padding: 10px 18px;
+  border-radius: 20px;
+  border: 3.8px solid #2b163e;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  box-shadow:
+    0 6px 0 #2b163e,
+    0 12px 22px rgba(43, 22, 62, 0.22);
+  cursor: default;
+  transition:
+    transform 0.28s cubic-bezier(0.34, 1.75, 0.64, 1),
+    box-shadow 0.24s ease;
+  animation: plaqueSwingIn 0.48s cubic-bezier(0.22, 1.4, 0.36, 1) var(--stagger, 0s) both;
+}
+
+@keyframes plaqueSwingIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-16px) scale(0.9) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(var(--rest-rot, 0deg));
+  }
+}
+
+.plaque-crimson {
+  --rest-rot: -0.7deg;
+  transform: rotate(-0.7deg);
+  background: linear-gradient(180deg, #ea4960 0%, #bf1f3b 56%, #8c1228 100%);
+}
+
+.plaque-sapphire {
+  --rest-rot: 0.65deg;
+  transform: rotate(0.65deg);
+  background: linear-gradient(180deg, #329be0 0%, #1d6ca8 56%, #144978 100%);
+}
+
+.plaque-amethyst {
+  --rest-rot: -0.55deg;
+  transform: rotate(-0.55deg);
+  background: linear-gradient(180deg, #8e5ce0 0%, #5c31a6 56%, #3c1c75 100%);
+}
+
+.credits-name-plaque:hover {
+  transform: scale(1.04) rotate(0deg) translateY(-3px);
+  box-shadow:
+    0 9px 0 #2b163e,
+    0 0 24px rgba(255, 214, 102, 0.65),
+    0 16px 28px rgba(43, 22, 62, 0.28);
+  z-index: 8;
+}
+
+.plaque-notch {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 22px;
+  transform: translateY(-50%);
+  background: #2b163e;
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.plaque-notch.notch-l { left: -10px; }
+.plaque-notch.notch-r { right: -10px; }
+
+.plaque-rivet {
+  position: absolute;
+  width: 6.5px;
+  height: 6.5px;
+  border-radius: 50%;
+  background: #ffdf75;
+  border: 1.6px solid #2b163e;
+  pointer-events: none;
+}
+
+.plaque-rivet.r-tl { top: 7px; left: 12px; }
+.plaque-rivet.r-tr { top: 7px; right: 12px; }
+.plaque-rivet.r-bl { bottom: 7px; left: 12px; }
+.plaque-rivet.r-br { bottom: 7px; right: 12px; }
+
+.plaque-seal {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #ffeb99 0%, #f5b938 62%, #c97a12 100%);
+  border: 2.8px solid #2b163e;
+  box-shadow: inset 0 0 0 2.5px rgba(255, 255, 255, 0.42);
+  display: grid;
+  place-items: center;
+  transition: transform 0.34s cubic-bezier(0.34, 1.8, 0.64, 1);
+}
+
+.plaque-uniform-svg {
+  width: 24px;
+  height: 24px;
+  display: block;
+}
+
+.credits-name-plaque:hover .plaque-seal {
+  transform: rotate(-16deg) scale(1.12);
+}
+
+.plaque-name-plate {
+  flex: 1;
+  min-height: 48px;
+  padding: 6px 16px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #fffef9 0%, #f8ebd0 100%);
+  border: 2.8px solid #2b163e;
+  box-shadow: inset 0 0 0 2px rgba(224, 168, 72, 0.34);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.plaque-name-plate strong {
+  font-family: var(--font-whimsy);
+  font-size: clamp(20px, 2.3vw, 24px);
+  color: #2b163e;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+  text-shadow: 0 2px 0 rgba(255, 214, 102, 0.55);
+}
+
+.plaque-charm {
+  width: 34px;
+  height: 34px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: rgba(255, 246, 212, 0.22);
+  border: 2.4px solid #ffdf75;
+  display: grid;
+  place-items: center;
+  transition: transform 0.34s cubic-bezier(0.34, 1.8, 0.64, 1);
+}
+
+.plaque-charm-svg {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.credits-name-plaque:hover .plaque-charm {
+  transform: rotate(24deg) scale(1.14);
+}
+
+.music-charm-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px 7px 8px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f8ebd4 100%);
+  border: 3.2px solid #2b163e;
+  border-radius: 999px;
+  color: #2b163e;
+  transform: translateZ(0);
+  will-change: transform;
+  box-shadow:
+    inset 0 0 0 2.5px rgba(217, 152, 82, 0.35),
+    0 5px 0 #2b163e,
+    0 12px 24px rgba(66, 38, 92, 0.22);
+  transition:
+    transform 0.24s cubic-bezier(0.34, 1.75, 0.64, 1),
+    background 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.music-tape-strip {
+  position: absolute;
+  top: -9px;
+  left: 20px;
+  width: 28px;
+  height: 11px;
+  border-radius: 2px;
+  background: #9ad5f8;
+  border: 2px solid #2b163e;
+  transform: rotate(-11deg);
+  pointer-events: none;
+  transition: transform 0.25s ease;
+}
+
+.music-button-face {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 34% 28%, #fff3b0, #ffcf56 62%, #d9941e);
+  border: 2.8px solid #2b163e;
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.42);
+  transition: transform 0.36s cubic-bezier(0.34, 1.8, 0.64, 1), background 0.2s ease;
+}
+
+.music-charm-btn.is-muted .music-button-face {
+  background: radial-gradient(circle at 34% 28%, #f0e4f5, #c9bad6 70%, #9b89ad);
+}
+
+.music-glyph {
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.music-pill-label {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.music-float-note {
+  position: absolute;
+  left: 22px;
+  top: 2px;
+  font-size: 14px;
+  font-weight: 800;
+  color: #d94658;
+  pointer-events: none;
+  animation: noteDriftUp 2.2s ease-out infinite;
+}
+
+.music-float-note.n2 {
+  left: 34px;
+  color: #4996e6;
+  animation-delay: 1.05s;
+}
+
+@keyframes noteDriftUp {
+  0% { opacity: 0; transform: translate(0, 4px) scale(0.7) rotate(-8deg); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: translate(12px, -26px) scale(1.15) rotate(14deg); }
+}
+
+.music-charm-btn:hover {
+  animation: jellyJiggle 0.56s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+  background: linear-gradient(180deg, #fffdf6 0%, #ffe8a8 100%);
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 198, 72, 0.55),
+    0 7px 0 #2b163e,
+    0 16px 30px rgba(232, 160, 42, 0.35);
+}
+
+.music-charm-btn:hover .music-button-face {
+  transform: rotate(360deg) scale(1.1);
+}
+
+.music-charm-btn:hover .music-tape-strip {
+  transform: rotate(-20deg) translateY(-2px);
+}
+
+.music-charm-btn:active {
+  animation: none;
+  transform: scale(1.14, 0.82) translateY(4px);
+  box-shadow: 0 2px 0 #2b163e;
+}
+
+/* ==================== TENGAH LAYAR: KESATUAN "Dedot" + PITA ROYAL INDIGO "DERAIL THE ERROR" ==================== */
+
+.title-center-stage {
+  position: relative;
+  z-index: 15;
+  width: 100%;
+  max-width: 960px;
+  padding: 0 24px clamp(188px, 26vh, 252px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 1.5vh, 16px);
+  transform: translateZ(0);
+  isolation: isolate;
+}
+
+.dedot-title-assembly {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform: translateZ(0);
+  will-change: transform;
+  contain: layout style;
+  animation: heroPopEntrance 0.72s cubic-bezier(0.22, 1.38, 0.36, 1) both;
+}
+
+@keyframes heroPopEntrance {
+  0% { opacity: 0; transform: translateY(-22px) scale(0.92); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* BAGIAN ATAS EMBLEM: Awan Krim Jahit "Dedot" (226px viewBox — ZERO kliping mahkota!) */
+.dedot-cloud-crest {
+  position: relative;
+  z-index: 6;
+  width: clamp(285px, 31vw, 396px);
+  aspect-ratio: 500 / 226;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: visible;
+  filter: drop-shadow(0 14px 24px rgba(54, 28, 78, 0.24));
+  transition: filter 0.24s ease;
+}
+
+.dedot-cloud-crest:hover {
+  animation: jellyJiggle 0.6s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+  filter:
+    drop-shadow(0 0 26px rgba(255, 214, 98, 0.92))
+    drop-shadow(0 16px 28px rgba(54, 28, 78, 0.3));
+}
+
+.cloud-crest-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.dedot-wordmark {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding-top: 34px;
+  font-family: var(--font-whimsy);
+  font-size: clamp(50px, 5.7vw, 76px);
+  line-height: 0.9;
+  color: #2b163e;
+  letter-spacing: 0.03em;
+  text-shadow:
+    0 3px 0 #ffdf80,
+    0 6px 0 rgba(43, 22, 62, 0.24);
+  pointer-events: none;
+}
+
+/* BAGIAN BAWAH EMBLEM: Pita Sutra Lengkung 3D Royal Indigo-Emas + Bros Bintang Emas */
+.derail-ribbon-dock {
+  position: relative;
+  z-index: 8;
+  margin-top: -26px;
+  width: clamp(305px, 34vw, 412px);
+  aspect-ratio: 460 / 94;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  overflow: visible;
+  transition: transform 0.3s cubic-bezier(0.34, 1.85, 0.64, 1);
+}
+
+.derail-ribbon-aura {
+  position: absolute;
+  inset: -6px 4px -12px;
+  border-radius: 999px;
+  z-index: -1;
+  opacity: 0;
+  transform: scale(0.86);
+  background: radial-gradient(ellipse at center, rgba(255, 224, 128, 0.92) 0%, rgba(154, 98, 255, 0.72) 48%, rgba(154, 98, 255, 0) 76%);
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.3s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.derail-ribbon-dock:hover .derail-ribbon-aura {
+  opacity: 1;
+  transform: scale(1.08);
+}
+
+.derail-scroll-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 8px 14px rgba(34, 14, 62, 0.34));
+  transition: filter 0.24s ease;
+}
+
+.derail-ribbon-dock:hover {
+  transform: scale(1.06) translateY(-2px);
+}
+
+.derail-ribbon-dock:hover .derail-scroll-svg {
+  filter:
+    drop-shadow(0 0 14px rgba(255, 224, 120, 0.72))
+    drop-shadow(0 12px 20px rgba(48, 20, 92, 0.45));
+}
+
+.derail-svg-text-shadow {
+  font-family: var(--font-display);
+  font-size: 18.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  fill: #15072a;
+  transform: translateY(2.2px);
+}
+
+.derail-svg-text {
+  font-family: var(--font-display);
+  font-size: 18.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  fill: #fff7dc;
+}
+
+/* ==================== KEYFRAME ELASTIS JIGGLE-JIGGLE & SQUISHY ==================== */
+
+@keyframes jellyJiggle {
+  0%   { transform: scale(1, 1); }
+  22%  { transform: scale(1.08, 0.91); }
+  44%  { transform: scale(0.95, 1.06); }
+  64%  { transform: scale(1.04, 0.97); }
+  82%  { transform: scale(0.99, 1.02); }
+  100% { transform: scale(1.03, 1.01); }
+}
+
+@keyframes gentleSquishIdle {
+  0%, 100% { transform: scale(1, 1); }
+  50%      { transform: scale(1.018, 0.986); }
+}
+
+@keyframes liquidSlosh {
+  0%, 100% { transform: translateX(-4px) rotate(-3deg); }
+  50%      { transform: translateX(4px) rotate(3deg); }
+}
+
+@keyframes bubbleRiseMini {
+  0%   { transform: translateY(8px) scale(0.6); opacity: 0; }
+  30%  { opacity: 0.95; }
+  100% { transform: translateY(-16px) scale(1.1); opacity: 0; }
+}
+
+/* ==================== MAIN MENU: 4 TOMBOL SAMA LEBAR (368px), 4 WARNA UNIK, AURA HOVER TERANG! ==================== */
+
+.squishy-menu-vertical {
+  position: relative;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(13px, 1.85vh, 19px);
+  width: min(368px, 88vw);
+  transform: translateZ(0);
+  will-change: transform;
+  contain: layout style;
+  animation: menuButtonsRise 0.78s cubic-bezier(0.22, 1.32, 0.36, 1) 0.1s both;
+}
+
+@keyframes menuButtonsRise {
+  from { opacity: 0; transform: translateY(22px) scale(0.95); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* SELURUH 4 TOMBOL MEMILIKI LEBAR BODI 100% IDENTIK (368px) & OVERFLOW VISIBLE (ZERO KLIPING!) */
+.sq-btn {
+  position: relative;
+  width: 100%;
+  z-index: 2;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  overflow: visible;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+.sq-btn:hover {
+  z-index: 20;
+}
+
+/* CAHAYA AURA & BAYANGAN TERANG DI BELAKANG SETIAP TOMBOL SAAT DI-HOVER (ZERO expensive filter:blur!) */
+.btn-hover-aura {
+  position: absolute;
+  inset: -20px -24px;
+  border-radius: 36px;
+  z-index: -2;
+  opacity: 0;
+  transform: scale(0.86);
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.3s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.sq-btn:hover .btn-hover-aura {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.aura-crimson {
+  background: radial-gradient(ellipse at center, rgba(255, 206, 76, 0.95) 0%, rgba(235, 52, 82, 0.78) 54%, rgba(235, 52, 82, 0) 80%);
+}
+
+.aura-teal {
+  background: radial-gradient(ellipse at center, rgba(98, 245, 232, 0.95) 0%, rgba(36, 148, 224, 0.78) 54%, rgba(36, 148, 224, 0) 80%);
+}
+
+.aura-amber {
+  background: radial-gradient(ellipse at center, rgba(255, 214, 102, 0.95) 0%, rgba(214, 126, 44, 0.78) 54%, rgba(214, 126, 44, 0) 80%);
+}
+
+.aura-amethyst {
+  background: radial-gradient(ellipse at center, rgba(214, 162, 255, 0.96) 0%, rgba(132, 74, 218, 0.8) 54%, rgba(132, 74, 218, 0) 80%);
+}
+
+/* ============================================================================
+   TOMBOL 1 (368px × 66px): TIKET KERETA KONDUKTOR SVG UTUH (KRIMSON & EMAS)
+   ============================================================================ */
+.sq-ticket-play {
+  height: 66px;
+  display: flex;
+  align-items: stretch;
+  transform: translateZ(0);
+}
+
+.ticket-left-piece {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  filter: drop-shadow(0 6px 0 #2b163e);
+  transition: filter 0.24s ease;
+}
+
+.ticket-right-stub {
+  position: relative;
+  width: 74px;
+  height: 100%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: left center;
+  filter: drop-shadow(0 6px 0 #2b163e);
+  transition: transform 0.32s cubic-bezier(0.34, 1.85, 0.64, 1), filter 0.24s ease;
+}
+
+.ticket-piece-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.ticket-left-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0 12px 0 22px;
+}
+
+.ticket-stub-label {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+  padding-right: 6px;
+  color: #2b163e;
+}
+
+.ticket-stub-label b {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+}
+
+.ticket-stub-label i {
+  font-style: normal;
+  font-family: var(--font-display);
+  font-size: 18px;
+}
+
+.play-crown-orb {
+  flex-shrink: 0;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff6be, #ffcf56 64%, #cf8918);
+  border: 2.8px solid #2b163e;
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+  box-shadow: 0 2.5px 0 #2b163e;
+  transition: transform 0.34s cubic-bezier(0.34, 1.85, 0.64, 1);
+}
+
+.play-text-group {
+  flex: 1;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.play-text-group strong {
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.025em;
+  color: #ffffff;
+  text-shadow: 0 2.5px 0 rgba(36, 14, 54, 0.72);
+}
+
+.play-text-group small {
+  font-size: 11.4px;
+  font-weight: 800;
+  color: #fff3cf;
+}
+
+/* 4 Bintang BESAR & JELAS meledak menyamping saat di-hover! */
+.play-burst-stars {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.play-burst-stars .bs {
+  position: absolute;
+  font-style: normal;
+  font-size: 25px;
+  color: #ffdf5e;
+  -webkit-text-stroke: 1.4px #2b163e;
+  text-shadow: 0 3px 0 #2b163e, 0 0 12px rgba(255, 220, 96, 0.9);
+  opacity: 0;
+  transform: scale(0.3);
+  transition: transform 0.38s cubic-bezier(0.22, 1.7, 0.36, 1), opacity 0.22s ease;
+}
+
+.play-burst-stars .s1 { top: 4px; left: -6px; }
+.play-burst-stars .s2 { top: 4px; right: -6px; color: #72d2ff; }
+.play-burst-stars .s3 { bottom: 4px; left: -6px; color: #ff8aa8; }
+.play-burst-stars .s4 { bottom: 4px; right: -6px; color: #ffdf5e; }
+
+.sq-ticket-play:hover {
+  animation: jellyJiggle 0.56s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+}
+
+.sq-ticket-play:hover .ticket-left-piece {
+  filter:
+    drop-shadow(0 0 12px rgba(255, 210, 86, 0.92))
+    drop-shadow(0 9px 0 #2b163e)
+    drop-shadow(0 18px 26px rgba(196, 28, 56, 0.42));
+}
+
+.sq-ticket-play:hover .ticket-right-stub {
+  transform: translateX(10px) rotate(9deg);
+  filter:
+    drop-shadow(0 0 12px rgba(255, 224, 108, 0.95))
+    drop-shadow(0 9px 0 #2b163e);
+}
+
+.sq-ticket-play:hover .play-crown-orb {
+  transform: rotate(-18deg) scale(1.16);
+}
+
+.sq-ticket-play:hover .play-burst-stars .bs { opacity: 1; }
+.sq-ticket-play:hover .play-burst-stars .s1 { transform: translate(-34px, -10px) rotate(-20deg) scale(1.15); }
+.sq-ticket-play:hover .play-burst-stars .s2 { transform: translate(38px, -12px) rotate(22deg) scale(1.18); }
+.sq-ticket-play:hover .play-burst-stars .s3 { transform: translate(-28px, 12px) rotate(16deg) scale(1.1); }
+.sq-ticket-play:hover .play-burst-stars .s4 { transform: translate(36px, 10px) rotate(-16deg) scale(1.12); }
+
+.sq-ticket-play:active {
+  animation: none !important;
+  transform: scale(1.1, 0.85) translateY(4px) !important;
+}
+
+/* ============================================================================
+   TOMBOL 2 (368px × 58px): KONSOL ALKIMIA KOBALT-TURKUOIS + LABU BERBUSA + DIAL!
+   ============================================================================ */
+.sq-flask-lab {
+  height: 58px;
+  display: flex;
+  align-items: center;
+}
+
+.flask-gauge-plate {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px 0 10px;
+  background: linear-gradient(135deg, #2794c9 0%, #1c6da6 58%, #185185 100%);
+  border: 3.4px solid #2b163e;
+  border-radius: 16px;
+  box-shadow:
+    inset 0 3px 0 rgba(176, 240, 255, 0.55),
+    0 6px 0 #2b163e,
+    0 12px 20px rgba(24, 82, 132, 0.25);
+  transition: background 0.24s ease, box-shadow 0.24s ease;
+}
+
+.lab-inlay-label {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.15;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: #f5fdff;
+  border: 2.2px solid #2b163e;
+  box-shadow: inset 0 0 0 2px rgba(66, 212, 224, 0.32);
+  transition: background 0.22s ease;
+}
+
+.lab-inlay-label strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: #122845;
+}
+
+.lab-inlay-label small {
+  font-size: 11.2px;
+  font-weight: 800;
+  color: #1c6687;
+}
+
+/* Labu kaca bulat berbusa menonjol utuh di ujung kiri bodi 368px (ZERO terpotong!) */
+.flask-orb-housing {
+  position: relative;
+  z-index: 5;
+  margin-left: -20px;
+  width: 54px;
+  height: 54px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: transform 0.34s cubic-bezier(0.34, 1.85, 0.64, 1);
+}
+
+.flask-cork {
+  position: absolute;
+  top: -9px;
+  width: 15px;
+  height: 8px;
+  border-radius: 3px 3px 1px 1px;
+  background: #d99b5b;
+  border: 2.2px solid #2b163e;
+}
+
+.flask-neck {
+  position: absolute;
+  top: -3px;
+  width: 21px;
+  height: 9px;
+  border-radius: 4px;
+  background: #d6f4ff;
+  border: 2.3px solid #2b163e;
+}
+
+.flask-glass-sphere {
+  position: relative;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #ffffff 0%, #e0f8ff 52%, #b6ecfc 100%);
+  border: 3.2px solid #2b163e;
+  box-shadow: 0 4px 0 #2b163e;
+  overflow: hidden;
+  contain: strict;
+  transform: translateZ(0);
+}
+
+.flask-liquid-wave {
+  position: absolute;
+  left: -8px;
+  right: -8px;
+  bottom: -4px;
+  height: 56%;
+  background: linear-gradient(180deg, #42f0d4 0%, #1ea2be 100%);
+  border-top: 2.4px solid #ffffff;
+  border-radius: 42% 45% 0 0;
+  animation: liquidSlosh 2.8s ease-in-out infinite;
+  transition: height 0.3s ease, background 0.25s ease;
+}
+
+.flask-bubble {
+  position: absolute;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1.4px solid #1b7e96;
+  animation: bubbleRiseMini 1.8s ease-in infinite;
+}
+
+.flask-bubble.b1 { left: 13px; bottom: 10px; width: 8px; height: 8px; }
+.flask-bubble.b2 { right: 11px; bottom: 8px; width: 6px; height: 6px; animation-delay: 0.75s; }
+
+.flask-gloss {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  width: 12px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.78);
+  transform: rotate(-28deg);
+}
+
+/* Dial meter tekanan berjarum bergerak menonjol utuh di sisi kanan bodi 368px */
+.flask-pressure-dial {
+  position: relative;
+  z-index: 5;
+  margin-right: -20px;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, #fffef8, #f2e4c8);
+  border: 3.2px solid #2b163e;
+  box-shadow: inset 0 0 0 3.5px #ffcf56, 0 4px 0 #2b163e;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  transition: transform 0.3s cubic-bezier(0.34, 1.8, 0.64, 1);
+}
+
+.dial-ticks {
+  position: absolute;
+  inset: 7px;
+  border-radius: 50%;
+  border: 2.5px dashed #2b163e;
+  border-bottom-color: transparent;
+}
+
+.dial-needle {
+  position: absolute;
+  bottom: 50%;
+  width: 3.5px;
+  height: 15px;
+  border-radius: 3px;
+  background: #e03448;
+  transform-origin: bottom center;
+  transform: rotate(-52deg);
+  transition: transform 0.42s cubic-bezier(0.34, 1.9, 0.64, 1);
+}
+
+.dial-center-pin {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2b163e;
+}
+
+/* Gelembung rumus BESAR & BERCAHAYA keluar ke KIRI saat hover! */
+.lab-math-bubbles {
+  position: absolute;
+  left: -12px;
+  top: 50%;
+  pointer-events: none;
+  z-index: 8;
+}
+
+.lab-math-bubbles i {
+  position: absolute;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 16px;
+  font-weight: 800;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  color: #13688a;
+  border: 2.6px solid #2b163e;
+  box-shadow: 0 3px 0 #2b163e, 0 0 12px rgba(72, 240, 232, 0.85);
+  opacity: 0;
+  transform: translate(0, -15px) scale(0.35);
+  transition: transform 0.4s cubic-bezier(0.22, 1.65, 0.36, 1), opacity 0.22s ease;
+}
+
+.sq-flask-lab:hover {
+  animation: jellyJiggle 0.56s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+}
+
+.sq-flask-lab:hover .flask-gauge-plate {
+  background: linear-gradient(135deg, #32b8e6 0%, #2492c9 56%, #1c6da6 100%);
+  box-shadow:
+    inset 0 4px 0 #d6fbff,
+    0 0 0 3px #8cfaff,
+    0 9px 0 #2b163e,
+    0 18px 34px rgba(32, 178, 218, 0.55);
+}
+
+.sq-flask-lab:hover .lab-inlay-label {
+  background: #ffffff;
+}
+
+.sq-flask-lab:hover .flask-orb-housing {
+  transform: rotate(-16deg) scale(1.16);
+}
+
+.sq-flask-lab:hover .flask-liquid-wave {
+  height: 78%;
+  background: linear-gradient(180deg, #ffdf6b 0%, #3ef2d0 100%);
+}
+
+.sq-flask-lab:hover .flask-pressure-dial {
+  transform: rotate(12deg) scale(1.14);
+}
+
+.sq-flask-lab:hover .dial-needle {
+  transform: rotate(65deg);
+}
+
+.sq-flask-lab:hover .lab-math-bubbles i:nth-child(1) {
+  opacity: 1;
+  transform: translate(-44px, -30px) rotate(-14deg) scale(1.06);
+}
+
+.sq-flask-lab:hover .lab-math-bubbles i:nth-child(2) {
+  opacity: 1;
+  transform: translate(-54px, -2px) rotate(10deg) scale(1.12);
+}
+
+.sq-flask-lab:hover .lab-math-bubbles i:nth-child(3) {
+  opacity: 1;
+  transform: translate(-38px, 24px) rotate(-8deg) scale(1.04);
+}
+
+.sq-flask-lab:active {
+  animation: none !important;
+  transform: scale(1.1, 0.85) translateY(4px) !important;
+}
+
+/* ============================================================================
+   TOMBOL 3 (368px × 58px): BUKU DONGENG KARDUS KARAMEL + PLAKAT KERTAS KRIM!
+   ============================================================================ */
+.sq-btn-book {
+  height: 58px;
+  display: flex;
+  align-items: center;
+}
+
+.book-cover-shell {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 12px 0 26px;
+  border-radius: 10px 18px 18px 10px;
+  background: repeating-linear-gradient(
+    90deg,
+    #e2b076 0px,
+    #e2b076 7px,
+    #cc9254 7px,
+    #cc9254 12px
+  );
+  border: 3.4px solid #2b163e;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 246, 222, 0.5),
+    0 6px 0 #2b163e,
+    0 12px 20px rgba(92, 54, 34, 0.25);
+  transition: background 0.24s ease, box-shadow 0.24s ease;
+}
+
+/* Punggung buku kulit espresso-tembaga (BEDA warna dari tombol MULAI merah!) */
+.book-spine-rib {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 18px;
+  border-radius: 7px 0 0 7px;
+  background: linear-gradient(180deg, #8c4d2b, #5e2e18);
+  border-right: 2.8px solid #2b163e;
+  pointer-events: none;
+}
+
+.book-pages-fan {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  right: -12px;
+  width: 18px;
+  border-radius: 0 12px 12px 0;
+  background: repeating-linear-gradient(
+    180deg,
+    #fffdf7 0px,
+    #fffdf7 3px,
+    #e0cba9 3px,
+    #e0cba9 5.5px
+  );
+  border: 2.8px solid #2b163e;
+  border-left: none;
+  z-index: 1;
+  transition: transform 0.32s cubic-bezier(0.34, 1.75, 0.64, 1), width 0.28s ease;
+  pointer-events: none;
+}
+
+.book-ribbon-side {
+  position: absolute;
+  right: -28px;
+  bottom: 8px;
+  width: 28px;
+  height: 16px;
+  background: #2bb886;
+  border: 2.5px solid #2b163e;
+  border-left: none;
+  clip-path: polygon(0 0, 100% 0, 74% 50%, 100% 100%, 0 100%);
+  transform-origin: left center;
+  z-index: 2;
+  transition: transform 0.32s cubic-bezier(0.34, 1.85, 0.64, 1), width 0.26s ease;
+  pointer-events: none;
+}
+
+.book-button-clasp {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6be, #ffcf56 64%, #cf8918);
+  border: 2.6px solid #2b163e;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  color: #2b163e;
+  box-shadow: 0 2.5px 0 #2b163e;
+  transition: transform 0.42s cubic-bezier(0.34, 1.8, 0.64, 1);
+}
+
+.book-paper-plate {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.15;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: #fffdf6;
+  border: 2.2px solid #2b163e;
+  box-shadow: inset 0 0 0 2px rgba(217, 152, 82, 0.28);
+  transition: background 0.22s ease, transform 0.24s ease;
+}
+
+.book-paper-plate strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: #211033;
+}
+
+.book-paper-plate small {
+  font-size: 11.2px;
+  font-weight: 800;
+  color: #7d4522;
+}
+
+.sq-btn-book:hover {
+  animation: jellyJiggle 0.56s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+}
+
+.sq-btn-book:hover .book-cover-shell {
+  background: repeating-linear-gradient(
+    90deg,
+    #f5cf92 0px,
+    #f5cf92 7px,
+    #e3ad66 7px,
+    #e3ad66 12px
+  );
+  box-shadow:
+    inset 0 4px 0 #fff5d6,
+    0 0 0 3px #ffe07d,
+    0 9px 0 #2b163e,
+    0 18px 34px rgba(214, 132, 42, 0.55);
+}
+
+.sq-btn-book:hover .book-pages-fan {
+  width: 34px;
+  transform: translateX(16px) rotate(2deg);
+}
+
+.sq-btn-book:hover .book-ribbon-side {
+  width: 42px;
+  transform: translateX(20px) rotate(9deg);
+}
+
+.sq-btn-book:hover .book-button-clasp {
+  transform: rotate(-180deg) scale(1.16);
+}
+
+.sq-btn-book:hover .book-paper-plate {
+  background: #fff9e6;
+}
+
+.sq-btn-book:active {
+  animation: none !important;
+  transform: scale(1.1, 0.85) translateY(4px) !important;
+}
+
+/* ============================================================================
+   TOMBOL 4 (368px × 58px): KOTAK MUSIK AMETIS-LAVENDER + RODA GIGI + KUNCI SVG UTUH!
+   ============================================================================ */
+.sq-clockwork-settings {
+  height: 58px;
+  display: flex;
+  align-items: center;
+}
+
+.cw-musicbox-body {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px 0 8px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, #9d74db 0%, #784eb8 58%, #593594 100%);
+  border: 3.4px solid #2b163e;
+  box-shadow:
+    inset 0 3px 0 rgba(236, 216, 255, 0.55),
+    0 6px 0 #2b163e,
+    0 12px 20px rgba(78, 42, 132, 0.28);
+  transition: background 0.24s ease, box-shadow 0.24s ease;
+}
+
+/* Gugusan 2 Roda Gigi SVG menempel utuh di sisi kiri bodi 368px */
+.cw-gears-cluster {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  margin-left: -20px;
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+.cw-gear {
+  position: absolute;
+  transition: transform 0.68s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.cw-gear-big {
+  left: -4px;
+  top: -2px;
+  width: 46px;
+  height: 46px;
+  z-index: 6;
+}
+
+.cw-gear-small {
+  left: 24px;
+  bottom: -6px;
+  width: 28px;
+  height: 28px;
+  z-index: 7;
+}
+
+.cw-cream-inlay {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  line-height: 1.15;
+  padding: 5px 12px;
+  border-radius: 10px;
+  background: #fffdf8;
+  border: 2.2px solid #2b163e;
+  box-shadow: inset 0 0 0 2px rgba(178, 134, 240, 0.32);
+  transition: background 0.22s ease;
+}
+
+.cw-cream-inlay strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: #211033;
+}
+
+.cw-cream-inlay small {
+  font-size: 11.2px;
+  font-weight: 800;
+  color: #5b378f;
+}
+
+/* KUNCI PUTAR KUPU-KUPU EMAS SVG UTUH di sisi kanan (ZERO terpotong!) */
+.cw-windup-key-svg {
+  position: absolute;
+  right: -40px;
+  top: 50%;
+  width: 48px;
+  height: 46px;
+  margin-top: -23px;
+  z-index: 2;
+  transform-origin: 6px center;
+  transition: transform 0.56s cubic-bezier(0.34, 1.75, 0.64, 1);
+  pointer-events: none;
+  filter: drop-shadow(0 4px 6px rgba(43, 22, 62, 0.28));
+}
+
+/* Not musik BESAR & BERCAHAYA keluar ke KIRI saat hover! */
+.cushion-notes {
+  position: absolute;
+  left: -14px;
+  top: 50%;
+  pointer-events: none;
+  z-index: 9;
+}
+
+.cushion-notes i {
+  position: absolute;
+  font-style: normal;
+  font-size: 19px;
+  font-weight: 800;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fffdf6;
+  color: #cf344a;
+  border: 2.4px solid #2b163e;
+  box-shadow: 0 3px 0 #2b163e, 0 0 12px rgba(206, 146, 255, 0.9);
+  opacity: 0;
+  transform: translate(0, -14px) scale(0.35);
+  transition: transform 0.4s cubic-bezier(0.22, 1.7, 0.36, 1), opacity 0.24s ease;
+}
+
+.cushion-notes i:nth-child(2) {
+  color: #6b3ec9;
+}
+
+.sq-clockwork-settings:hover {
+  animation: jellyJiggle 0.56s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+}
+
+.sq-clockwork-settings:hover .cw-musicbox-body {
+  background: linear-gradient(135deg, #b88df7 0%, #8e5ed6 58%, #6c42b0 100%);
+  box-shadow:
+    inset 0 4px 0 #f5e8ff,
+    0 0 0 3px #e3bdff,
+    0 9px 0 #2b163e,
+    0 18px 34px rgba(142, 86, 232, 0.55);
+}
+
+.sq-clockwork-settings:hover .cw-gear-big {
+  transform: rotate(155deg) scale(1.14);
+}
+
+.sq-clockwork-settings:hover .cw-gear-small {
+  transform: rotate(-220deg) scale(1.16);
+}
+
+.sq-clockwork-settings:hover .cw-cream-inlay {
+  background: #ffffff;
+}
+
+.sq-clockwork-settings:hover .cw-windup-key-svg {
+  transform: translateX(8px) rotateX(180deg) scale(1.12);
+}
+
+.sq-clockwork-settings:hover .cushion-notes i:nth-child(1) {
+  opacity: 1;
+  transform: translate(-42px, -28px) rotate(-14deg) scale(1.1);
+}
+
+.sq-clockwork-settings:hover .cushion-notes i:nth-child(2) {
+  opacity: 1;
+  transform: translate(-48px, 14px) rotate(14deg) scale(1.14);
+}
+
+.sq-clockwork-settings:active {
+  animation: none !important;
+  transform: scale(1.1, 0.85) translateY(4px) !important;
+}
+
+/* ==================== TRANSISI LAYAR LINGKARAN 007 × STORYBOOK KARDUS ==================== */
+
+.iris-transition-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+}
+
+/* Lubang lingkaran 007 sejati: sisi luar ditutup bayangan raksasa #241338! */
+.iris-aperture-hole {
+  position: relative;
+  border-radius: 50%;
+  box-shadow: 0 0 0 150vmax #241338;
+  border: 8px solid #ffcf56;
+  will-change: width, height;
+}
+
+.iris-aperture-stitch {
+  position: absolute;
+  inset: -18px;
+  border-radius: 50%;
+  border: 3.5px dashed rgba(255, 226, 148, 0.65);
+  animation: irisRingSpin 5s linear infinite;
+}
+
+@keyframes irisRingSpin {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(360deg); }
+}
+
+.iris-transition-layer.phase-closing .iris-aperture-hole {
+  animation: irisClose007 0.46s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+
+.iris-transition-layer.phase-hold .iris-aperture-hole {
+  width: 0px;
+  height: 0px;
+  border-width: 0px;
+}
+
+.iris-transition-layer.phase-opening .iris-aperture-hole {
+  animation: irisOpen007 0.52s cubic-bezier(0.22, 1.04, 0.36, 1) forwards;
+}
+
+@keyframes irisClose007 {
+  0%   { width: 155vmax; height: 155vmax; border-width: 10px; }
+  85%  { width: 42px; height: 42px; border-width: 7px; }
+  100% { width: 0px; height: 0px; border-width: 0px; }
+}
+
+@keyframes irisOpen007 {
+  0%   { width: 0px; height: 0px; border-width: 0px; }
+  14%  { width: 54px; height: 54px; border-width: 8px; }
+  100% { width: 158vmax; height: 158vmax; border-width: 10px; }
+}
+
+.iris-center-emblem {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.16s ease, transform 0.26s cubic-bezier(0.34, 1.75, 0.64, 1);
+  pointer-events: none;
+}
+
+.iris-transition-layer.phase-hold .iris-center-emblem {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.iris-cardboard-seal {
+  width: 86px;
+  height: 86px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: repeating-linear-gradient(
+    90deg,
+    #e6b67c 0px,
+    #e6b67c 7px,
+    #cf9556 7px,
+    #cf9556 12px
+  );
+  border: 4px solid #ffcf56;
+  box-shadow:
+    inset 0 0 0 4px rgba(43, 22, 62, 0.45),
+    0 0 32px rgba(255, 207, 86, 0.55);
+}
+
+.iris-crown-icon {
+  font-size: 38px;
+  color: #fff6c8;
+  text-shadow: 0 3px 0 #2b163e;
+}
+
+.iris-caption-pill {
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: #fff8eb;
+  color: #2b163e;
+  border: 2.4px solid #ffcf56;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(8, 4, 18, 0.45);
+}
+
+/* ==================== TRANSISI UNIK MAP -> COMBAT: TIRAI BELUDRU STASIUN & SEMBURAN UAP ==================== */
+
+.steam-curtain-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 980;
+  pointer-events: all;
+  overflow: hidden;
+}
+
+.curtain-wing {
+  position: absolute;
+  top: -10px;
+  bottom: -10px;
+  width: 54vw;
+  background: repeating-linear-gradient(
+    90deg,
+    #8c162e 0px,
+    #a81d38 22px,
+    #6e0f23 44px
+  );
+  border-top: 6px solid #ffcf56;
+  border-bottom: 6px solid #ffcf56;
+  box-shadow: 0 0 42px rgba(24, 8, 36, 0.72);
+  transition: transform 0.46s cubic-bezier(0.22, 1.08, 0.36, 1);
+}
+
+.curtain-wing.wing-left {
+  left: 0;
+  border-right: 5px solid #2b163e;
+  transform: translateX(-105%);
+}
+
+.curtain-wing.wing-right {
+  right: 0;
+  border-left: 5px solid #2b163e;
+  transform: translateX(105%);
+}
+
+.curtain-gold-trim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 14px;
+  background: linear-gradient(180deg, #fff2a8, #e8a728, #fff2a8);
+  border-left: 2.5px solid #2b163e;
+  border-right: 2.5px solid #2b163e;
+}
+
+.wing-left .curtain-gold-trim { right: 8px; }
+.wing-right .curtain-gold-trim { left: 8px; }
+
+.curtain-tassel-strip {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-right: 3px dashed rgba(255, 232, 148, 0.55);
+}
+
+.wing-left .curtain-tassel-strip { right: 30px; }
+.wing-right .curtain-tassel-strip { left: 30px; }
+
+.steam-curtain-layer.phase-closing .wing-left,
+.steam-curtain-layer.phase-hold .wing-left {
+  transform: translateX(0%);
+}
+
+.steam-curtain-layer.phase-closing .wing-right,
+.steam-curtain-layer.phase-hold .wing-right {
+  transform: translateX(0%);
+}
+
+.steam-curtain-layer.phase-opening .wing-left {
+  transform: translateX(-106%);
+  transition: transform 0.54s cubic-bezier(0.55, 0.05, 0.68, 0.95);
+}
+
+.steam-curtain-layer.phase-opening .wing-right {
+  transform: translateX(106%);
+  transition: transform 0.54s cubic-bezier(0.55, 0.05, 0.68, 0.95);
+}
+
+/* Semburan Awan Uap Storybook saat tirai bertemu */
+.curtain-steam-ring {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.c-puff {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #fff6e4 62%, #d8e4f7 100%);
+  border: 4px solid #2b163e;
+  opacity: 0;
+  transform: scale(0.2);
+  transition: transform 0.44s cubic-bezier(0.22, 1.4, 0.36, 1), opacity 0.34s ease;
+}
+
+.c-puff.p1 { width: 170px; height: 170px; left: calc(50% - 210px); top: calc(50% - 165px); }
+.c-puff.p2 { width: 195px; height: 195px; left: calc(50% + 45px); top: calc(50% - 175px); }
+.c-puff.p3 { width: 160px; height: 160px; left: calc(50% - 235px); top: calc(50% + 18px); }
+.c-puff.p4 { width: 180px; height: 180px; left: calc(50% + 70px); top: calc(50% + 22px); }
+.c-puff.p5 { width: 145px; height: 145px; left: calc(50% - 75px); top: calc(50% - 205px); }
+.c-puff.p6 { width: 155px; height: 155px; left: calc(50% - 80px); top: calc(50% + 65px); }
+
+.steam-curtain-layer.phase-hold .c-puff {
+  opacity: 0.96;
+  transform: scale(1);
+}
+
+.steam-curtain-layer.phase-opening .c-puff {
+  opacity: 0;
+  transform: scale(1.45);
+}
+
+/* Stempel Tiket Konduktor Kuningan Memantul Elastis (Pop-In / Pop-Out!) */
+.curtain-ticket-stamp {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(0.45) rotate(-8deg);
+  transition:
+    transform 0.36s cubic-bezier(0.34, 1.75, 0.64, 1),
+    opacity 0.24s ease;
+}
+
+.steam-curtain-layer.phase-hold .curtain-ticket-stamp {
+  opacity: 1;
+  transform: scale(1) rotate(0deg);
+}
+
+.steam-curtain-layer.phase-opening .curtain-ticket-stamp {
+  opacity: 0;
+  transform: scale(0.6) rotate(8deg);
+}
+
+.stamp-brass-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 18px 34px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #fffdf7 0%, #f5e2ba 100%);
+  border: 4.5px solid #2b163e;
+  box-shadow:
+    inset 0 0 0 3.5px #ffcf56,
+    0 8px 0 #2b163e,
+    0 18px 42px rgba(18, 6, 30, 0.58);
+  text-align: center;
+}
+
+.stamp-train-icon {
+  font-size: 36px;
+  line-height: 1;
+}
+
+.stamp-eyebrow {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: #b82548;
+}
+
+.stamp-brass-badge strong {
+  font-family: var(--font-whimsy);
+  font-size: 30px;
+  color: #2b163e;
+  line-height: 1.05;
+  text-shadow: 0 2px 0 #ffdf78;
+}
+
+.stamp-brass-badge small {
+  font-size: 12px;
+  font-weight: 800;
+  color: #5e3f78;
+}
+
+.module-card-badges {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.storybook-module-floor {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-mid);
+}
+
+.map-loading-fallback {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(16, 10, 30, 0.92);
+}
+
+/* ==================== COMBAT HUD (VELVET JAHIT + PATCH KAIN) ==================== */
+
+.combat-hud-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+}
+
+.nursery-topbar {
+  position: absolute;
+  top: 8px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.nursery-title-pill {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 6px 14px;
+  background: rgba(37, 28, 54, 0.94);
+  border: 2px dashed rgba(255, 224, 150, 0.58);
+  border-radius: 16px;
+  box-shadow: 0 4px 16px rgba(8, 4, 18, 0.55);
+  font-size: 13px;
+  color: #fff6e0;
+}
+
+.nursery-stage-tag {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--gold);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+.room-badge-txt {
+  color: #a8d8ff;
+  font-weight: 700;
+}
+
+.pill-sep {
+  color: rgba(255, 240, 200, 0.4);
+}
+
+.pill-metric b {
+  font-family: var(--font-mono);
+  font-size: 12.2px;
+}
+
+.txt-coral {
+  color: #ff7588;
+}
+
+.txt-mint {
+  color: #52e8bc;
+}
+
+.txt-amber {
+  color: #ffd56b;
+}
+
+.nursery-nav-group {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.toy-nav-btn {
+  position: relative;
+  padding: 6px 11px;
+  border: 2px solid var(--ink);
+  border-radius: 13px;
+  font-family: var(--font-display);
+  font-size: 12.2px;
+  font-weight: 700;
+  box-shadow: 0 3px 0 rgba(12, 6, 24, 0.65);
+  transition: transform 0.13s cubic-bezier(0.22, 1.4, 0.36, 1), filter 0.12s ease;
+}
+
+.toy-nav-btn::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 9px;
+  border: 1.2px dashed rgba(31, 22, 48, 0.35);
+  pointer-events: none;
+}
+
+.toy-nav-btn:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+}
+
+.nav-coral { background: var(--patch-rose); color: var(--ink); }
+.nav-butter { background: var(--patch-butter); color: var(--ink); }
+.nav-sky { background: var(--patch-sky); color: var(--ink); }
+.nav-cream { background: var(--cream); color: var(--ink); }
+
+.chalk-margin-strip {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: 72vw;
+  pointer-events: none;
+}
+
+.margin-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+}
+
+.nursery-chip {
+  padding: 2px 10px;
+  background: rgba(37, 28, 54, 0.92);
+  border: 1.5px dashed rgba(255, 224, 150, 0.45);
+  border-radius: 999px;
+  color: #dfd4f5;
+  font-size: 11.8px;
+  font-weight: 700;
+}
+
+.nursery-chip code {
+  font-family: var(--font-mono);
+  font-size: 11.4px;
+  color: #fff6de;
+  font-weight: 700;
+}
+
+.nursery-chip.chip-peek {
+  background: rgba(98, 52, 163, 0.92);
+  border-color: var(--gold);
+  color: #fff5d6;
+}
+
+.nursery-toast-pill {
+  padding: 3px 14px;
+  background: var(--patch-butter);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 12.2px;
+  font-weight: 800;
+  text-align: center;
+  box-shadow: 0 3px 10px rgba(8, 4, 18, 0.45);
+}
+
+/* ==================== KOTAK HUD VELVET JAHIT HERO & MUSUH ==================== */
+
+.projected-anchor-zero {
+  position: absolute;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.projected-pedestal-bar {
+  width: 190px;
+}
+
+.stitched-hud-card {
+  padding: 6px 8px 5px;
+  background: rgba(34, 25, 50, 0.94);
+  border: 2px dashed rgba(255, 232, 180, 0.62);
+  border-radius: 14px;
+  box-shadow: 0 6px 18px rgba(8, 4, 18, 0.62);
+}
+
+.toy-gauge {
+  position: relative;
+  height: 21px;
+  background: #150f24;
+  border: 2px solid rgba(255, 232, 180, 0.45);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.toy-gauge-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+
+.toy-gauge-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-mono);
+  font-size: 10.6px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 1px 3px rgba(10, 6, 20, 0.95);
+}
+
+.pedestal-subrow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 4px;
+  padding: 0 3px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff3d6;
+}
+
+.pedestal-shield-pill {
+  color: var(--sky);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.pedestal-ward-pill {
+  color: var(--gold);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.toy-overcharge-badge {
+  padding: 4px 12px;
+  background: var(--purple);
+  color: #ffffff;
+  border: 2px dashed var(--gold);
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(10, 5, 20, 0.55);
+}
+
+.toy-intent-badge {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px 5px 8px;
+  background: rgba(37, 24, 52, 0.95);
+  border: 2px dashed #ff6b7d;
+  border-radius: 16px;
+  box-shadow: 0 6px 16px rgba(8, 4, 18, 0.55);
+}
+
+.intent-pop-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--crimson);
+  color: #ffffff;
+  border: 2px solid var(--gold);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 15px;
+}
+
+.intent-text-col {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+
+.intent-text-col strong {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  color: #ff8594;
+}
+
+.intent-text-col span {
+  font-size: 11px;
+  font-weight: 700;
+  color: #f0e4ff;
+  white-space: nowrap;
+}
+
+/* ==================== POPUP DAMPAK ==================== */
+
+.floating-labels-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 40;
+}
+
+.floating-combat-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  padding: 4px 13px;
+  background: rgba(28, 20, 44, 0.94);
+  border: 2.2px solid currentColor;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(8, 4, 18, 0.55);
+  animation: floatImpactUp 1.12s cubic-bezier(0.22, 1.35, 0.36, 1) forwards;
+}
+
+.floating-combat-label.is-large {
+  font-size: 22px;
+  border-width: 2.8px;
+}
+
+@keyframes floatImpactUp {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.7); }
+  20% { opacity: 1; transform: translate(-50%, -18px) scale(1.12); }
+  75% { opacity: 1; transform: translate(-50%, -54px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -76px) scale(0.95); }
+}
+
+/* ==================== TOMBOL KANCING JAHIT AKHIRI GILIRAN ==================== */
+
+.end-turn-anchor {
+  position: absolute;
+  right: 22px;
+  bottom: 228px;
+  z-index: 28;
+  pointer-events: auto;
+}
+
+.btn-squishy-endturn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 102px;
+  height: 102px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #f05a6e, var(--crimson) 60%, #991a2e);
+  color: #fffbf2;
+  border: 3px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 5px rgba(255, 207, 86, 0.38),
+    0 6px 0 #140c24,
+    0 14px 26px rgba(8, 4, 18, 0.55);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+  transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), filter 0.12s ease;
+}
+
+.btn-squishy-endturn small {
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--gold);
+}
+
+.btn-squishy-endturn:hover:not(:disabled) {
+  transform: translateY(-3px) scale(1.05);
+  filter: brightness(1.06);
+}
+
+.btn-squishy-endturn:active:not(:disabled) {
+  transform: translateY(4px) scale(0.97);
+}
+
+.btn-squishy-endturn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* ==================== DOCK KARTU JAHIT ==================== */
+
+.combat-bottom-dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 222px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 22px 12px;
+  background: linear-gradient(180deg, rgba(20, 14, 34, 0) 0%, rgba(20, 14, 34, 0.65) 68%, rgba(15, 10, 26, 0.9) 100%);
+  pointer-events: none;
+}
+
+.flops-cluster,
+.discard-cluster {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  z-index: 26;
+}
+
+.star-energy-badge {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #fff0a8, var(--gold) 62%, #cc8b14);
+  border: 3px solid var(--ink);
+  box-shadow:
+    0 5px 0 #140c24,
+    0 12px 22px rgba(8, 4, 18, 0.55),
+    inset 0 3px 0 rgba(255, 255, 255, 0.55);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.star-energy-ring {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  border: 2px dashed rgba(31, 22, 48, 0.42);
+  pointer-events: none;
+}
+
+.star-energy-value {
+  display: flex;
+  align-items: baseline;
+  line-height: 1;
+  color: var(--ink);
+}
+
+.star-energy-value strong {
+  font-family: var(--font-display);
+  font-size: 29px;
+  font-weight: 700;
+}
+
+.star-energy-value span {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-mid);
+}
+
+.star-energy-label {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  margin-top: 2px;
+}
+
+.toy-pile-tag {
+  min-width: 84px;
+  padding: 5px 10px;
+  background: rgba(37, 28, 54, 0.94);
+  border: 1.8px dashed rgba(255, 224, 150, 0.55);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: #dfd4f5;
+}
+
+.toy-pile-tag strong {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--gold);
+}
+
+.toy-pile-tag.tag-exhaust {
+  border-color: var(--crimson);
+}
+
+.card-fan {
+  pointer-events: none;
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 12px;
+  margin-bottom: -2px;
+}
+
+.flashcard-item {
+  pointer-events: auto;
+  position: relative;
+  width: 146px;
+  height: 206px;
+  margin: 0 -10px;
+  padding: 9px 9px 9px;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: linear-gradient(180deg, var(--cream) 0%, var(--patch-bg, var(--cream-mid)) 100%);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 0 0 3px var(--cream),
+    inset 0 0 0 5px color-mix(in srgb, var(--card-pigment) 48%, transparent),
+    0 6px 0 #140c24,
+    0 14px 26px rgba(8, 4, 18, 0.55);
+  transform-origin: center bottom;
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1.4, 0.36, 1),
+    box-shadow 0.2s ease,
+    filter 0.16s ease;
+  z-index: 2;
+  overflow: visible;
+}
+
+.flashcard-item::after {
+  content: '';
+  position: absolute;
+  inset: 5px;
+  border-radius: 12px;
+  border: 1.5px dashed rgba(31, 22, 48, 0.32);
+  pointer-events: none;
+}
+
+.flashcard-item.is-hovered {
+  z-index: 60 !important;
+  box-shadow:
+    inset 0 0 0 3px #ffffff,
+    inset 0 0 0 5.5px var(--card-pigment),
+    0 10px 0 #140c24,
+    0 24px 40px rgba(8, 4, 18, 0.72);
+}
+
+.flashcard-item.is-hinted {
+  box-shadow:
+    0 0 0 4px var(--gold),
+    0 6px 0 #140c24,
+    0 18px 30px rgba(255, 207, 86, 0.5);
+}
+
+.flashcard-item.is-blocked {
+  filter: saturate(0.45) brightness(0.84);
+  opacity: 0.84;
+}
+
+.card-foil-glint {
+  position: absolute;
+  inset: 2px;
+  border-radius: 15px;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.65) 0%,
+    rgba(255, 218, 120, 0.24) 34%,
+    transparent 65%
+  );
+  transition: opacity 0.15s ease;
+}
+
+.flashcard-item.is-hovered .card-foil-glint {
+  opacity: 1;
+}
+
+.card-cost-pip {
+  position: absolute;
+  top: -11px;
+  left: -10px;
+  width: 33px;
+  height: 33px;
+  border-radius: 50%;
+  background: var(--seal-bg, var(--crimson));
+  color: #ffffff;
+  border: 2.6px solid var(--ink);
+  box-shadow: 0 3px 0 #140c24;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  z-index: 6;
+}
+
+.card-key-num {
+  position: absolute;
+  top: -8px;
+  right: -7px;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  z-index: 6;
+}
+
+.card-plate-window {
+  width: 100%;
+  height: 76px;
+  border-radius: 10px;
+  border: 2px solid var(--ink);
+  overflow: hidden;
+  background: #231c36;
+  margin-bottom: 5px;
+}
+
+.card-art-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.card-rubric-title {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+  text-align: center;
+  margin-bottom: 2px;
+}
+
+.card-rubric-meta {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: var(--card-pigment);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.card-vellum-copy {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.72);
+  border-radius: 8px;
+  padding: 4px 6px;
+  overflow: hidden;
+}
+
+.card-vellum-copy p {
+  margin: 0;
+  font-size: 10.6px;
+  line-height: 1.28;
+  color: var(--ink-mid);
+  font-weight: 700;
+}
+
+.card-blocked-note {
+  margin-top: 3px;
+  font-size: 9.8px;
+  font-weight: 800;
+  color: var(--crimson-dk);
+}
+
+/* ==================== PETA PULAU PAPERCRAFT — KONTROL & INSPEKTOR ==================== */
+
+.tower-brand-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #4b2d7d 0%, #2a1452 100%);
+  border: 2.4px solid #2b163e;
+  box-shadow: inset 0 0 0 1.6px #ffcf56, 0 3px 0 #1b0c30;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fff6d4;
+}
+
+.storybook-stat-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 2.4px solid #2b163e;
+  box-shadow: 0 3.5px 0 #2b163e;
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: #2b163e;
+}
+
+.storybook-stat-chip.chip-hp span {
+  color: #e63956;
+  font-size: 14px;
+}
+
+.map-toy-btn {
+  padding: 6px 13px;
+  border-radius: 12px;
+  border: 2.5px solid #2b163e;
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffffff;
+  text-shadow: 0 1.5px 0 rgba(36, 14, 54, 0.65);
+  box-shadow: 0 3.5px 0 #2b163e;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.34, 1.75, 0.64, 1), box-shadow 0.2s ease;
+}
+
+.map-toy-btn:hover {
+  transform: translateY(-2.5px) scale(1.06);
+  box-shadow: 0 6px 0 #2b163e;
+}
+
+.map-toy-btn:active {
+  transform: translateY(2px) scale(0.96);
+  box-shadow: 0 1.5px 0 #2b163e;
+}
+
+.btn-map-lab { background: linear-gradient(180deg, #2b9ad0 0%, #1a67a0 100%); }
+.btn-map-reset { background: linear-gradient(180deg, #dfa258 0%, #b56e28 100%); }
+.btn-map-home { background: linear-gradient(180deg, #744ac2 0%, #4d2a8f 100%); }
+
+/* Kartu Inspeksi Stasiun & Panggung Chibi Bos */
+.showcase-portrait-frame {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 178px;
+  border-bottom: 3px solid #2b163e;
+  overflow: hidden;
+}
+
+.showcase-chibi-canvas {
+  width: 100%;
+  height: 178px;
+  display: block;
+}
+
+.showcase-status-pill {
+  position: absolute;
+  top: 9px;
+  left: 10px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  border: 2px solid #2b163e;
+  box-shadow: 0 2.5px 0 #2b163e;
+}
+
+.showcase-status-pill.st-ready { background: #ffdf66; color: #2b163e; }
+.showcase-status-pill.st-done { background: #5be3a8; color: #193022; }
+.showcase-status-pill.st-locked { background: #f2e4cc; color: #4d3766; }
+
+.showcase-diorama-caption {
+  position: absolute;
+  bottom: 8px;
+  right: 10px;
+  padding: 2.5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 253, 246, 0.94);
+  border: 2px solid #2b163e;
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #2b163e;
+}
+
+.showcase-lore-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 13px 15px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.showcase-module-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.briefing-pill {
+  display: inline-block;
+  padding: 2.5px 10px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #ffffff;
+  border: 2px solid #2b163e;
+  box-shadow: 0 2px 0 #2b163e;
+}
+
+.briefing-pill.tag-combat { background: #2684d4; }
+.briefing-pill.tag-elite { background: #7b48cc; }
+.briefing-pill.tag-boss { background: #d42c49; }
+
+.showcase-enemy-type {
+  font-family: var(--font-mono);
+  font-size: 10.8px;
+  font-weight: 700;
+  color: #6b4e87;
+}
+
+.showcase-boss-name {
+  margin: 0;
+  font-family: var(--font-whimsy);
+  font-size: 26px;
+  line-height: 1.05;
+  color: #2b163e;
+  text-shadow: 0 2px 0 #ffdf80;
+}
+
+.showcase-boss-epithet {
+  font-size: 12px;
+  font-weight: 800;
+  color: #5c4075;
+}
+
+.showcase-boss-epithet em {
+  color: var(--floor-badge-bg);
+  font-style: normal;
+}
+
+.showcase-quote {
+  margin: 0;
+  padding: 7px 11px;
+  background: #ffffff;
+  border: 2px solid #2b163e;
+  border-left: 5px solid var(--floor-accent);
+  border-radius: 10px;
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #3a2352;
+}
+
+.showcase-formula-box {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 9px 12px;
+  background: #2b163e;
+  border: 2.4px solid #2b163e;
+  box-shadow: inset 0 0 0 2px rgba(255, 207, 86, 0.35);
+  border-radius: 12px;
+}
+
+.showcase-formula-box .formula-label {
+  font-size: 9.8px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: #d6c2f0;
+}
+
+.showcase-formula-box code {
+  font-family: var(--font-mono);
+  font-size: 12.8px;
+  font-weight: 700;
+  color: #ffdf75;
+  word-break: break-word;
+}
+
+.showcase-formula-box small {
+  font-family: var(--font-mono);
+  font-size: 10.6px;
+  color: #82f5dd;
+}
+
+.showcase-academic-desc {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.44;
+  color: #462f5e;
+  font-weight: 700;
+}
+
+.showcase-lock-toast {
+  padding: 8px 11px;
+  background: #ffe6ea;
+  border: 2px solid #d42c49;
+  border-radius: 10px;
+  color: #8c162c;
+  font-size: 11.8px;
+  font-weight: 800;
+}
+
+.showcase-action-footer {
+  padding: 12px 14px 14px;
+  background: #f4e4c7;
+  border-top: 2.6px solid #2b163e;
+}
+
+/* Tombol Tiket Kereta Masuk Pertarungan (Serasi MULAI PETUALANGAN!) */
+.showcase-ticket-cta {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #f25565 0%, #cf263e 60%, #9c162d 100%);
+  border: 3px solid #2b163e;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 236, 184, 0.45),
+    0 5px 0 #2b163e,
+    0 8px 18px rgba(176, 28, 56, 0.28);
+  color: #ffffff;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.34, 1.75, 0.64, 1), box-shadow 0.22s ease;
+}
+
+.showcase-ticket-cta:hover {
+  transform: translateY(-3px) scale(1.03);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 236, 184, 0.7),
+    0 0 18px rgba(255, 206, 76, 0.85),
+    0 7px 0 #2b163e;
+}
+
+.showcase-ticket-cta:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow: 0 2px 0 #2b163e;
+}
+
+.showcase-ticket-cta .cta-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff6be, #ffcf56 68%, #cf8918);
+  border: 2.4px solid #2b163e;
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.showcase-ticket-cta .cta-copy {
+  flex: 1;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.12;
+}
+
+.showcase-ticket-cta .cta-copy strong {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  text-shadow: 0 2px 0 rgba(36, 14, 54, 0.65);
+}
+
+.showcase-ticket-cta .cta-copy small {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff2cc;
+}
+
+.showcase-ticket-cta .cta-go {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: #ffdf75;
+  border: 2.2px solid #2b163e;
+  color: #2b163e;
+  font-family: var(--font-display);
+  font-size: 16px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.showcase-jump-cta {
+  width: 100%;
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #ffdf75 0%, #f0b636 100%);
+  border: 2.8px solid #2b163e;
+  box-shadow: 0 4.5px 0 #2b163e;
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: #2b163e;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.34, 1.75, 0.64, 1);
+}
+
+.showcase-jump-cta:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+
+.map-victory-card {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 20px 26px;
+  background: #fffdf7;
+  color: #2b163e;
+  border: 3.6px solid #2b163e;
+  border-radius: 24px;
+  box-shadow: 0 8px 0 #2b163e, 0 18px 36px rgba(43, 22, 62, 0.34);
+  text-align: center;
+  z-index: 45;
+  max-width: 440px;
+}
+
+.map-victory-card h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-whimsy);
+  font-size: 24px;
+  color: #cf263e;
+}
+
+/* ==================== PETA BENUA PAPERCRAFT 2.5D LAYAR PENUH + POP-IN/POP-OUT ==================== */
+
+.papercraft-world-root {
+  position: fixed;
+  inset: 0;
+  z-index: 25;
+  overflow: hidden;
+  background: #389dd6;
+  user-select: none;
+}
+
+.papercraft-world-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+.papercraft-world-canvas.cursor-grab { cursor: grab; }
+.papercraft-world-canvas.cursor-grab:active { cursor: grabbing; }
+.papercraft-world-canvas.cursor-pointer { cursor: pointer; }
+
+/* Floating Top Storybook Bar (Ringkas & Cerah Serasi Title Screen) */
+.world-floating-topbar {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: 14px;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 7px 14px;
+  background: linear-gradient(180deg, rgba(255, 254, 250, 0.96) 0%, rgba(248, 235, 212, 0.96) 100%);
+  border: 3.2px solid #2b163e;
+  border-radius: 20px;
+  box-shadow:
+    inset 0 0 0 2.2px rgba(217, 152, 82, 0.36),
+    0 5px 0 #2b163e,
+    0 12px 26px rgba(26, 48, 86, 0.28);
+}
+
+.world-brand-group {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.world-brand-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.08;
+}
+
+.world-brand-copy strong {
+  font-family: var(--font-whimsy);
+  font-size: 19px;
+  color: #2b163e;
+}
+
+.world-brand-copy small {
+  font-size: 10.6px;
+  font-weight: 800;
+  color: #6b4b85;
+}
+
+.world-region-pills {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.region-jump-btn {
+  padding: 5px 10px;
+  border-radius: 11px;
+  background: #ffffff;
+  border: 2.4px solid #2b163e;
+  box-shadow: 0 3px 0 #2b163e;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--reg-color, #2b163e);
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.34, 1.75, 0.64, 1), background 0.16s ease;
+}
+
+.region-jump-btn:hover {
+  transform: translateY(-2.5px) scale(1.08);
+  background: #fff8de;
+}
+
+.region-jump-btn.is-current {
+  background: var(--reg-color, #d9721e);
+  color: #fffdf7;
+}
+
+.world-actions-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+/* Tombol Toggle Mode Kabut Awan (Pop-In / Pop-Out Clouds!) */
+.cloud-fog-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 2.5px solid #2b163e;
+  box-shadow: 0 3.5px 0 #2b163e;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.22s cubic-bezier(0.34, 1.75, 0.64, 1), background 0.2s ease;
+}
+
+.cloud-fog-toggle-btn.is-on {
+  background: linear-gradient(180deg, #e8f7ff 0%, #bae6ff 100%);
+  color: #16416b;
+}
+
+.cloud-fog-toggle-btn.is-off {
+  background: linear-gradient(180deg, #fff5d6 0%, #ffd982 100%);
+  color: #543210;
+}
+
+.cloud-fog-toggle-btn:hover {
+  transform: translateY(-2.5px) scale(1.05);
+}
+
+.cloud-fog-toggle-btn .fog-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+/* Floating Bottom-Left Zoom Controls & Icon Legend */
+.world-bottom-left-dock {
+  position: absolute;
+  left: 16px;
+  bottom: 16px;
+  z-index: 28;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.world-zoom-cluster {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 5px 8px;
+  border-radius: 16px;
+  background: rgba(255, 253, 246, 0.95);
+  border: 2.8px solid #2b163e;
+  box-shadow: 0 4.5px 0 #2b163e;
+}
+
+.world-zoom-cluster button {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: #fff5dc;
+  border: 2px solid #2b163e;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: #2b163e;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.18s cubic-bezier(0.34, 1.75, 0.64, 1), background 0.16s ease;
+}
+
+.world-zoom-cluster button:hover {
+  transform: scale(1.1);
+  background: #ffdf75;
+}
+
+.zoom-readout {
+  min-width: 44px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #2b163e;
+}
+
+.world-legend-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 253, 246, 0.94);
+  border: 2.4px solid #2b163e;
+  box-shadow: 0 3.5px 0 #2b163e;
+  font-size: 11px;
+  font-weight: 800;
+  color: #2b163e;
+}
+
+.world-legend-pill span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.leg-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1.6px solid #2b163e;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 9.5px;
+  font-weight: 800;
+}
+
+.leg-dot.d-ready { background: #eb3b54; color: #fff7d4; }
+.leg-dot.d-skip { background: #ff9848; color: #8c1226; }
+.leg-dot.d-lock { background: #f2e0ba; color: #2b163e; }
+.leg-dot.d-done { background: #48db9e; color: #1a2e22; }
+
+.world-floating-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 26;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(255, 253, 246, 0.94);
+  border: 2.6px solid #2b163e;
+  box-shadow: 0 4px 0 #2b163e;
+  font-size: 12px;
+  font-weight: 800;
+  color: #3d2459;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.world-departure-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 35;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffdf75 0%, #f2b436 100%);
+  border: 3px solid #2b163e;
+  box-shadow: 0 5px 0 #2b163e, 0 12px 24px rgba(43, 22, 62, 0.34);
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: #2b163e;
+}
+
+/* ==================== KARTU INFO STASIUN POP-IN / POP-OUT ELASTIS ==================== */
+
+@keyframes storybookPopIn {
+  0% { opacity: 0; transform: translateY(18px) scale(0.76); }
+  65% { opacity: 1; transform: translateY(-4px) scale(1.04); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes storybookPopOut {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(16px) scale(0.78); }
+}
+
+.pop-in-el {
+  animation: storybookPopIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.world-popin-card {
+  position: absolute;
+  top: 84px;
+  right: 18px;
+  bottom: 18px;
+  width: min(352px, calc(100vw - 36px));
+  max-height: 675px;
+  z-index: 36;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, #fffefb 0%, #f9eed9 100%);
+  border: 3.6px solid #2b163e;
+  border-radius: 24px;
+  box-shadow:
+    inset 0 0 0 2.5px rgba(217, 152, 82, 0.36),
+    0 7px 0 #2b163e,
+    0 18px 40px rgba(24, 34, 66, 0.38);
+  overflow: hidden;
+  color: #2b163e;
+  transform-origin: center right;
+}
+
+.world-popin-card.is-popping-in {
+  animation: storybookPopIn 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.world-popin-card.is-popping-out {
+  animation: storybookPopOut 0.2s cubic-bezier(0.45, 0, 0.55, 1) both;
+  pointer-events: none;
+}
+
+.popin-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 3px solid #2b163e;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fffdf7;
+}
+
+.popin-close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: #fffdf7;
+  border: 2.2px solid #2b163e;
+  box-shadow: 0 2px 0 #2b163e;
+  color: #2b163e;
+  font-weight: 800;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: transform 0.18s cubic-bezier(0.34, 1.75, 0.64, 1);
+}
+
+.popin-close-btn:hover {
+  transform: scale(1.14) rotate(90deg);
+  background: #ffdf75;
+}
+
+.popin-card-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px 15px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.showcase-status-pill.st-skipped {
+  background: #ffaa5e;
+  color: #4f141e;
+}
+
+.showcase-cloud-note {
+  padding: 8px 11px;
+  background: #e8f7ff;
+  border: 2px solid #2d8fd4;
+  border-radius: 10px;
+  color: #16446b;
+  font-size: 11.6px;
+  font-weight: 800;
+  line-height: 1.38;
+}
+
+.home-summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.home-stat-box {
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 2.2px solid #2b163e;
+  box-shadow: 0 3px 0 #2b163e;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.home-stat-box span {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  color: #6b4e85;
+}
+
+.home-stat-box strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: #2b163e;
+}
+
+.home-config-tag {
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: #2b163e;
+  color: #ffdf75;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* ==================== MODAL BUKU DONGENG JAHIT ==================== */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(14, 9, 26, 0.68);
+  backdrop-filter: blur(5px);
+}
+
+.storybook-modal {
+  width: min(720px, 94vw);
+  max-height: 88vh;
+  overflow-y: auto;
+  padding: 24px 26px;
+  background: var(--cream);
+  border: 3.8px solid var(--ink);
+  border-radius: 26px;
+  box-shadow:
+    inset 0 0 0 5px var(--cream),
+    inset 0 0 0 7.5px rgba(217, 56, 74, 0.35),
+    0 10px 0 #140c24,
+    0 28px 56px rgba(8, 4, 18, 0.65);
+  color: var(--ink);
+}
+
+.storybook-modal.storybook-spread { width: min(980px, 95vw); }
+.outcome-storybook { width: min(560px, 92vw); text-align: center; }
+.outcome-storybook.is-victory h2 { color: #1f8a66; }
+.outcome-storybook.is-defeat h2 { color: var(--crimson-dk); }
+
+.storybook-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 14px;
+  margin-bottom: 16px;
+  border-bottom: 2px dashed rgba(74, 61, 97, 0.35);
+}
+
+.storybook-eyebrow {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--crimson);
+  text-transform: uppercase;
+}
+
+.storybook-modal h2 { margin: 3px 0 4px; font-family: var(--font-whimsy); font-size: 26px; color: var(--ink); }
+.storybook-subtitle { margin: 0; font-size: 13.5px; color: var(--ink-mid); font-weight: 700; }
+
+.modules-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+.storybook-module-card { padding: 12px 14px; background: var(--cream-mid); border: 2px dashed rgba(31, 22, 48, 0.42); border-radius: 16px; }
+.storybook-module-num { display: inline-block; padding: 2px 9px; border-radius: 999px; background: var(--gold); border: 1.6px solid var(--ink); color: var(--ink); font-family: var(--font-display); font-size: 11px; font-weight: 700; }
+.storybook-module-card h3 { margin: 5px 0 4px; font-family: var(--font-display); font-size: 15px; }
+.storybook-module-card p { margin: 0; font-size: 12.8px; line-height: 1.4; color: var(--ink-mid); font-weight: 700; }
+.storybook-tip-note { margin-top: 14px; padding: 10px 14px; background: #e8f8f2; border: 2px dashed #1f8a66; border-radius: 14px; font-size: 13px; color: #16664a; font-weight: 800; }
+
+.outcome-summary { font-size: 15px; line-height: 1.5; color: var(--ink-mid); font-weight: 700; margin: 8px 0 14px; }
+.outcome-heal-pill { display: inline-block; padding: 6px 14px; margin-bottom: 16px; background: #e8f8f2; border: 2px solid #1f8a66; border-radius: 12px; color: #16664a; font-weight: 800; font-size: 13.5px; }
+.outcome-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+
+.settings-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-bottom: 10px; }
+.settings-section { padding: 14px 16px; background: var(--cream-mid); border: 2px dashed rgba(31, 22, 48, 0.4); border-radius: 18px; display: flex; flex-direction: column; gap: 12px; }
+.settings-section h3 { margin: 0; font-family: var(--font-display); font-size: 16px; color: var(--ink); }
+.settings-slider-row { display: flex; flex-direction: column; gap: 5px; font-size: 13.5px; font-weight: 700; color: var(--ink-mid); }
+.settings-slider-row input[type='range'] { accent-color: var(--crimson); width: 100%; }
+.settings-check-row { display: flex; align-items: center; gap: 9px; font-size: 13.5px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.settings-check-row input[type='checkbox'] { width: 18px; height: 18px; accent-color: var(--purple); }
+
+/* ==================== MODAL AKADEMIK, HINT & LAB ==================== */
+
+.codex-two-pages { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.codex-page { padding: 14px 16px; background: var(--cream-mid); border: 2px dashed rgba(31, 22, 48, 0.4); border-radius: 18px; }
+.codex-page h3 { margin: 0 0 10px; font-family: var(--font-display); font-size: 16px; color: var(--ink); }
+.codex-method-heading { font-family: var(--font-display); font-size: 17px; font-weight: 700; color: var(--crimson-dk); margin-bottom: 6px; }
+.codex-formula-box { padding: 9px 12px; background: var(--velvet); color: var(--gold); border-radius: 12px; border: 2px solid var(--ink); font-family: var(--font-mono); font-size: 13px; margin-bottom: 10px; word-break: break-word; }
+.codex-kv-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; font-size: 12.5px; font-weight: 700; }
+.codex-kv-row code { padding: 2px 6px; background: var(--cream); border: 1.6px solid var(--ink); border-radius: 6px; font-family: var(--font-mono); }
+.codex-steps-list { margin: 0; padding-left: 20px; font-family: var(--font-mono); font-size: 12px; line-height: 1.55; color: var(--ink-mid); }
+.codex-log-scroll { max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; padding-right: 4px; }
+.codex-log-entry { padding: 6px 9px; background: var(--cream); border-left: 4px solid var(--purple); border-radius: 8px; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.4; }
+.codex-muted { color: var(--ink-muted); font-size: 13.5px; font-style: italic; }
+.codex-analysis-copy { margin: 0 0 12px; font-size: 14.5px; line-height: 1.5; color: var(--ink-mid); font-weight: 700; }
+.codex-warnings { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.codex-warning-entry { padding: 8px 12px; background: #fdebed; border: 2px solid var(--crimson); border-radius: 12px; color: var(--crimson-dk); font-size: 13px; font-weight: 800; }
+.codex-section { margin-top: 12px; }
+.codex-section h3 { margin: 0 0 8px; font-family: var(--font-display); font-size: 16px; }
+.codex-hint-list { display: flex; flex-direction: column; gap: 8px; }
+.codex-hint-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; background: var(--cream-mid); border: 2px solid var(--ink); border-radius: 14px; }
+.codex-hint-meta p { margin: 4px 0 0; font-size: 12.8px; color: var(--ink-mid); font-weight: 700; }
+.codex-prio-seal { display: inline-block; margin-right: 7px; padding: 2px 8px; border-radius: 999px; background: var(--gold); border: 1.6px solid var(--ink); color: var(--ink); font-family: var(--font-display); font-size: 11px; font-weight: 700; }
+.codex-cost-tag { margin-left: 7px; font-family: var(--font-mono); font-size: 11.5px; color: #255da6; font-weight: 700; }
+.codex-combo-list { margin: 0; padding-left: 20px; font-size: 13.5px; line-height: 1.5; color: var(--ink-mid); font-weight: 700; }
+.codex-preset-list { display: flex; flex-direction: column; gap: 8px; max-height: 390px; overflow-y: auto; padding-right: 4px; }
+.codex-preset-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px 12px; text-align: left; background: var(--cream); border: 2px solid var(--ink); border-radius: 14px; color: var(--ink); transition: transform 0.12s ease, border-color 0.12s ease; }
+.codex-preset-btn:hover { transform: translateX(3px); border-color: var(--crimson); }
+.codex-preset-btn.is-active { background: #fff3cf; border-color: var(--crimson); box-shadow: 0 3px 0 var(--crimson); }
+.codex-preset-btn strong { font-family: var(--font-display); font-size: 14px; }
+.codex-preset-btn span { font-size: 12px; color: var(--ink-mid); font-weight: 700; }
+.codex-crimson-text { color: var(--crimson-dk); }
+.codex-fields-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.codex-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: var(--ink-mid); }
+.codex-field input { padding: 7px 10px; background: var(--cream); border: 2px solid var(--ink); border-radius: 10px; font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--ink); }
+.codex-lab-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+@media (max-width: 1120px) {
+  .flashcard-item { width: 132px; height: 194px; margin: 0 -12px; }
+  .card-plate-window { height: 66px; }
+  .btn-squishy-endturn { width: 88px; height: 88px; font-size: 12px; }
+  .codex-two-pages { grid-template-columns: 1fr; }
+  .pill-hide-sm { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud-logo-crest,
+  .sq-btn-play,
+  .music-float-note {
+    animation: none !important;
+  }
+}
