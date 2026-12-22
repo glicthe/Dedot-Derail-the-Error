@@ -202,6 +202,8 @@ export const CardHand: React.FC<CardHandProps> = ({
 
   const flipTimerRef = useRef<number | null>(null);
   const ripTimerRef = useRef<number | null>(null);
+  const cardsLengthRef = useRef(cards.length);
+  cardsLengthRef.current = cards.length;
 
   useEffect(() => {
     return () => {
@@ -217,15 +219,17 @@ export const CardHand: React.FC<CardHandProps> = ({
     setRippingIndex(null);
   }, [cards.length]);
 
-  // Lompat otomatis ke halaman kartu yang direkomendasikan saat hint diaktifkan
+  // Lompat otomatis ke halaman kartu yang direkomendasikan hanya saat hint baru diaktifkan
   useEffect(() => {
     if (highlightedIndices.length === 0) return;
     const firstHint = highlightedIndices[0];
-    const inView = firstHint === spreadStart || firstHint === spreadStart + 1;
-    if (!inView && firstHint >= 0 && firstHint < cards.length) {
-      setSpreadStart(Math.floor(firstHint / 2) * 2);
-    }
-  }, [highlightedIndices, cards.length, spreadStart]);
+    if (firstHint < 0 || firstHint >= cardsLengthRef.current) return;
+    const targetSpread = Math.floor(firstHint / 2) * 2;
+    setSpreadStart((prev) => {
+      const inView = firstHint === prev || firstHint === prev + 1;
+      return inView ? prev : targetSpread;
+    });
+  }, [highlightedIndices]);
 
   const maxSpreadStart = Math.max(0, Math.floor(Math.max(0, cards.length - 1) / 2) * 2);
   const clampedStart = Math.min(spreadStart, maxSpreadStart);
