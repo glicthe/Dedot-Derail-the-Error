@@ -7,6 +7,7 @@ import {
   type ImpactPopupPayload,
 } from './scene/StageController.ts';
 import type {
+  CardData,
   FloatingLabelItem,
   GameSnapshot,
   HintRecommendationData,
@@ -44,7 +45,9 @@ export const App: React.FC = () => {
   const [saveToast, setSaveToast] = useState<string | null>(null);
   const [cloudFogPref, setCloudFogPref] = useState<boolean>(true);
   const [hintData, setHintData] = useState<HintRecommendationData | null>(null);
+  const [hintClosing, setHintClosing] = useState(false);
   const [highlightedIndices, setHighlightedIndices] = useState<number[]>([]);
+  const [hoveredCard, setHoveredCard] = useState<CardData | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   const flashSaveToast = useCallback((msg: string) => {
@@ -142,10 +145,14 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     stageCtrlRef.current?.setMode(screen);
-    if (screen === 'COMBAT' && snapshot?.combat) {
-      stageCtrlRef.current?.syncCombat(snapshot.combat);
+    if (screen !== 'COMBAT') {
+      setHoveredCard(null);
     }
-  }, [screen, snapshot?.combat]);
+  }, [screen]);
+
+  useEffect(() => {
+    stageCtrlRef.current?.setHoverPreview(screen === 'COMBAT' ? hoveredCard : null);
+  }, [screen, hoveredCard]);
 
   const runAction = useCallback(
     async (task: () => Promise<GameSnapshot>, nextScreen?: ScreenMode) => {
@@ -159,8 +166,15 @@ export const App: React.FC = () => {
           setCloudFogPref(snap.cloud_fog_enabled);
         }
         setHighlightedIndices([]);
+        setHoveredCard(null);
         if (snap.combat) {
-          stageCtrlRef.current?.syncCombat(snap.combat);
+          const deferOutcomeAnim = Boolean(
+            snap.event &&
+              (snap.event.type === 'play_card' ||
+                snap.event.type === 'enemy_attack' ||
+                snap.event.type === 'end_turn'),
+          );
+          stageCtrlRef.current?.syncCombat(snap.combat, deferOutcomeAnim);
         }
         if (nextScreen) {
           setScreen(nextScreen);
@@ -352,6 +366,7 @@ export const App: React.FC = () => {
     soundEngine.playClick();
     try {
       const hint = await gameApi.getHint();
+      setHintClosing(false);
       setHintData(hint);
       setHighlightedIndices(hint.recommended_hand_indices);
     } catch (err: unknown) {
@@ -380,7 +395,7 @@ export const App: React.FC = () => {
         setShowLab(false);
         setShowSaveModal(false);
         setShowSettings(false);
-        setHintData(null);
+        if (hintData) setHintClosing(true);
         return;
       }
 
@@ -400,12 +415,14 @@ export const App: React.FC = () => {
 
       if (e.key === 'F1' || e.key === 'Tab') {
         e.preventDefault();
+        setHoveredCard(null);
         setShowAcademic((v) => !v);
         return;
       }
       if (e.key === 'i' || e.key === 'I') {
         e.preventDefault();
-        if (hintData) setHintData(null);
+        setHoveredCard(null);
+        if (hintData) setHintClosing(true);
         else void handleOpenHint();
         return;
       }
@@ -425,7 +442,11 @@ export const App: React.FC = () => {
         handleResetCombat();
       } else if (e.key === 'm' || e.key === 'M') {
         e.preventDefault();
-        setScreen('MAP');
+        if (snapshot.combat.is_defeat) {
+          handleDefeatRestart();
+        } else {
+          setScreen('MAP');
+        }
       }
     };
 
@@ -443,6 +464,7 @@ export const App: React.FC = () => {
     handlePlayCard,
     handleEndTurn,
     handleResetCombat,
+    handleDefeatRestart,
     handleOpenHint,
     handleToggleMute,
   ]);
@@ -548,30 +570,40 @@ export const App: React.FC = () => {
           busy={busy}
           muted={muted}
           highlightedIndices={highlightedIndices}
+          hoveredCard={hoveredCard}
           onBindHudRefs={handleBindHudRefs}
           onPlayCard={handlePlayCard}
+          onHoverCard={setHoveredCard}
           onEndTurn={handleEndTurn}
           onResetCombat={handleResetCombat}
           onOpenAcademic={() => {
             soundEngine.playClick();
+            setHoveredCard(null);
             setShowAcademic(true);
           }}
-          onOpenHint={() => void handleOpenHint()}
+          onOpenHint={() => {
+            setHoveredCard(null);
+            void handleOpenHint();
+          }}
           onOpenLab={() => {
             soundEngine.playClick();
+            setHoveredCard(null);
             setShowLab(true);
           }}
           onOpenSaveLoad={() => {
             soundEngine.playClick();
+            setHoveredCard(null);
             void loadInitialState().then(() => setShowSaveModal(true));
           }}
           onDefeatRestart={handleDefeatRestart}
           onOpenSettings={() => {
             soundEngine.playClick();
+            setHoveredCard(null);
             setShowSettings(true);
           }}
           onBackMap={() => {
             soundEngine.playClick();
+            setHoveredCard(null);
             if (snapshot.combat?.is_defeat) {
               handleDefeatRestart();
               return;
@@ -589,8 +621,12 @@ export const App: React.FC = () => {
       {hintData && (
         <HintModal
           hint={hintData}
+          closing={hintClosing}
           onPlayCard={handlePlayCard}
-          onClose={() => setHintData(null)}
+          onClose={() => {
+            setHintData(null);
+            setHintClosing(false);
+          }}
         />
       )}
 

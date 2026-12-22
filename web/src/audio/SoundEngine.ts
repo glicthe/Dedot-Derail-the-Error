@@ -544,6 +544,45 @@ class SoundEngine {
     this.playNoiseBurst(bus, 0.32, 1800, 1.4, 0.08, 'bandpass');
   }
 
+  /** Gesekan kertas lembut saat membalik halaman atau memilih tab buku kartu. */
+  public playPageFlip(): void {
+    const ctx = this.ensureContext();
+    const bus = this.uiBus;
+    if (!ctx || !bus || this.settings.muted) return;
+    this.playNoiseBurst(bus, 0.09, this.randPitch(1950, 0.7), 1.6, 0.08, 'bandpass');
+    this.playTone(bus, 'sine', 520, 760, 0.07, 0.04);
+  }
+
+  /** Bunyi robekan halaman buku dongeng saat kartu dimainkan. */
+  public playPageRip(): void {
+    const ctx = this.ensureContext();
+    const bus = this.uiBus;
+    if (!ctx || !bus || this.settings.muted) return;
+    this.playNoiseBurst(bus, 0.13, 1450, 1.15, 0.16, 'bandpass');
+    this.playNoiseBurst(bus, 0.11, 2750, 1.4, 0.13, 'bandpass', 0.045);
+    this.playTone(bus, 'triangle', 340, 165, 0.09, 0.09, 0.03);
+  }
+
+  /** Desis lembut lembap saat tisu basah ditarik naik atau keluar dari kemasan. */
+  public playTissuePull(): void {
+    const ctx = this.ensureContext();
+    const bus = this.uiBus;
+    if (!ctx || !bus || this.settings.muted) return;
+    this.playNoiseBurst(bus, 0.18, 2200, 1.2, 0.075, 'bandpass');
+    this.playTone(bus, 'sine', 420, 680, 0.16, 0.045);
+  }
+
+  /** Suara kerutan kertas/tisu saat diremas menjadi gumpalan. */
+  public playTissueCrumple(): void {
+    const ctx = this.ensureContext();
+    const bus = this.uiBus;
+    if (!ctx || !bus || this.settings.muted) return;
+    this.playNoiseBurst(bus, 0.07, 2400, 1.5, 0.12, 'bandpass', 0);
+    this.playNoiseBurst(bus, 0.08, 3100, 1.7, 0.13, 'bandpass', 0.055);
+    this.playNoiseBurst(bus, 0.09, 1950, 1.4, 0.11, 'bandpass', 0.115);
+    this.playTone(bus, 'triangle', 520, 240, 0.12, 0.06, 0.04);
+  }
+
   /** Suara poof lembut saat membuka/menutup Kabut Awan di Peta Dunia. */
   public playCloudPoof(opening: boolean): void {
     const ctx = this.ensureContext();

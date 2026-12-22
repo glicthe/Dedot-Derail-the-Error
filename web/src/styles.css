@@ -2289,21 +2289,22 @@ input:focus-visible {
 
 .chalk-margin-strip {
   position: absolute;
-  top: 52px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 46px;
+  left: max(76px, 8.8vw);
+  transform: none;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px;
-  max-width: 72vw;
+  max-width: min(740px, 54.5vw);
+  z-index: 22;
   pointer-events: none;
 }
 
 .margin-chips {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 5px;
 }
 
@@ -2340,6 +2341,131 @@ input:focus-visible {
   font-weight: 800;
   text-align: center;
   box-shadow: 0 3px 10px rgba(8, 4, 18, 0.45);
+}
+
+.nursery-toast-pill.is-insight {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(700px, 70vw);
+  padding: 4px 14px;
+  background: rgba(37, 28, 54, 0.94);
+  border: 2px dashed var(--gold);
+  color: #fff6de;
+  font-size: 11.8px;
+  line-height: 1.25;
+}
+
+.live-preview-plaque {
+  width: min(720px, 53vw);
+  padding: 6px 13px 7px;
+  background: rgba(34, 24, 52, 0.96);
+  border: 2.2px dashed var(--gold);
+  border-radius: 14px;
+  box-shadow: 0 6px 20px rgba(8, 4, 18, 0.58);
+  color: #fff8eb;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  animation: previewPlaqueIn 0.16s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+.live-preview-plaque.status-danger,
+.live-preview-plaque.status-guard {
+  border-color: #ff6b7d;
+}
+
+.live-preview-plaque.status-safe,
+.live-preview-plaque.status-victory {
+  border-color: #52e8bc;
+}
+
+.live-preview-plaque.status-warning {
+  border-color: #ffad42;
+}
+
+.live-preview-plaque.status-blocked,
+.live-preview-plaque.status-insufficient_flops {
+  border-color: #a8bee5;
+}
+
+@keyframes previewPlaqueIn {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.preview-plaque-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.preview-tag-eyebrow {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 9.8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.preview-card-title {
+  font-family: var(--font-display);
+  font-size: 13px;
+  color: #ffffff;
+}
+
+.preview-impact-pill {
+  padding: 1.5px 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 10.6px;
+  font-weight: 700;
+  border: 1.4px solid currentColor;
+}
+
+.preview-impact-pill.status-victory { background: rgba(255, 207, 86, 0.2); color: #ffcf56; }
+.preview-impact-pill.status-safe { background: rgba(82, 232, 188, 0.18); color: #52e8bc; }
+.preview-impact-pill.status-warning { background: rgba(255, 173, 66, 0.2); color: #ffcf70; }
+.preview-impact-pill.status-danger,
+.preview-impact-pill.status-guard { background: rgba(255, 89, 100, 0.24); color: #ff8594; }
+.preview-impact-pill.status-blocked,
+.preview-impact-pill.status-insufficient_flops { background: rgba(168, 190, 229, 0.18); color: #c9daf6; }
+
+.preview-formula-chip {
+  margin-left: auto;
+  padding: 1px 7px;
+  border-radius: 7px;
+  background: rgba(18, 12, 30, 0.86);
+  border: 1px solid rgba(255, 207, 86, 0.35);
+  color: #ffd97d;
+  font-family: var(--font-mono);
+  font-size: 10.2px;
+  max-width: 240px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview-how-copy {
+  margin: 0;
+  font-size: 11.4px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: #efe4ff;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* ==================== KOTAK HUD VELVET JAHIT HERO & MUSUH ==================== */
@@ -2511,13 +2637,17 @@ input:focus-visible {
   100% { opacity: 0; transform: translate(-50%, -76px) scale(0.95); }
 }
 
-/* ==================== TOMBOL KANCING JAHIT AKHIRI GILIRAN ==================== */
+/* ==================== TOMBOL KANCING BULAT KANAN (AKHIRI GILIRAN & PETUNJUK) ==================== */
 
-.end-turn-anchor {
+.combat-right-actions {
   position: absolute;
-  right: 22px;
-  bottom: 228px;
+  right: calc(clamp(148px, 16vw, 270px) / 2 - 45px);
+  bottom: 48px;
   z-index: 28;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
   pointer-events: auto;
 }
 
@@ -2526,8 +2656,8 @@ input:focus-visible {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  width: 102px;
-  height: 102px;
+  width: 94px;
+  height: 94px;
   border-radius: 50%;
   background: radial-gradient(circle at 34% 28%, #f05a6e, var(--crimson) 60%, #991a2e);
   color: #fffbf2;
@@ -2537,7 +2667,7 @@ input:focus-visible {
     0 6px 0 #140c24,
     0 14px 26px rgba(8, 4, 18, 0.55);
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   line-height: 1.15;
   transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), filter 0.12s ease;
@@ -2564,30 +2694,561 @@ input:focus-visible {
   cursor: not-allowed;
 }
 
-/* ==================== DOCK KARTU JAHIT ==================== */
+.btn-squishy-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 94px;
+  height: 94px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 26%, #8fd1ff, #3b96e8 60%, #1d5ca8);
+  color: #fffdf7;
+  border: 3px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 5px rgba(255, 207, 86, 0.45),
+    0 6px 0 #140c24,
+    0 14px 26px rgba(8, 4, 18, 0.55);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.12;
+  transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), filter 0.12s ease;
+}
+
+.hint-circle-badge {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.btn-squishy-hint small {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: #ffe896;
+}
+
+.btn-squishy-hint:hover:not(:disabled) {
+  transform: translateY(-3px) scale(1.06);
+  filter: brightness(1.06);
+}
+
+.btn-squishy-hint:active:not(:disabled) {
+  transform: translateY(4px) scale(0.97);
+}
+
+.btn-squishy-hint:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+/* ==================== BUKU DEK KARTU TERBUKA (OPSI 1 + TAB PEMBATAS) ==================== */
 
 .combat-bottom-dock {
   position: absolute;
-  left: 0;
-  right: 0;
+  right: clamp(148px, 16vw, 270px);
+  left: auto;
   bottom: 0;
-  height: 222px;
+  width: auto;
   display: flex;
   align-items: flex-end;
-  justify-content: space-between;
-  padding: 0 22px 12px;
-  background: linear-gradient(180deg, rgba(20, 14, 34, 0) 0%, rgba(20, 14, 34, 0.65) 68%, rgba(15, 10, 26, 0.9) 100%);
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 0 4px 12px;
   pointer-events: none;
+  z-index: 24;
 }
 
-.flops-cluster,
-.discard-cluster {
+.flops-cluster {
   pointer-events: auto;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
+  padding-bottom: 6px;
   z-index: 26;
+}
+
+.storybook-book-shell {
+  pointer-events: auto;
+  position: relative;
+  width: clamp(432px, 35.5vw, 520px);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  z-index: 25;
+}
+
+.book-bookmark-strip {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 4px 16px 0;
+  margin-bottom: -4px;
+  z-index: 2;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.book-bookmark-strip::-webkit-scrollbar {
+  display: none;
+}
+
+.bookmark-tab {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 68px;
+  max-width: 118px;
+  padding: 4px 6px 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--tab-bg, var(--cream));
+  color: var(--ink);
+  border: 2.2px solid var(--ink);
+  border-bottom: none;
+  border-radius: 10px 10px 0 0;
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--tab-color) 78%, #ffffff);
+  transform: translateY(4px);
+  transition: transform 0.14s cubic-bezier(0.22, 1.4, 0.36, 1), filter 0.12s ease, box-shadow 0.14s ease;
+  cursor: pointer;
+}
+
+.bookmark-tab:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.03);
+}
+
+.bookmark-tab.is-active-page {
+  transform: translateY(-4px);
+  background: #fffdf6;
+  box-shadow:
+    inset 0 4px 0 var(--tab-color),
+    0 -2px 10px rgba(255, 224, 150, 0.45);
+  z-index: 10;
+}
+
+.bookmark-tab.is-hinted {
+  box-shadow:
+    inset 0 4px 0 var(--gold),
+    0 0 0 2.5px var(--gold),
+    0 -4px 16px rgba(255, 207, 86, 0.72);
+}
+
+.bookmark-tab.is-blocked {
+  opacity: 0.72;
+  filter: saturate(0.55);
+}
+
+.bookmark-key {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--tab-color);
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+.bookmark-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bookmark-cost {
+  flex-shrink: 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--ink-mid);
+}
+
+.book-cover-frame {
+  position: relative;
+  z-index: 8;
+  padding: 10px 26px 22px;
+  background: linear-gradient(180deg, #5d3d35 0%, #3d2424 100%);
+  border: 3.4px solid var(--ink);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 0 0 3px rgba(255, 207, 86, 0.25),
+    0 7px 0 #140c24,
+    0 18px 34px rgba(8, 4, 18, 0.65);
+}
+
+.book-paper-stack-left,
+.book-paper-stack-right {
+  position: absolute;
+  top: 9px;
+  bottom: 20px;
+  width: 10px;
+  background: repeating-linear-gradient(
+    90deg,
+    #f6eedb 0px,
+    #f6eedb 2px,
+    #d5c8ae 2px,
+    #d5c8ae 4px
+  );
+  border: 1.5px solid var(--ink);
+  pointer-events: none;
+}
+
+.book-paper-stack-left {
+  left: 16px;
+  border-radius: 6px 0 0 6px;
+}
+
+.book-paper-stack-right {
+  right: 16px;
+  border-radius: 0 6px 6px 0;
+}
+
+.book-spine-crease {
+  position: absolute;
+  top: 10px;
+  bottom: 22px;
+  left: 50%;
+  width: 14px;
+  transform: translateX(-50%);
+  background: linear-gradient(
+    90deg,
+    rgba(24, 16, 38, 0) 0%,
+    rgba(24, 16, 38, 0.42) 50%,
+    rgba(24, 16, 38, 0) 100%
+  );
+  pointer-events: none;
+  z-index: 4;
+}
+
+.book-spread {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  z-index: auto;
+}
+
+.book-spread.is-flipping-next {
+  animation: bookFlipNext 0.22s cubic-bezier(0.22, 1.3, 0.36, 1) both;
+}
+
+.book-spread.is-flipping-prev {
+  animation: bookFlipPrev 0.22s cubic-bezier(0.22, 1.3, 0.36, 1) both;
+}
+
+@keyframes bookFlipNext {
+  from {
+    opacity: 0.55;
+    transform: perspective(900px) rotateY(-12deg) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0) scale(1);
+  }
+}
+
+@keyframes bookFlipPrev {
+  from {
+    opacity: 0.55;
+    transform: perspective(900px) rotateY(12deg) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(900px) rotateY(0) scale(1);
+  }
+}
+
+.book-page-slot {
+  position: relative;
+  min-width: 0;
+}
+
+.book-page-slot:has(.is-hovered),
+.book-page-slot:has(.is-ripping-left),
+.book-page-slot:has(.is-ripping-right) {
+  z-index: 95;
+}
+
+.book-page-card {
+  position: relative;
+  width: 100%;
+  height: 196px;
+  padding: 8px 9px 7px;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  background: linear-gradient(180deg, var(--cream) 0%, var(--patch-bg, var(--cream-mid)) 100%);
+  border: 2.8px solid var(--ink);
+  box-shadow:
+    inset 0 0 0 2.5px var(--cream),
+    inset 0 0 0 4.5px color-mix(in srgb, var(--card-pigment) 44%, transparent),
+    0 4px 0 #1c122e,
+    0 10px 20px rgba(8, 4, 18, 0.42);
+  transition:
+    transform 0.18s cubic-bezier(0.22, 1.4, 0.36, 1),
+    box-shadow 0.18s ease,
+    filter 0.15s ease;
+  cursor: pointer;
+  overflow: visible;
+}
+
+.book-page-card.side-left {
+  border-radius: 12px 5px 5px 12px;
+  transform-origin: right center;
+}
+
+.book-page-card.side-right {
+  border-radius: 5px 12px 12px 5px;
+  transform-origin: left center;
+}
+
+.book-page-card.is-hovered {
+  z-index: 95 !important;
+  box-shadow:
+    inset 0 0 0 2.5px #ffffff,
+    inset 0 0 0 5px var(--card-pigment),
+    0 8px 0 #140c24,
+    0 20px 36px rgba(8, 4, 18, 0.68);
+}
+
+.book-page-card.is-hovered .card-foil-glint {
+  opacity: 1;
+}
+
+.book-page-card.is-hinted {
+  box-shadow:
+    0 0 0 3.5px var(--gold),
+    0 4px 0 #140c24,
+    0 14px 26px rgba(255, 207, 86, 0.56);
+}
+
+.book-page-card.is-blocked {
+  filter: saturate(0.45) brightness(0.84);
+  opacity: 0.85;
+  cursor: not-allowed;
+}
+
+.book-page-card .card-plate-window {
+  height: 62px;
+  margin-bottom: 4px;
+}
+
+.book-page-card .card-cost-pip {
+  top: -8px;
+  left: -6px;
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+
+.book-page-card .card-key-num {
+  top: -7px;
+  right: -5px;
+  width: 21px;
+  height: 21px;
+  font-size: 10px;
+}
+
+/* Gerigi perforasi & animasi robek halaman saat kartu dimainkan */
+.book-rip-perforation {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 6px;
+  pointer-events: none;
+  opacity: 0.48;
+  background-image: radial-gradient(circle, var(--ink) 1.3px, transparent 1.6px);
+  background-size: 6px 8px;
+}
+
+.book-rip-perforation.side-left {
+  right: 2px;
+}
+
+.book-rip-perforation.side-right {
+  left: 2px;
+}
+
+.book-page-card.is-ripping-left {
+  animation: pageRipLeft 0.25s cubic-bezier(0.32, 0.04, 0.72, 0.92) forwards;
+  pointer-events: none;
+  z-index: 65;
+}
+
+.book-page-card.is-ripping-right {
+  animation: pageRipRight 0.25s cubic-bezier(0.32, 0.04, 0.72, 0.92) forwards;
+  pointer-events: none;
+  z-index: 65;
+}
+
+@keyframes pageRipLeft {
+  0% {
+    transform: rotate(-1deg) scale(1);
+    opacity: 1;
+  }
+  38% {
+    transform: translate(-18px, -28px) rotate(-14deg) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-72px, -94px) rotate(-32deg) scale(0.76);
+    opacity: 0;
+  }
+}
+
+@keyframes pageRipRight {
+  0% {
+    transform: rotate(1deg) scale(1);
+    opacity: 1;
+  }
+  38% {
+    transform: translate(18px, -28px) rotate(14deg) scale(1.06);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(72px, -94px) rotate(32deg) scale(0.76);
+    opacity: 0;
+  }
+}
+
+.book-rip-burst {
+  position: absolute;
+  top: 50%;
+  width: 0;
+  height: 0;
+  z-index: 75;
+  pointer-events: none;
+}
+
+.book-rip-burst.side-left {
+  right: 4px;
+}
+
+.book-rip-burst.side-right {
+  left: 4px;
+}
+
+.book-rip-scrap {
+  position: absolute;
+  width: 11px;
+  height: 8px;
+  background: var(--cream);
+  border: 1.5px solid var(--ink);
+  border-radius: 2px;
+  animation: ripScrapFly 0.34s ease-out var(--rdelay, 0ms) forwards;
+}
+
+@keyframes ripScrapFly {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--rx, 24px), var(--ry, -40px)) rotate(var(--rrot, 40deg)) scale(0.45);
+  }
+}
+
+.book-empty-page {
+  height: 196px;
+  padding: 16px 14px;
+  border-radius: 10px;
+  border: 2px dashed rgba(31, 22, 48, 0.42);
+  background: linear-gradient(180deg, rgba(255, 250, 238, 0.94), rgba(244, 232, 206, 0.92));
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.book-empty-page p {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-mid);
+}
+
+.book-empty-page small {
+  font-size: 11px;
+  color: var(--ink-muted);
+  font-weight: 700;
+}
+
+.book-nav-corner {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 24px;
+  height: 46px;
+  border-radius: 8px;
+  background: var(--patch-butter);
+  border: 2px solid var(--ink);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 3px 0 #140c24;
+  cursor: pointer;
+  z-index: 12;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.book-nav-corner.corner-left {
+  left: -6px;
+}
+
+.book-nav-corner.corner-right {
+  right: -6px;
+}
+
+.book-nav-corner:hover:not(:disabled) {
+  transform: translateY(-54%) scale(1.08);
+  filter: brightness(1.06);
+}
+
+.book-nav-corner:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.book-page-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10.2px;
+  font-weight: 700;
+  color: #f6e7c4;
+  letter-spacing: 0.03em;
+  pointer-events: none;
 }
 
 .star-energy-badge {
@@ -2646,7 +3307,7 @@ input:focus-visible {
 
 .toy-pile-tag {
   min-width: 84px;
-  padding: 5px 10px;
+  padding: 4px 10px;
   background: rgba(37, 28, 54, 0.94);
   border: 1.8px dashed rgba(255, 224, 150, 0.55);
   border-radius: 12px;
@@ -2832,6 +3493,10 @@ input:focus-visible {
 
 .card-vellum-copy {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3px;
   background: rgba(255, 255, 255, 0.72);
   border-radius: 8px;
   padding: 4px 6px;
@@ -2840,11 +3505,38 @@ input:focus-visible {
 
 .card-vellum-copy p {
   margin: 0;
-  font-size: 10.6px;
-  line-height: 1.28;
+  font-size: 10.2px;
+  line-height: 1.22;
   color: var(--ink-mid);
   font-weight: 700;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
+
+.card-preview-pill {
+  align-self: center;
+  max-width: 100%;
+  padding: 1.5px 6px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 9.2px;
+  font-weight: 700;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.card-preview-pill.status-victory { background: #ffe488; color: #2b163e; }
+.card-preview-pill.status-safe { background: #ccf7e7; color: #0e5940; }
+.card-preview-pill.status-warning { background: #ffe6bd; color: #7a4208; }
+.card-preview-pill.status-danger,
+.card-preview-pill.status-guard { background: #ffd5dc; color: #911226; }
+.card-preview-pill.status-blocked,
+.card-preview-pill.status-insufficient_flops { background: #e5e8f2; color: #464e66; }
 
 .card-blocked-note {
   margin-top: 3px;
@@ -3207,6 +3899,7 @@ input:focus-visible {
   text-align: center;
   z-index: 45;
   max-width: 440px;
+  pointer-events: auto;
 }
 
 .map-victory-card h3 {
@@ -3645,9 +4338,11 @@ input:focus-visible {
   padding: 20px;
   background: rgba(14, 9, 26, 0.68);
   backdrop-filter: blur(5px);
+  pointer-events: auto;
 }
 
 .storybook-modal {
+  pointer-events: auto;
   width: min(720px, 94vw);
   max-height: 88vh;
   overflow-y: auto;
@@ -3746,10 +4441,611 @@ input:focus-visible {
 .codex-field input { padding: 7px 10px; background: var(--cream); border: 2px solid var(--ink); border-radius: 10px; font-family: var(--font-mono); font-size: 13px; font-weight: 600; color: var(--ink); }
 .codex-lab-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
 
+/* ==================== PETUNJUK KEMASAN TISU BASAH (6 FASE ANIMASI + LAPISAN KEDALAMAN) ==================== */
+
+.tissue-backdrop {
+  align-items: flex-end;
+  justify-content: center;
+  padding: 20px 20px clamp(18px, 3.8vh, 40px);
+}
+
+.tissue-pouch-assembly {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  max-width: 94vw;
+  perspective: 920px;
+}
+
+.tissue-pouch-assembly.phase-fly-in {
+  animation: tissuePouchFlyIn 0.34s cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
+}
+
+.tissue-pouch-assembly.phase-fly-out {
+  animation: tissuePouchFlyOut 0.32s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+}
+
+@keyframes tissuePouchFlyIn {
+  0% {
+    opacity: 0;
+    transform: translate(34vw, 24vh) scale(0.68) rotate(14deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(-0.8deg);
+  }
+}
+
+@keyframes tissuePouchFlyOut {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(38vw, 28vh) scale(0.66) rotate(16deg);
+  }
+}
+
+/* Lapisan Tengah (z-5): berada di depan belakang lubang (z-2) & di belakang bibir depan (z-8) */
+.tissue-pull-stage {
+  position: relative;
+  margin-bottom: -26px;
+  z-index: 5;
+  overflow: visible;
+}
+
+.tissue-sheet {
+  position: relative;
+  width: min(560px, 90vw);
+  color: var(--ink);
+  transform-origin: center bottom;
+}
+
+.tissue-sheet-body {
+  position: relative;
+  filter: drop-shadow(0 12px 20px rgba(8, 4, 18, 0.42));
+  transform-origin: center bottom;
+}
+
+.tissue-sheet-card {
+  position: relative;
+  padding: 15px 20px 14px;
+  background:
+    linear-gradient(180deg, rgba(226, 240, 253, 0) 68%, #e2f0fd 95%, #e2f0fd 100%),
+    radial-gradient(rgba(122, 178, 224, 0.16) 1.3px, transparent 1.7px) 0 0 / 14px 14px,
+    linear-gradient(180deg, #ffffff 0%, #f1f8ff 65%, #e2f0fd 100%);
+  border: 3px solid var(--ink);
+  border-bottom: none;
+  border-radius: 18px 18px 0 0;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.92);
+}
+
+.tissue-drape-neck {
+  display: block;
+  width: 100%;
+  height: 54px;
+  margin-top: -1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.tissue-sheet.phase-fly-in {
+  opacity: 0;
+  transform: translateY(72px) scaleY(0.14);
+  pointer-events: none;
+}
+
+.tissue-sheet.phase-fly-in .tissue-sheet-body {
+  opacity: 0;
+}
+
+.tissue-sheet.phase-pull-up {
+  opacity: 1;
+}
+
+.tissue-sheet.phase-pull-up .tissue-sheet-body {
+  animation: tissuePullFromPouch 0.44s cubic-bezier(0.22, 1.24, 0.36, 1) forwards;
+}
+
+.tissue-sheet.phase-open {
+  opacity: 1;
+  animation: tissueHangSway 3.4s ease-in-out infinite;
+}
+
+.tissue-sheet.phase-pull-out {
+  animation: tissuePullOut 0.24s cubic-bezier(0.22, 1.18, 0.46, 1) forwards;
+  pointer-events: none;
+}
+
+.tissue-sheet.phase-crumple {
+  opacity: 1;
+  transform: translateY(-44px);
+  pointer-events: none;
+}
+
+.tissue-sheet.phase-fly-out {
+  opacity: 0;
+  transform: translate(240px, -175px) scale(0.12);
+  pointer-events: none;
+}
+
+/* FASE BUKA (pull-up 440ms): Tisu mulus ditarik langsung keluar dari celah kemasan */
+@keyframes tissuePullFromPouch {
+  0% {
+    opacity: 0;
+    transform: translateY(48px) scale(0.24, 0.14) rotate(-1.5deg);
+  }
+  14% {
+    opacity: 1;
+    transform: translateY(30px) scale(0.42, 0.36) rotate(-1deg);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(-7px) scale(1.02, 1.03) rotate(0.4deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+  }
+}
+
+@keyframes tissueHangSway {
+  0%, 100% {
+    transform: translateY(0) rotate(-0.35deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(0.45deg);
+  }
+}
+
+@keyframes tissuePullOut {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg) scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-44px) rotate(-2deg) scale(0.99, 1.02);
+  }
+}
+
+/* FASE TUTUP (crumple 680ms): Lembar penuh -> Lebar berkerut -> Setengah remas -> Gumpalan ketat (KREK!) -> Terlempar */
+.tissue-sheet.phase-crumple .tissue-sheet-body {
+  animation: tissueCardCollapse 0.68s ease-out forwards;
+}
+
+@keyframes tissueCardCollapse {
+  0% {
+    opacity: 1;
+    transform: rotate(-2deg) scale(0.99, 1.02);
+  }
+  12% {
+    opacity: 0.9;
+    transform: rotate(2deg) scale(0.91, 0.88);
+  }
+  18%, 100% {
+    opacity: 0;
+    transform: rotate(3deg) scale(0.84, 0.80);
+  }
+}
+
+.tissue-crumple-stage {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  z-index: 4;
+}
+
+.tissue-sheet.phase-crumple .tissue-crumple-stage {
+  opacity: 1;
+}
+
+.tissue-stage-svg {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  overflow: visible;
+  opacity: 0;
+  filter: drop-shadow(0 10px 18px rgba(8, 4, 18, 0.44));
+  transform-origin: center center;
+}
+
+.tissue-stage-svg.stage-wide {
+  width: 92%;
+  height: auto;
+}
+
+.tissue-stage-svg.stage-mid {
+  width: 58%;
+  height: auto;
+}
+
+.tissue-stage-svg.stage-tight {
+  width: 200px;
+  height: 200px;
+}
+
+.tissue-sheet.phase-crumple .stage-wide {
+  animation: crumpleStageA 0.68s ease-in-out forwards;
+}
+
+.tissue-sheet.phase-crumple .stage-mid {
+  animation: crumpleStageB 0.68s ease-in-out forwards;
+}
+
+.tissue-sheet.phase-crumple .stage-tight {
+  animation: crumpleStageC 0.68s cubic-bezier(0.32, 0.08, 0.56, 0.96) forwards;
+}
+
+@keyframes crumpleStageA {
+  0%, 10% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.04) rotate(2deg);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.96, 0.92) rotate(-4deg);
+  }
+  32% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.80, 0.74) rotate(6deg);
+  }
+  38%, 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.72, 0.66) rotate(8deg);
+  }
+}
+
+@keyframes crumpleStageB {
+  0%, 30% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.12) rotate(8deg);
+  }
+  37% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.00, 0.94) rotate(-9deg);
+  }
+  54% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.78, 0.74) rotate(14deg);
+  }
+  60%, 100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.68, 0.66) rotate(18deg);
+  }
+}
+
+@keyframes crumpleStageC {
+  0%, 52% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.18) rotate(14deg);
+  }
+  59% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1.04, 0.92) rotate(-10deg);
+  }
+  73% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.90) rotate(12deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + 260px), calc(-50% - 150px)) scale(0.28) rotate(220deg);
+  }
+}
+
+.wad-crunch-rays,
+.wad-sfx-tag {
+  opacity: 0;
+}
+
+.tissue-sheet.phase-crumple .wad-crunch-rays,
+.tissue-sheet.phase-crumple .wad-sfx-tag {
+  animation: wadBurstFlash 0.68s ease-out forwards;
+}
+
+@keyframes wadBurstFlash {
+  0%, 52% { opacity: 0; }
+  58%, 78% { opacity: 1; }
+  90%, 100% { opacity: 0; }
+}
+
+.tissue-sheet-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tissue-sheet-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 7px;
+  border-bottom: 2px dashed rgba(31, 22, 48, 0.28);
+}
+
+.tissue-eyebrow {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 10.8px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #255da6;
+}
+
+.tissue-sheet-header h2 {
+  margin: 2px 0 0;
+  font-family: var(--font-whimsy);
+  font-size: 21px;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.tissue-analysis-copy {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.38;
+  font-weight: 700;
+  color: var(--ink-mid);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tissue-warning-banner {
+  padding: 6px 10px;
+  background: #fdebed;
+  border: 2px solid var(--crimson);
+  border-radius: 10px;
+  color: var(--crimson-dk);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.tissue-rec-section h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 13.8px;
+  color: var(--ink);
+}
+
+.tissue-rec-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tissue-rec-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 10px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+}
+
+.tissue-rec-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.tissue-rec-titleline {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.tissue-rec-info p {
+  margin: 2px 0 0;
+  font-size: 11.6px;
+  line-height: 1.28;
+  font-weight: 700;
+  color: var(--ink-mid);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tissue-empty-note {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  font-style: italic;
+}
+
+.tissue-combo-foot {
+  padding: 6px 10px;
+  background: #fff7dc;
+  border: 1.8px dashed #d49617;
+  border-radius: 10px;
+  font-size: 11.8px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: var(--ink-mid);
+}
+
+/* Kemasan Tisu Basah: Lapisan Belakang (z-2) + Lapisan Depan (z-8) membungkus leher tisu (z-5) */
+.tissue-pouch {
+  position: relative;
+  width: min(404px, 84vw);
+  height: 118px;
+  z-index: auto;
+}
+
+.tissue-pouch-back {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 46px;
+  z-index: 2;
+  padding-top: 6px;
+  background: linear-gradient(180deg, #9ad6ff 0%, #86ccf9 100%);
+  border: 3.4px solid var(--ink);
+  border-bottom: none;
+  border-radius: 22px 22px 0 0;
+  box-shadow: inset 0 4px 0 rgba(255, 255, 255, 0.58);
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.tissue-slot-collar-back {
+  position: relative;
+  width: 174px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--cream);
+  border: 2.6px solid var(--ink);
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.75);
+}
+
+.tissue-dispense-slot {
+  width: 132px;
+  height: 12px;
+  border-radius: 999px;
+  background: #170f28;
+}
+
+.tissue-pouch-lid {
+  position: absolute;
+  inset: -4px -2px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffdf7d 0%, #f5b93b 100%);
+  border: 2.6px solid var(--ink);
+  transform-origin: center top;
+  transition: transform 0.24s cubic-bezier(0.22, 1.35, 0.36, 1), opacity 0.2s ease;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+.tissue-pouch-lid.is-open {
+  transform: rotateX(118deg) translateY(-13px);
+  opacity: 0.78;
+}
+
+.tissue-pouch-front {
+  position: absolute;
+  top: 22px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 8;
+  padding: 16px 26px 14px;
+  background: linear-gradient(180deg, #86ccf9 0%, #68b8f2 46%, #4a97d6 100%);
+  border: 3.4px solid var(--ink);
+  border-top: none;
+  border-radius: 0 0 22px 22px;
+  box-shadow:
+    0 8px 0 #140c24,
+    0 20px 36px rgba(8, 4, 18, 0.58);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* Bibir depan celah oval plastik yang menutupi ujung bawah tisu secara fisik */
+.tissue-slot-front-lip {
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 174px;
+  height: 15px;
+  transform: translateX(-50%);
+  background: var(--cream);
+  border: 2.6px solid var(--ink);
+  border-top: 2.2px solid #9687a8;
+  border-radius: 0 0 999px 999px;
+  box-shadow: 0 3px 0 rgba(20, 12, 36, 0.32);
+  pointer-events: none;
+}
+
+.tissue-crimp {
+  position: absolute;
+  top: -12px;
+  bottom: 10px;
+  width: 12px;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255, 255, 255, 0.35) 0 4px,
+    rgba(31, 22, 48, 0.16) 4px 8px
+  );
+  pointer-events: none;
+}
+
+.tissue-crimp.crimp-left {
+  left: 6px;
+  border-right: 1.5px solid rgba(31, 22, 48, 0.35);
+}
+
+.tissue-crimp.crimp-right {
+  right: 6px;
+  border-left: 1.5px solid rgba(31, 22, 48, 0.35);
+}
+
+.tissue-pouch-label {
+  width: 100%;
+  padding: 6px 12px;
+  background: rgba(255, 251, 240, 0.94);
+  border: 2px dashed var(--ink);
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--ink);
+}
+
+.pouch-star {
+  color: var(--gold);
+  font-size: 18px;
+  -webkit-text-stroke: 1.4px var(--ink);
+}
+
+.tissue-pouch-label strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+.tissue-pouch-label small {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-mid);
+}
+
+.pouch-key-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--gold);
+  border: 1.8px solid var(--ink);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
 @media (max-width: 1120px) {
-  .flashcard-item { width: 132px; height: 194px; margin: 0 -12px; }
-  .card-plate-window { height: 66px; }
-  .btn-squishy-endturn { width: 88px; height: 88px; font-size: 12px; }
+  .combat-right-actions { right: 22px; bottom: 38px; gap: 10px; }
+  .btn-squishy-endturn, .btn-squishy-hint { width: 80px; height: 80px; font-size: 11px; }
+  .combat-bottom-dock { right: 124px; }
+  .storybook-book-shell { width: 416px; }
+  .book-page-card { height: 182px; }
+  .book-page-card .card-plate-window { height: 54px; }
   .codex-two-pages { grid-template-columns: 1fr; }
   .pill-hide-sm { display: none; }
 }
@@ -3757,7 +5053,8 @@ input:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .cloud-logo-crest,
   .sq-btn-play,
-  .music-float-note {
+  .music-float-note,
+  .tissue-sheet.phase-open {
     animation: none !important;
   }
 }

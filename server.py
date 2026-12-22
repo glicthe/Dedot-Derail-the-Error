@@ -28,6 +28,11 @@ from engine.combat.experiment_config import (
     apply_config_to_combat,
     get_experiment_preset,
 )
+from engine.combat.card_preview import (
+    build_concept_insight,
+    build_hand_previews,
+    compute_flat_zones,
+)
 from engine.combat.hint_advisor import generate_combat_hint
 from engine.combat.map_manager import MapNode, StageMapManager
 from engine.combat.models import Card, CombatState, Enemy, EnemyType, NumericalResult
@@ -136,7 +141,14 @@ def _sample_slope_field(enemy: Enemy) -> list[list[float]]:
     return vectors
 
 
-def _serialize_card(card: Card, index: int = -1, *, can_play: bool = True, reason: str = "") -> dict[str, Any]:
+def _serialize_card(
+    card: Card,
+    index: int = -1,
+    *,
+    can_play: bool = True,
+    reason: str = "",
+    preview: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     return {
         "index": index,
         "card_id": card.card_id,
@@ -150,6 +162,7 @@ def _serialize_card(card: Card, index: int = -1, *, can_play: bool = True, reaso
         "unplayable": card.unplayable,
         "can_play": can_play,
         "blocked_reason": reason,
+        "preview": _sanitize_json(preview),
     }
 
 
@@ -203,6 +216,7 @@ def _serialize_enemy(enemy: Enemy) -> dict[str, Any]:
             "is_elite": "ELITE" in enemy.name.upper(),
             "curve_segments": _sample_curve(enemy),
             "slope_field": _sample_slope_field(enemy),
+            "flat_zones": compute_flat_zones(enemy),
         }
     )
 
@@ -253,6 +267,7 @@ class GameSession:
         self.turn_manager = self._build_turn_manager()
         self.state: CombatState | None = None
         self.notification: str = ""
+        self.concept_insight: str = ""
         self.victory_heal_note: str = ""
         self._node_completed_recorded: bool = False
         self._enemy_preview_cache: dict[str, dict[str, Any]] = {}
@@ -348,10 +363,20 @@ class GameSession:
         st = self.state
         if st is None:
             return None
+        previews = build_hand_previews(st)
         hand_out = []
         for idx, card in enumerate(st.hand):
             ok, reason = self.turn_manager.can_play_card(st, card)
-            hand_out.append(_serialize_card(card, index=idx, can_play=ok, reason=reason))
+            preview_dict = previews[idx].to_dict() if idx < len(previews) else None
+            hand_out.append(
+                _serialize_card(
+                    card,
+                    index=idx,
+                    can_play=ok,
+                    reason=reason,
+                    preview=preview_dict,
+                )
+            )
 
         cursor_x = st.ode_t if st.enemy.enemy_type == EnemyType.ODE_GROWTH else st.current_x
         try:
@@ -399,6 +424,7 @@ class GameSession:
                 "is_victory": st.is_victory,
                 "is_defeat": st.is_defeat,
                 "notification": self.notification,
+                "concept_insight": self.concept_insight,
                 "victory_heal_note": self.victory_heal_note,
             }
         )
@@ -449,6 +475,7 @@ class GameSession:
             )
             self.active_slot_id = sid
             self.active_save_summary = rec.summary
+            self.concept_insight = ""
             self.notification = f"Ekspedisi baru dimulai di Save {sid} (Wilayah W1)."
             return self.get_full_snapshot(
                 {
@@ -468,6 +495,7 @@ class GameSession:
             self.active_slot_id = sid
             self._node_completed_recorded = False
             self.victory_heal_note = ""
+            self.concept_insight = ""
 
             if rec.summary.status == SaveStatus.DEFEAT.value:
                 self.map_manager.reset_run()
@@ -618,6 +646,7 @@ class GameSession:
         self.state = state
         self._node_completed_recorded = False
         self.victory_heal_note = ""
+        self.concept_insight = ""
         tag = f" [{self.exp_config.preset_name}]" if not self.exp_config.is_default() else ""
         self.notification = f"Pertarungan dimulai melawan {enemy.name}!{tag}"
 
@@ -636,6 +665,7 @@ class GameSession:
 
             ok, res, msg = self.turn_manager.play_card(st, hand_index)
             self.notification = msg
+            self.concept_insight = build_concept_insight(played_card, res, st)
 
             if st.is_victory and not self._node_completed_recorded:
                 comp = self.map_manager.complete_active_node(st.player_stability)
@@ -680,6 +710,7 @@ class GameSession:
             if st is None:
                 raise ValueError("Tidak ada pertarungan aktif.")
             summary = self.turn_manager.end_player_turn(st)
+            self.concept_insight = ""
             if not summary.get("skipped"):
                 self.notification = (
                     f"Giliran musuh: {summary['raw_damage']:.1f} dmg "
@@ -713,6 +744,7 @@ class GameSession:
             self.state = None
             self._node_completed_recorded = False
             self.victory_heal_note = ""
+            self.concept_insight = ""
             self.notification = "Peta ekspedisi dimulai ulang dari Tahap 1."
             self._autosave_locked()
             return self.get_full_snapshot({"type": "reset_map"})

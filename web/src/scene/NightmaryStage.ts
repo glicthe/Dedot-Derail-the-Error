@@ -11,9 +11,12 @@
  */
 
 import type {
+  CardData,
+  CardPreviewData,
   CombatActionEvent,
   CombatPayload,
   EnemyData,
+  NumericalResultData,
   ProjectedAnchors,
   ScreenMode,
 } from '../types/game.ts';
@@ -21,6 +24,7 @@ import { soundEngine } from '../audio/SoundEngine.ts';
 import { gameFeel } from './GameFeel.ts';
 import {
   drawCardboardKnightBaby,
+  drawCardboardKnightBabyOverShoulder,
   drawNightmaryEnemy,
   type NightmaryAnimKind,
   type NightmaryEntityState,
@@ -253,6 +257,14 @@ export class NightmaryStage {
   private caliperFx: CaliperFx | null = null;
   private tangentFx: TangentBeamFx | null = null;
   private ambientMotes: AmbientMote[] = [];
+  private hoveredCard: CardData | null = null;
+  private plotAnim = { active: false, t: 1, dur: 0.72, methodType: '' };
+  private lastTrackedIter = -1;
+  private lastTrackedTurn = -1;
+  private cursorFromX = 0;
+  private cursorFromY = 0;
+  private cursorVisualX = 0;
+  private cursorVisualY = 0;
 
   private hudRefs: HudDomRefs = {
     heroFeetEl: null,
@@ -321,6 +333,10 @@ export class NightmaryStage {
     this.syncHudDomPositions();
   }
 
+  public setHoverPreview(card: CardData | null): void {
+    this.hoveredCard = card;
+  }
+
   public setMode(mode: ScreenMode): void {
     this.mode = mode;
     if (mode === 'TITLE') {
@@ -334,11 +350,13 @@ export class NightmaryStage {
       this.bolts = [];
       this.caliperFx = null;
       this.tangentFx = null;
+      this.hoveredCard = null;
       this.heroAnim = { kind: 'idle', t: 0, dur: 1, fired: true };
       this.enemyAnim = { kind: 'idle', t: 0, dur: 1, fired: true };
     } else if (mode === 'MAP') {
       this.container.style.display = 'none';
       this.stopLoop();
+      this.hoveredCard = null;
       soundEngine.setStageTheme(0);
     } else if (mode === 'COMBAT') {
       this.container.style.display = 'block';
@@ -352,8 +370,14 @@ export class NightmaryStage {
     this.updateCameraMetrics();
   }
 
-  public syncCombat(combat: CombatPayload): void {
+  public syncCombat(combat: CombatPayload, deferOutcomeAnim = false): void {
     const isNewEnemy = this.combat?.enemy.enemy_id !== combat.enemy.enemy_id;
+    const isCombatReset =
+      Boolean(this.combat?.is_victory && !combat.is_victory) ||
+      Boolean(this.combat?.is_defeat && !combat.is_defeat) ||
+      (!isNewEnemy &&
+        combat.iteration_count === 0 &&
+        (this.lastTrackedIter > 0 || combat.turn_number < this.lastTrackedTurn));
     const nextRoom = parseStageIndex(combat);
     this.combat = combat;
     this.activeRoomId = nextRoom;
@@ -361,19 +385,35 @@ export class NightmaryStage {
       soundEngine.setStageTheme(nextRoom);
     }
 
-    if (isNewEnemy || (combat.iteration_count === 0 && !combat.is_victory)) {
+    if (isNewEnemy || isCombatReset) {
       this.enemyBurning = false;
       this.enemyBurnProgress = 0;
       this.heroAnim = { kind: 'idle', t: 0, dur: 1, fired: true };
       this.enemyAnim = { kind: 'idle', t: 0, dur: 1, fired: true };
       this.caliperFx = null;
       this.tangentFx = null;
+      this.hoveredCard = null;
+      this.lastTrackedIter = combat.iteration_count;
+      this.cursorFromX = combat.cursor_x;
+      this.cursorFromY = combat.cursor_y;
+      this.cursorVisualX = combat.cursor_x;
+      this.cursorVisualY = combat.cursor_y;
+      this.plotAnim = { active: false, t: 1, dur: 0.72, methodType: '' };
+    } else if (combat.iteration_count !== this.lastTrackedIter && combat.last_result) {
+      this.cursorFromX = this.cursorVisualX;
+      this.cursorFromY = this.cursorVisualY;
+      this.lastTrackedIter = combat.iteration_count;
+      const rm = gameFeel.getSettings().reduceMotion;
+      const mType = String(combat.last_result.visual_geometry?.type ?? '');
+      this.plotAnim = { active: !rm, t: rm ? 1 : 0, dur: 0.72, methodType: mType };
     }
-    if (combat.is_victory && !this.enemyBurning) {
+    this.lastTrackedTurn = combat.turn_number;
+
+    if (combat.is_victory && !this.enemyBurning && !deferOutcomeAnim) {
       this.enemyBurning = true;
       this.enemyAnim = { kind: 'death', t: 0, dur: 1.4, fired: true };
     }
-    if (combat.is_defeat && this.heroAnim.kind !== 'death') {
+    if (combat.is_defeat && this.heroAnim.kind !== 'death' && !deferOutcomeAnim) {
       this.heroAnim = { kind: 'death', t: 0, dur: 1.1, fired: true };
     }
   }
@@ -391,10 +431,14 @@ export class NightmaryStage {
 
     const rw = Math.floor(this.width * this.dpr);
     const rh = Math.floor(this.height * this.dpr);
-    this.sceneCanvas.width = rw;
-    this.sceneCanvas.height = rh;
-    this.enemyCanvas.width = rw;
-    this.enemyCanvas.height = rh;
+    if (this.sceneCanvas.width !== rw || this.sceneCanvas.height !== rh) {
+      this.sceneCanvas.width = rw;
+      this.sceneCanvas.height = rh;
+    }
+    if (this.enemyCanvas.width !== rw || this.enemyCanvas.height !== rh) {
+      this.enemyCanvas.width = rw;
+      this.enemyCanvas.height = rh;
+    }
     this.postRenderer.resize(this.width, this.height, this.dpr);
     this.updateCameraMetrics();
   }
@@ -413,32 +457,80 @@ export class NightmaryStage {
     const isCombat = this.mode === 'COMBAT';
     const baseUnit = Math.min(this.width / 1280, this.height / 720);
     this.focal = Math.max(460, 690 * Math.max(0.75, baseUnit));
-    this.horizonY = isCombat ? this.height * 0.37 : this.height * 0.46;
+    this.horizonY = isCombat ? this.height * 0.34 : this.height * 0.46;
 
     const reduceMotion = gameFeel.getSettings().reduceMotion;
     const px = reduceMotion ? 0 : this.parallaxX;
     const py = reduceMotion ? 0 : this.parallaxY;
+
+    if (isCombat) {
+      // Kamera bergaya Over-the-Shoulder: menggeser ruang sedikit ke kiri-bawah menuju kanan
+      this.camX = -44 + px * 52;
+      this.camY = 172 - py * 16;
+
+      // Papan Proyeksi Numerik Besar & Detail (digeser lebih ke kanan agar lebih seimbang)
+      const ex = Math.max(76, this.width * 0.088);
+      const ey = Math.max(104, this.height * 0.138);
+      const ew = Math.max(450, Math.min(this.width * 0.545, this.width - ex - 320));
+      const eh = Math.max(
+        236,
+        Math.min(this.height * 0.465, this.height - ey - Math.max(292, this.height * 0.335)),
+      );
+      this.boardRect = { x: ex, y: ey, w: ew, h: eh };
+
+      // Dedot Over-the-Shoulder skala besar di latar depan kiri-bawah
+      const heroScale = Math.max(1.06, Math.min(1.5, baseUnit * 1.36));
+      this.heroPos = {
+        x: Math.max(138, this.width * 0.132),
+        y: this.height + Math.max(10, this.height * 0.015),
+        scale: heroScale,
+      };
+
+      // Musuh berdiri di sisi kanan agak di bawah samping grafik, aman di atas tab buku dek
+      const enemyScale = Math.max(0.76, Math.min(1.05, baseUnit * 0.96));
+      this.enemyPos = {
+        x: Math.min(this.width - 125, Math.max(ex + ew + 135, this.width * 0.81)),
+        y: Math.min(ey + eh + 18, this.height - Math.max(356, this.height * 0.415)),
+        scale: enemyScale,
+      };
+
+      this.latestAnchors = {
+        heroFeet: {
+          x: Math.min(ex + ew * 0.45, this.heroPos.x + 150 * Math.max(0.85, baseUnit)),
+          y: this.height - 86,
+        },
+        heroHead: {
+          x: this.heroPos.x + 16,
+          y: Math.max(ey + eh + 18, this.heroPos.y - 235 * heroScale),
+        },
+        enemyFeet: { x: this.enemyPos.x, y: this.enemyPos.y + 8 },
+        enemyHead: {
+          x: this.enemyPos.x,
+          y: Math.max(76, this.enemyPos.y - 196 * enemyScale - 18),
+        },
+      };
+      this.syncHudDomPositions();
+      return;
+    }
+
     this.camX = px * 58;
     this.camY = 172 - py * 16;
 
-    // Papan Proyeksi Malam di tengah (z = 445)
-    const pTL = this.project3D(isCombat ? -315 : -270, isCombat ? 336 : 300, 445);
-    const pBR = this.project3D(isCombat ? 315 : 270, isCombat ? 56 : 42, 445);
-    const minTop = isCombat ? Math.max(96, this.height * 0.138) : Math.max(70, this.height * 0.12);
-    const maxBot = isCombat ? this.height - Math.max(244, this.height * 0.328) : this.height - 96;
+    // Papan Proyeksi Malam di tengah (z = 445) pada Layar Judul
+    const pTL = this.project3D(-270, 300, 445);
+    const pBR = this.project3D(270, 42, 445);
+    const minTop = Math.max(70, this.height * 0.12);
+    const maxBot = this.height - 96;
     const ey = Math.max(minTop, Math.min(pTL.y, maxBot - 148));
     const eh = Math.max(142, Math.min(pBR.y, maxBot) - ey);
     const ew = Math.max(260, Math.min(this.width * 0.48, pBR.x - pTL.x));
     const ex = (pTL.x + pBR.x) * 0.5 - ew * 0.5;
     this.boardRect = { x: ex, y: ey, w: ew, h: eh };
 
-    // Aktor berdiri di lantai ruangan (z = 335)
     const actorSpanX = Math.max(365, Math.min(475, (this.width * 0.355) / (this.focal / (335 - this.camZ))));
     const hProj = this.project3D(-actorSpanX, 0, 335);
     const eProj = this.project3D(actorSpanX, 0, 335);
-    const actorFloorY = isCombat
-      ? Math.min(hProj.y, this.height - Math.max(236, this.height * 0.315))
-      : Math.min(hProj.y, this.height - 76);
+    const actorFloorY = Math.min(hProj.y, this.height - 76);
     const artScale = Math.max(0.68, Math.min(1.06, (eh / 264) * 0.94));
 
     this.heroPos = { x: Math.max(112, hProj.x), y: actorFloorY, scale: artScale };
@@ -471,12 +563,13 @@ export class NightmaryStage {
   }
 
   private mapMathToBoard(mx: number, my: number, enemy: EnemyData): [number, number] {
-    const padX = 24;
-    const padTop = 24;
-    const padBot = 30;
-    const innerX = this.boardRect.x + padX;
+    const padLeft = 44;
+    const padRight = 22;
+    const padTop = 26;
+    const padBot = 34;
+    const innerX = this.boardRect.x + padLeft;
     const innerY = this.boardRect.y + padTop;
-    const innerW = Math.max(80, this.boardRect.w - padX * 2);
+    const innerW = Math.max(80, this.boardRect.w - padLeft - padRight);
     const innerH = Math.max(60, this.boardRect.h - padTop - padBot);
     const [x0, x1] = enemy.x_domain;
     const [y0, y1] = enemy.y_domain;
@@ -528,7 +621,10 @@ export class NightmaryStage {
   }
 
   public playActionEvent(event: CombatActionEvent): void {
-    const heroMid = { x: this.heroPos.x + 20, y: this.heroPos.y - 96 * this.heroPos.scale };
+    const heroMid =
+      this.mode === 'COMBAT'
+        ? { x: this.heroPos.x + 102 * this.heroPos.scale, y: this.heroPos.y - 136 * this.heroPos.scale }
+        : { x: this.heroPos.x + 20, y: this.heroPos.y - 96 * this.heroPos.scale };
     const enemyMid = { x: this.enemyPos.x - 16, y: this.enemyPos.y - 118 * this.enemyPos.scale };
     const boardMid = {
       x: this.boardRect.x + this.boardRect.w * 0.5,
@@ -555,6 +651,16 @@ export class NightmaryStage {
         mk === 'forward_diff' ||
         mk === 'backward_diff' ||
         mk === 'central_diff';
+
+      // Selesaikan callback animasi sebelumnya jika kartu berikutnya dimainkan sangat cepat
+      if (!this.heroAnim.fired && this.heroAnim.onAct) {
+        this.heroAnim.fired = true;
+        this.heroAnim.onAct();
+      }
+      if (this.caliperFx && !this.caliperFx.clamped && this.caliperFx.onClamp) {
+        this.caliperFx.clamped = true;
+        this.caliperFx.onClamp();
+      }
 
       if (event.is_divergent) {
         soundEngine.playSpell('divergence');
@@ -638,7 +744,7 @@ export class NightmaryStage {
           if (mk === 'bisection' && enemy) {
             const aVal = Number(geom.a ?? this.combat?.bracket_a ?? enemy.x_domain[0]);
             const bVal = Number(geom.b ?? this.combat?.bracket_b ?? enemy.x_domain[1]);
-            const mVal = Number(geom.mid ?? (aVal + bVal) * 0.5);
+            const mVal = Number(geom.c ?? geom.mid ?? (aVal + bVal) * 0.5);
             const [ax] = this.mapMathToBoard(aVal, 0, enemy);
             const [bx] = this.mapMathToBoard(bVal, 0, enemy);
             const [mx] = this.mapMathToBoard(mVal, 0, enemy);
@@ -652,15 +758,11 @@ export class NightmaryStage {
               life: 0.85,
               maxLife: 0.85,
               clamped: false,
-              onClamp: () => this.hitEnemy(event, enemyMid, boltCol),
             };
-            return;
-          }
-
-          if (mk === 'newton_raphson' && enemy) {
-            const x0 = Number(geom.x0 ?? this.combat?.current_x ?? 0);
-            const y0 = Number(geom.y0 ?? 0);
-            const x1 = Number(geom.x1 ?? x0);
+          } else if (mk === 'newton_raphson' && enemy) {
+            const x0 = Number(geom.x_n ?? geom.x0 ?? this.combat?.current_x ?? 0);
+            const y0 = Number(geom.f_x ?? geom.y0 ?? 0);
+            const x1 = Number(geom.x_next ?? geom.x1 ?? x0);
             const [sx0, sy0] = this.mapMathToBoard(x0, y0, enemy);
             const [sx1, sy1] = this.mapMathToBoard(x1, 0, enemy);
             soundEngine.playSpell('newton');
@@ -683,8 +785,8 @@ export class NightmaryStage {
             x1: enemyMid.x,
             y1: enemyMid.y,
             color: boltCol,
-            life: 0.24,
-            maxLife: 0.24,
+            life: 0.32,
+            maxLife: 0.32,
             history: [],
             onArrive: () => this.hitEnemy(event, enemyMid, boltCol),
           });
@@ -695,6 +797,14 @@ export class NightmaryStage {
 
     if (event.type === 'enemy_attack' || event.type === 'end_turn') {
       if (event.skipped) return;
+      if (!this.heroAnim.fired && this.heroAnim.onAct) {
+        this.heroAnim.fired = true;
+        this.heroAnim.onAct();
+      }
+      if (!this.enemyAnim.fired && this.enemyAnim.onAct) {
+        this.enemyAnim.fired = true;
+        this.enemyAnim.onAct();
+      }
       const dmg = event.stability_lost ?? 0;
       const blocked = event.blocked ?? 0;
       this.enemyAnim = {
@@ -711,8 +821,8 @@ export class NightmaryStage {
             x1: heroMid.x,
             y1: heroMid.y,
             color: '#ff4259',
-            life: 0.26,
-            maxLife: 0.26,
+            life: 0.32,
+            maxLife: 0.32,
             history: [],
             onArrive: () => {
               if (dmg > 0) {
@@ -1500,66 +1610,164 @@ export class NightmaryStage {
     }
     c.restore();
 
-    // Tag Kain Jahit Rumus f(x) + Nama Ruangan di Bawah Papan!
+    // Tag Kain Jahit Rumus f(x) + Domain + Toleransi tersemat di rel kayu bawah papan
     if (this.mode === 'COMBAT' && this.combat) {
-      const pillW = Math.min(w - 18, 370);
-      const pillX = x + (w - pillW) * 0.5;
-      const pillY = y + h + 15;
+      const [dx0, dx1] = this.combat.enemy.x_domain;
+      const pillTxt = `${this.combat.enemy.formula_str}   ·   Domain [${dx0.toFixed(1)}, ${dx1.toFixed(1)}]   ·   ε = ${this.combat.epsilon}`;
+      c.font = '700 12px "JetBrains Mono", monospace';
+      const maxPillW = Math.max(240, w - 28);
+      const pillH = 24;
+      const pillW = Math.min(maxPillW, Math.max(280, c.measureText(pillTxt).width + 30));
+      const pillX = Math.max(x + 14, Math.min(x + w - pillW - 14, x + (w - pillW) * 0.5));
+      const pillY = y + h - 9;
       c.fillStyle = '#241c33';
       c.strokeStyle = '#ffcf56';
       c.lineWidth = 2.2;
       c.beginPath();
-      c.roundRect(pillX, pillY, pillW, 25, 12);
+      c.roundRect(pillX, pillY, pillW, pillH, 12);
       c.fill();
       c.stroke();
       c.fillStyle = '#fff5d6';
-      c.font = '700 12px "JetBrains Mono", monospace';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.fillText(this.combat.enemy.formula_str, x + w * 0.5, pillY + 13);
+      c.fillText(pillTxt, pillX + pillW * 0.5, pillY + pillH * 0.5 + 0.5, pillW - 18);
     }
     c.restore();
   }
 
-  private drawMathPlot(c: CanvasRenderingContext2D, combat: CombatPayload): void {
+  private static easeOutCubic(t: number): number {
+    const k = Math.max(0, Math.min(1, t));
+    return 1 - Math.pow(1 - k, 3);
+  }
+
+  private drawBoardCallout(
+    c: CanvasRenderingContext2D,
+    px: number,
+    py: number,
+    text: string,
+    accent: string,
+    align: 'center' | 'left' | 'right' = 'center',
+  ): void {
+    const { x, y, w, h } = this.boardRect;
+    c.save();
+    c.font = '700 10.5px "Fredoka", sans-serif';
+    const textW = c.measureText(text).width;
+    const pillW = Math.min(w - 16, Math.ceil(textW + 14));
+    const pillH = 19;
+    let bx = align === 'left' ? px : align === 'right' ? px - pillW : px - pillW * 0.5;
+    let by = py - pillH * 0.5;
+    bx = Math.max(x + 6, Math.min(x + w - pillW - 6, bx));
+    by = Math.max(y + 6, Math.min(y + h - pillH - 6, by));
+
+    c.fillStyle = 'rgba(22, 16, 36, 0.92)';
+    c.strokeStyle = '#181026';
+    c.lineWidth = 2;
+    c.beginPath();
+    c.roundRect(bx, by, pillW, pillH, 9);
+    c.fill();
+    c.stroke();
+
+    c.strokeStyle = accent;
+    c.lineWidth = 1.2;
+    c.beginPath();
+    c.roundRect(bx + 1, by + 1, pillW - 2, pillH - 2, 8);
+    c.stroke();
+
+    c.fillStyle = accent;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    c.fillText(text, bx + pillW * 0.5, by + pillH * 0.5 + 0.5, pillW - 10);
+    c.restore();
+  }
+
+  private drawArrowHead(
+    c: CanvasRenderingContext2D,
+    x0: number,
+    y0: number,
+    x1: number,
+    y1: number,
+    size: number,
+    color: string,
+  ): void {
+    const ang = Math.atan2(y1 - y0, x1 - x0);
+    c.save();
+    c.fillStyle = color;
+    c.beginPath();
+    c.moveTo(x1, y1);
+    c.lineTo(x1 - size * Math.cos(ang - 0.45), y1 - size * Math.sin(ang - 0.45));
+    c.lineTo(x1 - size * Math.cos(ang + 0.45), y1 - size * Math.sin(ang + 0.45));
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
+  private drawStaticEnemyAnnotations(c: CanvasRenderingContext2D, combat: CombatPayload): void {
     const enemy = combat.enemy;
     const { x, y, w, h } = this.boardRect;
 
-    // Grid bintang halus
-    c.strokeStyle = 'rgba(168, 196, 255, 0.11)';
-    c.lineWidth = 1;
-    for (let i = 1; i <= 5; i++) {
-      const gx = x + (w * i) / 6;
-      c.beginPath();
-      c.moveTo(gx, y + 10);
-      c.lineTo(gx, y + h - 10);
-      c.stroke();
-    }
-    for (let j = 1; j <= 3; j++) {
-      const gy = y + (h * j) / 4;
-      c.beginPath();
-      c.moveTo(x + 10, gy);
-      c.lineTo(x + w - 10, gy);
-      c.stroke();
-    }
-
-    // Sumbu X & Y
-    const [ax0, ay0] = this.mapMathToBoard(enemy.x_domain[0], 0, enemy);
-    const [ax1] = this.mapMathToBoard(enemy.x_domain[1], 0, enemy);
-    const [yx, yy0] = this.mapMathToBoard(0, enemy.y_domain[0], enemy);
-    const [, yy1] = this.mapMathToBoard(0, enemy.y_domain[1], enemy);
-    c.strokeStyle = 'rgba(255, 240, 210, 0.36)';
-    c.lineWidth = 1.6;
+    // Pita toleransi epsilon horizontal
+    const targetY =
+      enemy.enemy_type === 'Optimization Boss' && enemy.global_minimum
+        ? enemy.global_minimum[1]
+        : (enemy.target_value ?? 0);
+    const eps = Math.max(0.01, combat.epsilon);
+    const [, tolTop] = this.mapMathToBoard(enemy.x_domain[0], targetY + eps, enemy);
+    const [, tolBot] = this.mapMathToBoard(enemy.x_domain[0], targetY - eps, enemy);
+    const [, tolMid] = this.mapMathToBoard(enemy.x_domain[0], targetY, enemy);
+    const bandTop = Math.min(tolTop, tolBot);
+    const bandH = Math.max(4, Math.abs(tolBot - tolTop));
+    c.save();
+    c.fillStyle = 'rgba(82, 232, 188, 0.11)';
+    c.fillRect(x + 8, bandTop, w - 16, bandH);
+    c.strokeStyle = 'rgba(82, 232, 188, 0.45)';
+    c.lineWidth = 1.2;
+    c.setLineDash([5, 5]);
     c.beginPath();
-    c.moveTo(ax0, ay0);
-    c.lineTo(ax1, ay0);
-    c.moveTo(yx, yy0);
-    c.lineTo(yx, yy1);
+    c.moveTo(x + 8, tolMid);
+    c.lineTo(x + w - 8, tolMid);
     c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = 'rgba(130, 245, 221, 0.85)';
+    c.font = '700 10px "JetBrains Mono", monospace';
+    c.textAlign = 'right';
+    c.fillText(`ε=${eps}`, x + w - 10, Math.max(y + 16, tolMid - 5));
+    c.restore();
+
+    // Modul 3 Root Finding: Pita Zona Datar (bahaya Newton-Raphson) & label Akar Target
+    const hoveringNewton = this.hoveredCard?.method_key === 'newton_raphson';
+    if (enemy.enemy_type === 'Root Finding' && Array.isArray(enemy.flat_zones)) {
+      let labeledZone = false;
+      for (const [z0, z1] of enemy.flat_zones) {
+        const [sx0] = this.mapMathToBoard(z0, 0, enemy);
+        const [sx1] = this.mapMathToBoard(z1, 0, enemy);
+        const zx = Math.min(sx0, sx1);
+        const zw = Math.max(8, Math.abs(sx1 - sx0));
+        const nearCursor = combat.cursor_x >= z0 - 0.35 && combat.cursor_x <= z1 + 0.35;
+        const activeZone = hoveringNewton || nearCursor;
+
+        c.save();
+        c.fillStyle = activeZone ? 'rgba(255, 89, 100, 0.24)' : 'rgba(255, 89, 100, 0.11)';
+        c.fillRect(zx, y + 10, zw, h - 20);
+        if (activeZone) {
+          c.strokeStyle = 'rgba(255, 117, 136, 0.72)';
+          c.lineWidth = 1.4;
+          c.setLineDash([4, 4]);
+          c.strokeRect(zx, y + 10, zw, h - 20);
+          c.setLineDash([]);
+        }
+        c.restore();
+
+        if (activeZone && !labeledZone) {
+          labeledZone = true;
+          this.drawBoardCallout(c, zx + zw * 0.5, y + 24, '⚠ Zona Datar', '#ff7588');
+        }
+      }
+    }
 
     // Modul 7 ODE: Medan lereng hijau zamrud bercahaya
     if (enemy.slope_field && enemy.slope_field.length > 0) {
-      c.strokeStyle = 'rgba(82, 232, 188, 0.55)';
+      c.save();
+      c.strokeStyle = 'rgba(82, 232, 188, 0.52)';
       c.lineWidth = 1.8;
       for (const [st, sy, slope] of enemy.slope_field) {
         const [px, py] = this.mapMathToBoard(st, sy, enemy);
@@ -1569,18 +1777,20 @@ export class NightmaryStage {
         c.lineTo(px + Math.cos(ang) * 8, py + Math.sin(ang) * 8);
         c.stroke();
       }
+      c.restore();
     }
 
-    // Modul 3: Bracket [a, b]
+    // Modul 3: Bracket [a, b] aktif
     if (combat.bracket_a !== null && combat.bracket_b !== null) {
       const [bxA] = this.mapMathToBoard(combat.bracket_a, 0, enemy);
       const [bxB] = this.mapMathToBoard(combat.bracket_b, 0, enemy);
       const left = Math.min(bxA, bxB);
       const span = Math.max(4, Math.abs(bxB - bxA));
-      c.fillStyle = 'rgba(255, 207, 86, 0.14)';
+      c.save();
+      c.fillStyle = 'rgba(255, 207, 86, 0.11)';
       c.fillRect(left, y + 10, span, h - 20);
-      c.strokeStyle = '#ffcf56';
-      c.lineWidth = 2.2;
+      c.strokeStyle = 'rgba(255, 207, 86, 0.72)';
+      c.lineWidth = 1.8;
       c.setLineDash([6, 4]);
       c.beginPath();
       c.moveTo(bxA, y + 10);
@@ -1589,41 +1799,1083 @@ export class NightmaryStage {
       c.lineTo(bxB, y + h - 10);
       c.stroke();
       c.setLineDash([]);
+      c.restore();
     }
 
-    // Modul 5: Balok Integrasi 3D Palsu Bercahaya!
-    const lastGeom = combat.last_result?.visual_geometry;
-    const geomType = typeof lastGeom?.type === 'string' ? lastGeom.type : '';
-    if (
-      lastGeom &&
-      (geomType === 'rectangle_integration' ||
-        geomType === 'trapezoid_integration' ||
-        geomType === 'simpson_integration')
-    ) {
-      const xs = Array.isArray(lastGeom.xs) ? (lastGeom.xs as number[]) : [];
-      const ys = Array.isArray(lastGeom.ys) ? (lastGeom.ys as number[]) : [];
-      const cols = ['rgba(82,178,255,0.48)', 'rgba(255,207,86,0.48)', 'rgba(82,232,188,0.48)', 'rgba(199,146,255,0.48)'];
-      for (let i = 0; i < xs.length - 1; i++) {
-        const [sxL, syBase] = this.mapMathToBoard(xs[i], 0, enemy);
-        const [sxR] = this.mapMathToBoard(xs[i + 1], 0, enemy);
-        const [, syL] = this.mapMathToBoard(xs[i], ys[i] ?? 0, enemy);
-        const [, syR] = this.mapMathToBoard(
-          xs[i + 1],
-          geomType === 'rectangle_integration' ? (ys[i] ?? 0) : (ys[i + 1] ?? ys[i] ?? 0),
-          enemy,
-        );
-        c.fillStyle = cols[i % cols.length];
-        c.strokeStyle = '#fff5d6';
-        c.lineWidth = 1.6;
+    if (enemy.enemy_type === 'Wave Shield' && combat.active_shield > 0) {
+      this.drawBoardCallout(c, x + 10, y + 20, `Perisai Gelombang (${combat.active_shield.toFixed(0)})`, '#52b2ff', 'left');
+    }
+
+    // Modul 10 Optimization Boss: panah kecil arah turun lereng di kursor aktif
+    if (enemy.enemy_type === 'Optimization Boss') {
+      const pts = enemy.curve_segments.flat();
+      let leftPt: [number, number] | null = null;
+      let rightPt: [number, number] | null = null;
+      for (const pt of pts) {
+        if (pt[0] <= combat.cursor_x) leftPt = pt;
+        else {
+          rightPt = pt;
+          break;
+        }
+      }
+      if (leftPt && rightPt && rightPt[0] > leftPt[0]) {
+        const slope = (rightPt[1] - leftPt[1]) / (rightPt[0] - leftPt[0]);
+        if (Math.abs(slope) > 0.12) {
+          const dir = slope > 0 ? -1 : 1;
+          const [kx, ky] = this.mapMathToBoard(this.cursorVisualX, this.cursorVisualY, enemy);
+          const ax = kx + dir * 24;
+          c.save();
+          c.strokeStyle = '#52e8bc';
+          c.lineWidth = 2.4;
+          c.beginPath();
+          c.moveTo(kx, ky);
+          c.lineTo(ax, ky);
+          c.stroke();
+          this.drawArrowHead(c, kx, ky, ax, ky, 6, '#52e8bc');
+          c.restore();
+        }
+      }
+    }
+  }
+
+  private drawMethodResultLayer(
+    c: CanvasRenderingContext2D,
+    combat: CombatPayload,
+    res: NumericalResultData,
+    animP: number,
+  ): void {
+    const enemy = combat.enemy;
+    const geom = res.visual_geometry ?? {};
+    const gtype = typeof geom.type === 'string' ? geom.type : '';
+    const { x, y, w, h } = this.boardRect;
+
+    // 1. Modul 5: Integrasi (Persegi, Trapesium, Simpson)
+    if (gtype === 'rectangle' || gtype === 'trapezoid' || gtype === 'simpson') {
+      const a = Number(geom.a ?? 0);
+      const b = Number(geom.b ?? 2);
+      const [, syBase] = this.mapMathToBoard(a, 0, enemy);
+
+      if (gtype === 'rectangle') {
+        const bars = Array.isArray(geom.bars) ? (geom.bars as Array<Record<string, unknown>>) : [];
+        const total = Math.max(1, bars.length);
+        bars.forEach((bar, i) => {
+          const x0 = Number(bar.x0 ?? 0);
+          const x1 = Number(bar.x1 ?? 0);
+          const hv = Number(bar.height ?? 0);
+          const localP = Math.max(0, Math.min(1, animP * total - i * 0.65));
+          if (localP <= 0) return;
+          const [sxL] = this.mapMathToBoard(x0, 0, enemy);
+          const [sxR] = this.mapMathToBoard(x1, 0, enemy);
+          const [, syTop] = this.mapMathToBoard(x0, hv * localP, enemy);
+          const rw = Math.max(2, sxR - sxL);
+          const rh = syTop - syBase;
+
+          c.save();
+          c.fillStyle = 'rgba(255, 173, 66, 0.36)';
+          c.strokeStyle = '#ffad42';
+          c.lineWidth = 1.6;
+          c.fillRect(sxL, syBase, rw, rh);
+          c.strokeRect(sxL, syBase, rw, rh);
+
+          // Arsiran koral tipis menunjukkan celah atap kotak vs kurva asli = Truncation Error!
+          if (localP > 0.7) {
+            const sxMid = (x0 + x1) * 0.5;
+            const segPts = enemy.curve_segments.flat().filter(([wx]) => wx >= x0 && wx <= x1);
+            if (segPts.length >= 2) {
+              const avgAbsY =
+                segPts.reduce((acc, [, wy]) => acc + Math.abs(wy), 0) / segPts.length;
+              const [, syCurve] = this.mapMathToBoard(sxMid, avgAbsY, enemy);
+              const gapTop = Math.min(syTop, syCurve);
+              const gapH = Math.abs(syTop - syCurve);
+              if (gapH > 3) {
+                c.fillStyle = 'rgba(255, 89, 100, 0.38)';
+                c.fillRect(sxL + 1, gapTop, Math.max(1, rw - 2), gapH);
+              }
+            }
+          }
+          c.restore();
+        });
+        if (animP > 0.6) {
+          const [mx] = this.mapMathToBoard((a + b) * 0.5, 0, enemy);
+          this.drawBoardCallout(c, mx, y + 22, 'Celah = Galat Pemotongan', '#ffad42');
+        }
+        return;
+      }
+
+      if (gtype === 'trapezoid') {
+        const traps = Array.isArray(geom.trapezoids)
+          ? (geom.trapezoids as Array<Record<string, unknown>>)
+          : [];
+        const total = Math.max(1, traps.length);
+        traps.forEach((tr, i) => {
+          const x0 = Number(tr.x0 ?? 0);
+          const x1 = Number(tr.x1 ?? 0);
+          const y0 = Number(tr.y0 ?? 0);
+          const y1 = Number(tr.y1 ?? 0);
+          const localP = Math.max(0, Math.min(1, animP * total - i * 0.65));
+          if (localP <= 0) return;
+          const [sxL] = this.mapMathToBoard(x0, 0, enemy);
+          const [sxR] = this.mapMathToBoard(x1, 0, enemy);
+          const [, syL] = this.mapMathToBoard(x0, y0 * localP, enemy);
+          const [, syR] = this.mapMathToBoard(x1, y1 * localP, enemy);
+          c.save();
+          c.fillStyle = 'rgba(82, 178, 255, 0.38)';
+          c.strokeStyle = '#78c6ff';
+          c.lineWidth = 1.6;
+          c.beginPath();
+          c.moveTo(sxL, syBase);
+          c.lineTo(sxL, syL);
+          c.lineTo(sxR, syR);
+          c.lineTo(sxR, syBase);
+          c.closePath();
+          c.fill();
+          c.stroke();
+          c.restore();
+        });
+        if (animP > 0.6) {
+          const [mx] = this.mapMathToBoard((a + b) * 0.5, 0, enemy);
+          this.drawBoardCallout(c, mx, y + 22, 'Trapesium · Tanpa Penalti', '#78c6ff');
+        }
+        return;
+      }
+
+      if (gtype === 'simpson') {
+        const parabolas = Array.isArray(geom.parabolas)
+          ? (geom.parabolas as Array<Array<[number, number]>>)
+          : [];
+        const total = Math.max(1, parabolas.length);
+        parabolas.forEach((curve, i) => {
+          if (!Array.isArray(curve) || curve.length < 2) return;
+          const localP = Math.max(0, Math.min(1, animP * total - i * 0.55));
+          if (localP <= 0) return;
+          const [sxStart] = this.mapMathToBoard(curve[0][0], 0, enemy);
+          const [sxEnd] = this.mapMathToBoard(curve[curve.length - 1][0], 0, enemy);
+          c.save();
+          c.fillStyle = 'rgba(82, 232, 188, 0.38)';
+          c.strokeStyle = '#52e8bc';
+          c.lineWidth = 2;
+          c.beginPath();
+          c.moveTo(sxStart, syBase);
+          curve.forEach(([wx, wy]) => {
+            const [px, py] = this.mapMathToBoard(wx, wy * localP, enemy);
+            c.lineTo(px, py);
+          });
+          c.lineTo(sxEnd, syBase);
+          c.closePath();
+          c.fill();
+          c.stroke();
+
+          // Titik ikat pasangan 2-petak
+          const midPt = curve[Math.floor(curve.length * 0.5)];
+          const [mx, my] = this.mapMathToBoard(midPt[0], midPt[1] * localP, enemy);
+          c.fillStyle = '#fff5d6';
+          c.beginPath();
+          c.arc(sxStart, syBase, 3, 0, Math.PI * 2);
+          c.arc(mx, my, 3.2, 0, Math.PI * 2);
+          c.arc(sxEnd, syBase, 3, 0, Math.PI * 2);
+          c.fill();
+          c.restore();
+        });
+        if (animP > 0.6) {
+          const [mx] = this.mapMathToBoard((a + b) * 0.5, 0, enemy);
+          this.drawBoardCallout(c, mx, y + 22, 'Parabola 2-Petak · O(h⁴)', '#52e8bc');
+        }
+        return;
+      }
+    }
+
+    // 2. Modul 3: Bisection
+    if (gtype === 'bisection') {
+      const a = Number(geom.a ?? combat.bracket_a ?? enemy.x_domain[0]);
+      const b = Number(geom.b ?? combat.bracket_b ?? enemy.x_domain[1]);
+      const newA = Number(geom.new_a ?? a);
+      const newB = Number(geom.new_b ?? b);
+      const cVal = Number(geom.c ?? (a + b) * 0.5);
+      const fcVal = typeof geom.f_c === 'number' ? geom.f_c : null;
+
+      const [sxA] = this.mapMathToBoard(a, 0, enemy);
+      const [sxB] = this.mapMathToBoard(b, 0, enemy);
+      const [sxNA] = this.mapMathToBoard(newA, 0, enemy);
+      const [sxNB] = this.mapMathToBoard(newB, 0, enemy);
+      const [sxC, syAxis] = this.mapMathToBoard(cVal, 0, enemy);
+
+      c.save();
+      if (!res.guard_triggered) {
+        const keepAlpha = Math.min(0.26, animP * 0.28);
+        c.fillStyle = `rgba(82, 232, 188, ${keepAlpha.toFixed(2)})`;
+        c.fillRect(Math.min(sxNA, sxNB), y + 10, Math.max(4, Math.abs(sxNB - sxNA)), h - 20);
+      }
+
+      // Garis potong c meluncur dari atas ke bawah
+      const cutProg = Math.min(1, animP * 1.8);
+      const cutEndY = y + 10 + (h - 20) * cutProg;
+      c.strokeStyle = res.guard_triggered ? '#ff5964' : '#ffcf56';
+      c.lineWidth = 2.4;
+      c.beginPath();
+      c.moveTo(sxC, y + 10);
+      c.lineTo(sxC, cutEndY);
+      c.stroke();
+
+      if (fcVal !== null && cutProg > 0.7) {
+        const [, syFC] = this.mapMathToBoard(cVal, fcVal, enemy);
+        c.fillStyle = '#ffcf56';
+        c.strokeStyle = '#181026';
+        c.lineWidth = 2;
         c.beginPath();
-        c.moveTo(sxL, syBase);
-        c.lineTo(sxL, syL);
-        c.lineTo(sxR, syR);
-        c.lineTo(sxR, syBase);
-        c.closePath();
+        c.arc(sxC, syFC, 6, 0, Math.PI * 2);
         c.fill();
         c.stroke();
       }
+      c.restore();
+
+      const fa = typeof res.metadata?.f_a === 'number' ? res.metadata.f_a : null;
+      const fb = typeof res.metadata?.f_b === 'number' ? res.metadata.f_b : null;
+      if (fa !== null) {
+        this.drawBoardCallout(c, sxA, Math.max(y + 24, syAxis - 16), `a (${fa >= 0 ? '+' : '-'})`, '#ffcf56');
+      }
+      if (fb !== null) {
+        this.drawBoardCallout(c, sxB, Math.max(y + 24, syAxis - 16), `b (${fb >= 0 ? '+' : '-'})`, '#ffcf56');
+      }
+
+      if (res.guard_triggered) {
+        this.drawBoardCallout(c, sxC, y + 22, 'Syarat f(a)·f(b)<0 Gagal!', '#ff5964');
+      } else if (animP > 0.45) {
+        this.drawBoardCallout(c, (sxNA + sxNB) * 0.5, y + 22, '-50% Interval', '#52e8bc');
+      }
+      return;
+    }
+
+    // 3. Modul 3: Newton-Raphson
+    if (gtype === 'newton') {
+      const xn = Number(geom.x_n ?? combat.current_x);
+      const fx = Number(geom.f_x ?? 0);
+      if (geom.divergent || res.is_divergent) {
+        const dfx = Number(geom.df_x ?? 0);
+        const [pL_x, pL_y] = this.mapMathToBoard(xn - 1.4, fx - 1.4 * dfx, enemy);
+        const [pR_x, pR_y] = this.mapMathToBoard(xn + 1.4, fx + 1.4 * dfx, enemy);
+        const [px, py] = this.mapMathToBoard(xn, fx, enemy);
+        c.save();
+        c.strokeStyle = '#ff5964';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(pL_x, pL_y);
+        c.lineTo(pR_x, pR_y);
+        c.stroke();
+        c.fillStyle = '#ff5964';
+        c.beginPath();
+        c.arc(px, py, 7, 0, Math.PI * 2);
+        c.fill();
+        c.restore();
+        this.drawBoardCallout(c, px, py - 24, "DIVERGEN! |f'| < 0.05", '#ff5964');
+        return;
+      }
+
+      const xNext = Number(geom.x_next ?? xn);
+      const fNext = Number(geom.f_next ?? 0);
+      const [sx0, sy0] = this.mapMathToBoard(xn, fx, enemy);
+      const [sx1, syAxis] = this.mapMathToBoard(xNext, 0, enemy);
+      const [, sy1] = this.mapMathToBoard(xNext, fNext, enemy);
+
+      const tanP = Math.min(1, animP / 0.58);
+      const dropP = Math.max(0, Math.min(1, (animP - 0.55) / 0.45));
+      const tx = sx0 + (sx1 - sx0) * tanP;
+      const ty = sy0 + (syAxis - sy0) * tanP;
+
+      c.save();
+      c.strokeStyle = '#ffcf56';
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(sx0, sy0);
+      c.lineTo(tx, ty);
+      c.stroke();
+      c.fillStyle = '#ffcf56';
+      c.beginPath();
+      c.arc(sx0, sy0, 4.5, 0, Math.PI * 2);
+      c.fill();
+
+      if (dropP > 0) {
+        c.fillStyle = '#52e8bc';
+        c.beginPath();
+        c.arc(sx1, syAxis, 5, 0, Math.PI * 2);
+        c.fill();
+        c.strokeStyle = '#ffad42';
+        c.lineWidth = 2;
+        c.setLineDash([5, 4]);
+        c.beginPath();
+        c.moveTo(sx1, syAxis);
+        c.lineTo(sx1, syAxis + (sy1 - syAxis) * dropP);
+        c.stroke();
+        c.setLineDash([]);
+      }
+      c.restore();
+      if (tanP > 0.35) {
+        this.drawBoardCallout(c, (sx0 + sx1) * 0.5, (sy0 + syAxis) * 0.5 - 16, 'Garis Singgung', '#ffcf56');
+      }
+      if (dropP > 0.5) {
+        this.drawBoardCallout(c, sx1, syAxis + 16, 'xₙ₊₁', '#52e8bc');
+      }
+      return;
+    }
+
+    // 4. Modul 2: Deret Taylor
+    if (gtype === 'taylor') {
+      // Jejak tipis hingga 2 kurva Taylor orde sebelumnya agar progres terlihat
+      const prevTaylors = combat.history_results
+        .filter((r) => r !== res && r.visual_geometry?.type === 'taylor')
+        .slice(-2);
+      prevTaylors.forEach((prev, idx) => {
+        const prevCurve = Array.isArray(prev.visual_geometry?.taylor_curve)
+          ? (prev.visual_geometry.taylor_curve as Array<[number, number]>)
+          : [];
+        if (prevCurve.length < 2) return;
+        c.save();
+        c.strokeStyle = idx === 0 ? 'rgba(199, 146, 255, 0.22)' : 'rgba(199, 146, 255, 0.36)';
+        c.lineWidth = 1.6;
+        c.setLineDash([5, 5]);
+        c.beginPath();
+        prevCurve.forEach(([wx, wy], pIdx) => {
+          const [px, py] = this.mapMathToBoard(wx, wy, enemy);
+          if (pIdx === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        });
+        c.stroke();
+        c.restore();
+      });
+
+      const curve = Array.isArray(geom.taylor_curve)
+        ? (geom.taylor_curve as Array<[number, number]>)
+        : [];
+      const anchor = Number(geom.anchor ?? 0);
+      const halfSpan = (enemy.x_domain[1] - enemy.x_domain[0]) * Math.max(0.15, animP);
+
+      if (curve.length >= 2) {
+        c.save();
+        c.strokeStyle = '#c792ff';
+        c.lineWidth = 2.6;
+        c.beginPath();
+        let started = false;
+        curve.forEach(([wx, wy]) => {
+          if (Math.abs(wx - anchor) > halfSpan) return;
+          const [px, py] = this.mapMathToBoard(wx, wy, enemy);
+          if (!started) {
+            c.moveTo(px, py);
+            started = true;
+          } else {
+            c.lineTo(px, py);
+          }
+        });
+        c.stroke();
+        c.restore();
+      }
+
+      if (res.visual_points.length >= 3 && animP > 0.55) {
+        const [, pApprox, pExact] = res.visual_points;
+        if (pApprox[0] !== null && pApprox[1] !== null && pExact[0] !== null && pExact[1] !== null) {
+          const [ax, ay] = this.mapMathToBoard(pApprox[0], pApprox[1], enemy);
+          const [ex, ey] = this.mapMathToBoard(pExact[0], pExact[1], enemy);
+          c.save();
+          c.strokeStyle = '#ff5964';
+          c.lineWidth = 3;
+          c.beginPath();
+          c.moveTo(ax, ay);
+          c.lineTo(ex, ey);
+          c.stroke();
+          c.restore();
+          this.drawBoardCallout(c, ax + 14, (ay + ey) * 0.5, 'Sisa Rₙ', '#ff7588', 'left');
+        }
+      }
+      const order = Number(geom.order ?? combat.taylor_order);
+      this.drawBoardCallout(c, x + w - 10, y + 22, `Pₙ Orde-${order}`, '#c792ff', 'right');
+      return;
+    }
+
+    // 5. Modul 2: Dekomposisi Fourier
+    if (gtype === 'fourier') {
+      const omega0 = Number(geom.omega0 ?? 1);
+      const comps = Array.isArray(geom.components)
+        ? (geom.components as Array<Record<string, unknown>>).slice(0, 4)
+        : [];
+      const hCols = ['#c792ff', '#52e8bc', '#ffad42', '#ff7588'];
+
+      comps.forEach((comp, idx) => {
+        const compP = Math.max(0, Math.min(1, animP * 2 - idx * 0.25));
+        if (compP <= 0) return;
+        const kVal = Number(comp.k ?? 1);
+        const ak = Number(comp.a_k ?? 0);
+        const bk = Number(comp.b_k ?? 0);
+        if (Math.hypot(ak, bk) < 1e-4) return;
+        c.save();
+        c.strokeStyle = hCols[idx % hCols.length];
+        c.globalAlpha = 0.72 * compP;
+        c.lineWidth = 1.6;
+        c.beginPath();
+        const samples = 64;
+        for (let i = 0; i <= samples; i++) {
+          const wx = enemy.x_domain[0] + (enemy.x_domain[1] - enemy.x_domain[0]) * (i / samples);
+          const wy = ak * Math.cos(kVal * omega0 * wx) + bk * Math.sin(kVal * omega0 * wx);
+          const [px, py] = this.mapMathToBoard(wx, wy, enemy);
+          if (i === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        }
+        c.stroke();
+        c.restore();
+      });
+
+      const rec = Array.isArray(geom.reconstructed_curve)
+        ? (geom.reconstructed_curve as Array<[number, number]>)
+        : [];
+      const maxIdx = Math.max(2, Math.floor(rec.length * animP));
+      if (rec.length >= 2) {
+        c.save();
+        c.strokeStyle = '#ffcf56';
+        c.lineWidth = 2.4;
+        c.beginPath();
+        rec.slice(0, maxIdx).forEach(([wx, wy], idx) => {
+          const [px, py] = this.mapMathToBoard(wx, wy, enemy);
+          if (idx === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        });
+        c.stroke();
+        c.restore();
+      }
+      if (animP > 0.35) {
+        this.drawBoardCallout(c, x + w * 0.5, y + 22, `${comps.length} Harmonik Fourier`, '#52b2ff');
+      }
+      return;
+    }
+
+    // 6. Modul 6: Turunan Numerik
+    if (gtype === 'derivative') {
+      const mode = String(geom.mode ?? 'forward');
+      const slope = Number(geom.slope ?? 0);
+      const pts = Array.isArray(geom.secant_points) ? (geom.secant_points as Array<[number, number]>) : [];
+      if (pts.length === 2) {
+        const [x1, y1] = pts[0];
+        const [x2, y2] = pts[1];
+        const [p1x, p1y] = this.mapMathToBoard(x1, y1, enemy);
+        const [p2x, p2y] = this.mapMathToBoard(x2, y2, enemy);
+        const [cx, cy] = this.mapMathToBoard(x2, y1, enemy);
+
+        c.save();
+        c.strokeStyle = '#c792ff';
+        c.lineWidth = 2;
+        c.setLineDash([4, 4]);
+        c.beginPath();
+        c.moveTo(p1x, p1y);
+        c.lineTo(cx, cy);
+        c.lineTo(p2x, p2y);
+        c.stroke();
+        c.setLineDash([]);
+
+        c.strokeStyle = '#ffcf56';
+        c.lineWidth = 2.6;
+        c.beginPath();
+        c.moveTo(p1x, p1y);
+        c.lineTo(p1x + (p2x - p1x) * animP, p1y + (p2y - p1y) * animP);
+        c.stroke();
+
+        // Panah arah langkah h di atas titik
+        const arrowY = Math.max(y + 34, Math.min(p1y, p2y) - 18);
+        c.strokeStyle = '#c792ff';
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.moveTo(p1x, arrowY);
+        c.lineTo(p2x, arrowY);
+        c.stroke();
+        if (mode === 'forward') {
+          this.drawArrowHead(c, p1x, arrowY, p2x, arrowY, 7, '#c792ff');
+        } else if (mode === 'backward') {
+          this.drawArrowHead(c, p2x, arrowY, p1x, arrowY, 7, '#c792ff');
+        } else {
+          this.drawArrowHead(c, p1x, arrowY, p2x, arrowY, 6, '#c792ff');
+          this.drawArrowHead(c, p2x, arrowY, p1x, arrowY, 6, '#c792ff');
+        }
+        c.restore();
+
+        const lbl =
+          mode === 'forward'
+            ? `Maju (x+h) → f'≈${slope.toFixed(2)}`
+            : mode === 'backward'
+              ? `Mundur (x-h) ← f'≈${slope.toFixed(2)}`
+              : `Terpusat (x±h) · 2×!`;
+        this.drawBoardCallout(c, (p1x + p2x) * 0.5, y + 22, lbl, '#c792ff');
+      }
+      return;
+    }
+
+    // 7. Modul 7: Persamaan Diferensial Biasa (Euler vs RK4)
+    if (gtype === 'ode') {
+      const prevOdes = combat.history_results.filter((r) => r !== res && r.visual_geometry?.type === 'ode');
+      for (const prev of prevOdes) {
+        const pGeom = prev.visual_geometry ?? {};
+        const traj = Array.isArray(pGeom.trajectory) ? (pGeom.trajectory as Array<[number, number]>) : [];
+        if (traj.length < 2) continue;
+        const pCol = pGeom.method === 'euler' ? '#ffad42' : '#52e8bc';
+        c.save();
+        c.strokeStyle = pCol;
+        c.globalAlpha = 0.65;
+        c.lineWidth = 2.2;
+        c.beginPath();
+        traj.forEach(([wt, wy], idx) => {
+          const [px, py] = this.mapMathToBoard(wt, wy, enemy);
+          if (idx === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        });
+        c.stroke();
+        c.restore();
+      }
+
+      const traj = Array.isArray(geom.trajectory) ? (geom.trajectory as Array<[number, number]>) : [];
+      const methodTag = String(geom.method ?? 'rk4');
+      const col = methodTag === 'euler' ? '#ffad42' : '#52e8bc';
+      if (traj.length >= 2) {
+        const segFloat = (traj.length - 1) * animP;
+        const fullSegs = Math.floor(segFloat);
+        const frac = segFloat - fullSegs;
+        c.save();
+        c.strokeStyle = col;
+        c.lineWidth = 3;
+        c.beginPath();
+        const [s0x, s0y] = this.mapMathToBoard(traj[0][0], traj[0][1], enemy);
+        c.moveTo(s0x, s0y);
+        for (let i = 1; i <= fullSegs && i < traj.length; i++) {
+          const [px, py] = this.mapMathToBoard(traj[i][0], traj[i][1], enemy);
+          c.lineTo(px, py);
+        }
+        if (fullSegs + 1 < traj.length && frac > 0) {
+          const [ax, ay] = this.mapMathToBoard(traj[fullSegs][0], traj[fullSegs][1], enemy);
+          const [bx, by] = this.mapMathToBoard(traj[fullSegs + 1][0], traj[fullSegs + 1][1], enemy);
+          c.lineTo(ax + (bx - ax) * frac, ay + (by - ay) * frac);
+        }
+        c.stroke();
+        traj.slice(0, fullSegs + 1).forEach(([wt, wy]) => {
+          const [px, py] = this.mapMathToBoard(wt, wy, enemy);
+          c.fillStyle = col;
+          c.beginPath();
+          c.arc(px, py, 3.8, 0, Math.PI * 2);
+          c.fill();
+        });
+        c.restore();
+
+        const lastPt = traj[traj.length - 1];
+        const [lx, ly] = this.mapMathToBoard(lastPt[0], lastPt[1], enemy);
+        if (methodTag === 'euler') {
+          const exactPt = enemy.curve_segments.flat().find(([wx]) => Math.abs(wx - lastPt[0]) < 0.12);
+          if (exactPt && animP > 0.7) {
+            const [, ey] = this.mapMathToBoard(lastPt[0], exactPt[1], enemy);
+            if (Math.abs(ey - ly) > 4) {
+              c.save();
+              c.strokeStyle = '#ff5964';
+              c.lineWidth = 2;
+              c.setLineDash([4, 3]);
+              c.beginPath();
+              c.moveTo(lx, ly);
+              c.lineTo(lx, ey);
+              c.stroke();
+              c.restore();
+            }
+          }
+          this.drawBoardCallout(c, lx, Math.max(y + 24, ly - 22), 'Euler (Galat Lokal)', '#ffad42');
+        } else {
+          this.drawBoardCallout(c, lx, Math.min(y + h - 20, ly + 22), 'RK4 (k1..k4)', '#52e8bc');
+        }
+      }
+      return;
+    }
+
+    // 8. Modul 10: Gradient Descent
+    if (gtype === 'gradient_descent') {
+      const prevGds = combat.history_results.filter(
+        (r) => r !== res && r.visual_geometry?.type === 'gradient_descent',
+      );
+      c.save();
+      c.strokeStyle = 'rgba(199, 146, 255, 0.45)';
+      c.lineWidth = 1.8;
+      for (const prev of prevGds) {
+        if (prev.visual_points.length >= 2) {
+          const [p0, p1] = prev.visual_points;
+          if (p0[0] !== null && p0[1] !== null && p1[0] !== null && p1[1] !== null) {
+            const [ax, ay] = this.mapMathToBoard(p0[0], p0[1], enemy);
+            const [bx, by] = this.mapMathToBoard(p1[0], p1[1], enemy);
+            c.beginPath();
+            c.moveTo(ax, ay);
+            c.lineTo(bx, by);
+            c.stroke();
+          }
+        }
+      }
+
+      const xn = Number(geom.x_n ?? combat.current_x);
+      const fx = Number(geom.f_x ?? 0);
+      const xNext = Number(geom.x_next ?? xn);
+      const fNext = Number(geom.f_next ?? fx);
+      const [sx0, sy0] = this.mapMathToBoard(xn, fx, enemy);
+      const [sx1, sy1] = this.mapMathToBoard(xNext, fNext, enemy);
+      const tx = sx0 + (sx1 - sx0) * animP;
+      const ty = sy0 + (sy1 - sy0) * animP;
+      const isBad = res.is_divergent || Boolean(res.metadata?.overshot);
+      const col = isBad ? '#ff5964' : '#c792ff';
+      c.strokeStyle = col;
+      c.lineWidth = 2.8;
+      c.beginPath();
+      c.moveTo(sx0, sy0);
+      c.lineTo(tx, ty);
+      c.stroke();
+      if (animP > 0.25) {
+        this.drawArrowHead(c, sx0, sy0, tx, ty, 7, col);
+      }
+      c.restore();
+
+      if (res.metadata?.trapped_in_local_minimum) {
+        this.drawBoardCallout(c, sx1, Math.max(y + 24, sy1 - 24), 'Mentok Min Lokal!', '#ffad42');
+      } else if (isBad) {
+        this.drawBoardCallout(c, sx1, Math.max(y + 24, sy1 - 24), 'Overshoot!', '#ff5964');
+      } else if (animP > 0.45) {
+        this.drawBoardCallout(c, (sx0 + sx1) * 0.5, Math.max(y + 24, Math.min(sy0, sy1) - 18), 'Turun Lereng', '#c792ff');
+      }
+      return;
+    }
+
+    // 9. Modul 10: Simulated Annealing
+    if (gtype === 'simulated_annealing') {
+      const xn = Number(geom.x_n ?? combat.current_x);
+      const fx = Number(geom.f_x ?? 0);
+      const cx = Number(geom.candidate_x ?? xn);
+      const cfx = Number(geom.candidate_fx ?? fx);
+      const [sx0, sy0] = this.mapMathToBoard(xn, fx, enemy);
+      const [sx1, sy1] = this.mapMathToBoard(cx, cfx, enemy);
+      const arcPeakY = Math.max(y + 18, Math.min(sy0, sy1) - 42);
+      const midX = (sx0 + sx1) * 0.5;
+      const uphill = Boolean(geom.is_uphill_jump);
+      const accepted = Boolean(geom.accepted);
+      const col = uphill ? '#ffad42' : accepted ? '#52e8bc' : '#a8bee5';
+
+      c.save();
+      c.strokeStyle = col;
+      c.lineWidth = 2.6;
+      c.beginPath();
+      const steps = 20;
+      const maxStep = Math.max(1, Math.round(steps * animP));
+      for (let i = 0; i <= maxStep; i++) {
+        const t = i / steps;
+        const inv = 1 - t;
+        const bx = inv * inv * sx0 + 2 * inv * t * midX + t * t * sx1;
+        const by = inv * inv * sy0 + 2 * inv * t * arcPeakY + t * t * sy1;
+        if (i === 0) c.moveTo(bx, by);
+        else c.lineTo(bx, by);
+      }
+      c.stroke();
+      c.restore();
+
+      const lbl = uphill ? 'Lompat Naik Bukit!' : accepted ? 'Kandidat Diterima' : 'Ditolak (Tetap)';
+      this.drawBoardCallout(c, midX, Math.max(y + 22, arcPeakY - 12), lbl, col);
+    }
+  }
+
+  private drawHoverGhostLayer(
+    c: CanvasRenderingContext2D,
+    combat: CombatPayload,
+    preview: CardPreviewData,
+  ): void {
+    const enemy = combat.enemy;
+    const geom = preview.ghost_geometry ?? {};
+    const gtype = typeof geom.type === 'string' ? geom.type : '';
+    const { x, y, w, h } = this.boardRect;
+    const rm = gameFeel.getSettings().reduceMotion;
+    const pulse = rm ? 0.82 : 0.68 + 0.24 * Math.sin(this.elapsed * 5.2);
+    const dashOffset = rm ? 0 : -this.elapsed * 28;
+
+    const statusCol =
+      preview.status === 'victory'
+        ? '#ffcf56'
+        : preview.status === 'safe'
+          ? '#52e8bc'
+          : preview.status === 'warning'
+            ? '#ffad42'
+            : preview.status === 'danger' || preview.status === 'guard'
+              ? '#ff5964'
+              : '#a8bee5';
+
+    c.save();
+    c.globalAlpha = pulse;
+    c.setLineDash([7, 5]);
+    c.lineDashOffset = dashOffset;
+
+    if (gtype === 'bisection') {
+      const na = Number(geom.new_a ?? geom.a ?? enemy.x_domain[0]);
+      const nb = Number(geom.new_b ?? geom.b ?? enemy.x_domain[1]);
+      const cVal = Number(geom.c ?? (na + nb) * 0.5);
+      const [sxNA] = this.mapMathToBoard(na, 0, enemy);
+      const [sxNB] = this.mapMathToBoard(nb, 0, enemy);
+      const [sxC, syAxis] = this.mapMathToBoard(cVal, 0, enemy);
+      const guard = Boolean(geom.guard_triggered);
+      if (!guard) {
+        c.fillStyle = 'rgba(82, 232, 188, 0.22)';
+        c.fillRect(Math.min(sxNA, sxNB), y + 10, Math.max(4, Math.abs(sxNB - sxNA)), h - 20);
+      }
+      c.strokeStyle = statusCol;
+      c.lineWidth = 2.6;
+      c.beginPath();
+      c.moveTo(sxC, y + 10);
+      c.lineTo(sxC, y + h - 10);
+      c.stroke();
+      c.beginPath();
+      c.arc(sxC, syAxis, 7.5, 0, Math.PI * 2);
+      c.stroke();
+    } else if (gtype === 'newton') {
+      const xn = Number(geom.x_n ?? combat.current_x);
+      const fx = Number(geom.f_x ?? 0);
+      const [sx0, sy0] = this.mapMathToBoard(xn, fx, enemy);
+      if (geom.divergent) {
+        const dfx = Number(geom.df_x ?? 0);
+        const [pLx, pLy] = this.mapMathToBoard(xn - 1.6, fx - 1.6 * dfx, enemy);
+        const [pRx, pRy] = this.mapMathToBoard(xn + 1.6, fx + 1.6 * dfx, enemy);
+        c.strokeStyle = '#ff5964';
+        c.lineWidth = 3;
+        c.beginPath();
+        c.moveTo(pLx, pLy);
+        c.lineTo(pRx, pRy);
+        c.stroke();
+      } else {
+        const xNext = Number(geom.x_next ?? xn);
+        const fNext = Number(geom.f_next ?? 0);
+        const [sx1, syAxis] = this.mapMathToBoard(xNext, 0, enemy);
+        const [, sy1] = this.mapMathToBoard(xNext, fNext, enemy);
+        c.strokeStyle = statusCol;
+        c.lineWidth = 2.6;
+        c.beginPath();
+        c.moveTo(sx0, sy0);
+        c.lineTo(sx1, syAxis);
+        c.lineTo(sx1, sy1);
+        c.stroke();
+        c.beginPath();
+        c.arc(sx1, sy1, 7, 0, Math.PI * 2);
+        c.stroke();
+      }
+    } else if (gtype === 'rectangle' || gtype === 'trapezoid' || gtype === 'simpson') {
+      const [, syBase] = this.mapMathToBoard(0, 0, enemy);
+      c.strokeStyle = statusCol;
+      c.lineWidth = 2;
+      if (gtype === 'rectangle' && Array.isArray(geom.bars)) {
+        const sampleCurve = Array.isArray(geom.sample_curve)
+          ? (geom.sample_curve as Array<[number, number]>)
+          : [];
+        for (const bar of geom.bars as Array<Record<string, unknown>>) {
+          const bx0 = Number(bar.x0 ?? 0);
+          const bx1 = Number(bar.x1 ?? 0);
+          const bh = Number(bar.height ?? 0);
+          const [sxL] = this.mapMathToBoard(bx0, 0, enemy);
+          const [sxR] = this.mapMathToBoard(bx1, 0, enemy);
+          const [, syTop] = this.mapMathToBoard(bx0, bh, enemy);
+          const rw = Math.max(2, sxR - sxL);
+          c.fillStyle = 'rgba(255, 173, 66, 0.25)';
+          c.fillRect(sxL, syBase, rw, syTop - syBase);
+          c.strokeRect(sxL, syBase, rw, syTop - syBase);
+
+          if (sampleCurve.length >= 2) {
+            const inBar = sampleCurve.filter(([wx]) => wx >= bx0 && wx <= bx1);
+            if (inBar.length > 0) {
+              const avgY = inBar.reduce((s, [, wy]) => s + wy, 0) / inBar.length;
+              const [, syCurve] = this.mapMathToBoard((bx0 + bx1) * 0.5, avgY, enemy);
+              const gapH = Math.abs(syTop - syCurve);
+              if (gapH > 3) {
+                c.fillStyle = 'rgba(255, 89, 100, 0.36)';
+                c.fillRect(sxL + 1, Math.min(syTop, syCurve), Math.max(1, rw - 2), gapH);
+              }
+            }
+          }
+        }
+      } else if (gtype === 'trapezoid' && Array.isArray(geom.trapezoids)) {
+        for (const tr of geom.trapezoids as Array<Record<string, unknown>>) {
+          const [sxL] = this.mapMathToBoard(Number(tr.x0 ?? 0), 0, enemy);
+          const [sxR] = this.mapMathToBoard(Number(tr.x1 ?? 0), 0, enemy);
+          const [, syL] = this.mapMathToBoard(Number(tr.x0 ?? 0), Number(tr.y0 ?? 0), enemy);
+          const [, syR] = this.mapMathToBoard(Number(tr.x1 ?? 0), Number(tr.y1 ?? 0), enemy);
+          c.fillStyle = 'rgba(82, 232, 188, 0.22)';
+          c.beginPath();
+          c.moveTo(sxL, syBase);
+          c.lineTo(sxL, syL);
+          c.lineTo(sxR, syR);
+          c.lineTo(sxR, syBase);
+          c.closePath();
+          c.fill();
+          c.stroke();
+        }
+      } else if (gtype === 'simpson' && Array.isArray(geom.parabolas)) {
+        for (const curve of geom.parabolas as Array<Array<[number, number]>>) {
+          if (!Array.isArray(curve) || curve.length < 2) continue;
+          const [sx0] = this.mapMathToBoard(curve[0][0], 0, enemy);
+          const [sx1] = this.mapMathToBoard(curve[curve.length - 1][0], 0, enemy);
+          c.fillStyle = 'rgba(82, 232, 188, 0.24)';
+          c.beginPath();
+          c.moveTo(sx0, syBase);
+          curve.forEach(([wx, wy]) => {
+            const [px, py] = this.mapMathToBoard(wx, wy, enemy);
+            c.lineTo(px, py);
+          });
+          c.lineTo(sx1, syBase);
+          c.closePath();
+          c.fill();
+          c.stroke();
+        }
+      }
+    } else if (gtype === 'taylor') {
+      const curve = Array.isArray(geom.taylor_curve) ? (geom.taylor_curve as Array<[number, number]>) : [];
+      if (curve.length >= 2) {
+        c.strokeStyle = '#c792ff';
+        c.lineWidth = 2.4;
+        c.beginPath();
+        curve.forEach(([wx, wy], idx) => {
+          const [px, py] = this.mapMathToBoard(wx, wy, enemy);
+          if (idx === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        });
+        c.stroke();
+      }
+      if (typeof geom.next_x === 'number' && typeof geom.next_fx === 'number') {
+        const [nx, ny] = this.mapMathToBoard(geom.next_x, geom.next_fx, enemy);
+        c.strokeStyle = statusCol;
+        c.lineWidth = 2.2;
+        c.beginPath();
+        c.arc(nx, ny, 7.5, 0, Math.PI * 2);
+        c.stroke();
+      }
+    } else if (gtype === 'fourier') {
+      const rec = Array.isArray(geom.reconstructed_curve)
+        ? (geom.reconstructed_curve as Array<[number, number]>)
+        : [];
+      if (rec.length >= 2) {
+        c.strokeStyle = '#52b2ff';
+        c.lineWidth = 2.4;
+        c.beginPath();
+        rec.forEach(([wx, wy], idx) => {
+          const [px, py] = this.mapMathToBoard(wx, wy, enemy);
+          if (idx === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        });
+        c.stroke();
+      }
+    } else if (gtype === 'derivative') {
+      const pts = Array.isArray(geom.secant_points) ? (geom.secant_points as Array<[number, number]>) : [];
+      if (pts.length === 2) {
+        const [p0x, p0y] = this.mapMathToBoard(pts[0][0], pts[0][1], enemy);
+        const [p1x, p1y] = this.mapMathToBoard(pts[1][0], pts[1][1], enemy);
+        c.strokeStyle = statusCol;
+        c.lineWidth = 2.6;
+        c.beginPath();
+        c.moveTo(p0x, p0y);
+        c.lineTo(p1x, p1y);
+        c.stroke();
+      }
+    } else if (gtype === 'ode') {
+      const traj = Array.isArray(geom.trajectory) ? (geom.trajectory as Array<[number, number]>) : [];
+      if (traj.length >= 2) {
+        c.strokeStyle = statusCol;
+        c.lineWidth = 2.8;
+        c.beginPath();
+        traj.forEach(([wt, wy], idx) => {
+          const [px, py] = this.mapMathToBoard(wt, wy, enemy);
+          if (idx === 0) c.moveTo(px, py);
+          else c.lineTo(px, py);
+        });
+        c.stroke();
+        const last = traj[traj.length - 1];
+        const [lx, ly] = this.mapMathToBoard(last[0], last[1], enemy);
+        c.beginPath();
+        c.arc(lx, ly, 7, 0, Math.PI * 2);
+        c.stroke();
+      }
+    } else if (gtype === 'gradient_descent') {
+      const [sx0, sy0] = this.mapMathToBoard(Number(geom.x_n ?? combat.current_x), Number(geom.f_x ?? 0), enemy);
+      const [sx1, sy1] = this.mapMathToBoard(Number(geom.x_next ?? combat.current_x), Number(geom.f_next ?? 0), enemy);
+      c.strokeStyle = statusCol;
+      c.lineWidth = 2.8;
+      c.beginPath();
+      c.moveTo(sx0, sy0);
+      c.lineTo(sx1, sy1);
+      c.stroke();
+      this.drawArrowHead(c, sx0, sy0, sx1, sy1, 8, statusCol);
+      c.beginPath();
+      c.arc(sx1, sy1, 7, 0, Math.PI * 2);
+      c.stroke();
+    } else if (gtype === 'simulated_annealing_preview') {
+      const rMin = Number(geom.range_min ?? enemy.x_domain[0]);
+      const rMax = Number(geom.range_max ?? enemy.x_domain[1]);
+      const xn = Number(geom.x_n ?? combat.current_x);
+      const fx = Number(geom.f_x ?? 0);
+      const [sxL] = this.mapMathToBoard(rMin, 0, enemy);
+      const [sxR] = this.mapMathToBoard(rMax, 0, enemy);
+      const [sx0, sy0] = this.mapMathToBoard(xn, fx, enemy);
+      c.fillStyle = 'rgba(255, 207, 86, 0.16)';
+      c.fillRect(Math.min(sxL, sxR), y + 10, Math.max(8, Math.abs(sxR - sxL)), h - 20);
+      c.strokeStyle = '#ffcf56';
+      c.lineWidth = 2;
+      c.strokeRect(Math.min(sxL, sxR), y + 10, Math.max(8, Math.abs(sxR - sxL)), h - 20);
+
+      // Busur lompatan kiri & kanan melintasi puncak bukit
+      const [lx, ly] = this.mapMathToBoard(rMin, fx, enemy);
+      const [rx, ry] = this.mapMathToBoard(rMax, fx, enemy);
+      const archY = Math.max(y + 18, sy0 - 52);
+      c.beginPath();
+      c.moveTo(sx0, sy0);
+      c.quadraticCurveTo((sx0 + lx) * 0.5, archY, lx, ly);
+      c.moveTo(sx0, sy0);
+      c.quadraticCurveTo((sx0 + rx) * 0.5, archY, rx, ry);
+      c.stroke();
+
+      const probPct = Math.round(Number(geom.escape_prob ?? 0) * 100);
+      c.setLineDash([]);
+      c.globalAlpha = 1;
+      this.drawBoardCallout(c, sx0, Math.max(y + 24, archY - 12), `P(lompat) ≈ ${probPct}%`, '#ffcf56');
+    } else if (gtype === 'modifier_delta' && typeof geom.label === 'string') {
+      c.setLineDash([]);
+      c.globalAlpha = 1;
+      this.drawBoardCallout(c, x + w * 0.5, y + 26, geom.label, '#c792ff');
+    }
+
+    c.setLineDash([]);
+    c.globalAlpha = 1;
+    c.restore();
+
+    // Pil status PRATINJAU di pojok kanan atas papan
+    this.drawBoardCallout(c, x + w - 10, y + 20, `PRATINJAU · ${preview.impact_badge}`, statusCol, 'right');
+  }
+
+  private static niceStep(span: number, targetTicks = 6): number {
+    const raw = Math.max(1e-6, span) / Math.max(2, targetTicks);
+    const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+    const n = raw / pow;
+    const mult = n <= 1.2 ? 1 : n <= 2.4 ? 2 : n <= 5.5 ? 5 : 10;
+    return mult * pow;
+  }
+
+  private static fmtTick(v: number): string {
+    if (Math.abs(v) < 1e-9) return '0';
+    return Math.abs(v) >= 10 || Number.isInteger(v) ? String(Number(v.toFixed(1))) : String(Number(v.toFixed(2)));
+  }
+
+  private drawMathPlot(c: CanvasRenderingContext2D, combat: CombatPayload): void {
+    const enemy = combat.enemy;
+    const { x, y, w, h } = this.boardRect;
+    const [xMin, xMax] = enemy.x_domain;
+    const [yMin, yMax] = enemy.y_domain;
+    const padLeft = 44;
+    const padRight = 22;
+    const padTop = 26;
+    const padBot = 34;
+    const plotLeft = x + padLeft;
+    const plotRight = x + w - padRight;
+    const plotTop = y + padTop;
+    const plotBot = y + h - padBot;
+
+    // Grid Minor & Mayor Matematis Sejati berdasarkan domain [xMin, xMax] & [yMin, yMax]
+    const stepX = NightmaryStage.niceStep(xMax - xMin, 6);
+    const stepY = NightmaryStage.niceStep(yMax - yMin, 5);
+    const minorX = stepX * 0.5;
+    const minorY = stepY * 0.5;
+
+    c.save();
+    c.strokeStyle = 'rgba(168, 196, 255, 0.06)';
+    c.lineWidth = 1;
+    for (let vx = Math.ceil(xMin / minorX) * minorX; vx <= xMax + 1e-6; vx += minorX) {
+      const [gx] = this.mapMathToBoard(vx, 0, enemy);
+      c.beginPath();
+      c.moveTo(gx, plotTop);
+      c.lineTo(gx, plotBot);
+      c.stroke();
+    }
+    for (let vy = Math.ceil(yMin / minorY) * minorY; vy <= yMax + 1e-6; vy += minorY) {
+      const [, gy] = this.mapMathToBoard(0, vy, enemy);
+      c.beginPath();
+      c.moveTo(plotLeft, gy);
+      c.lineTo(plotRight, gy);
+      c.stroke();
+    }
+
+    c.strokeStyle = 'rgba(168, 196, 255, 0.16)';
+    c.lineWidth = 1.1;
+    for (let vx = Math.ceil(xMin / stepX) * stepX; vx <= xMax + 1e-6; vx += stepX) {
+      const [gx] = this.mapMathToBoard(vx, 0, enemy);
+      c.beginPath();
+      c.moveTo(gx, plotTop);
+      c.lineTo(gx, plotBot);
+      c.stroke();
+    }
+    for (let vy = Math.ceil(yMin / stepY) * stepY; vy <= yMax + 1e-6; vy += stepY) {
+      const [, gy] = this.mapMathToBoard(0, vy, enemy);
+      c.beginPath();
+      c.moveTo(plotLeft, gy);
+      c.lineTo(plotRight, gy);
+      c.stroke();
+    }
+
+    // Garis Bingkai Area Plot Halus + Sumbu Utama X & Y + Tick Angka Monospace
+    c.strokeStyle = 'rgba(255, 240, 210, 0.16)';
+    c.strokeRect(plotLeft, plotTop, plotRight - plotLeft, plotBot - plotTop);
+
+    const [ax0, rawAy0] = this.mapMathToBoard(xMin, 0, enemy);
+    const [ax1] = this.mapMathToBoard(xMax, 0, enemy);
+    const [rawYx, yy0] = this.mapMathToBoard(0, yMin, enemy);
+    const [, yy1] = this.mapMathToBoard(0, yMax, enemy);
+    const ay0 = Math.max(plotTop, Math.min(plotBot, rawAy0));
+    const yx = Math.max(plotLeft, Math.min(plotRight, rawYx));
+
+    c.strokeStyle = 'rgba(255, 240, 210, 0.48)';
+    c.lineWidth = 1.8;
+    c.beginPath();
+    c.moveTo(ax0, ay0);
+    c.lineTo(ax1, ay0);
+    c.moveTo(yx, yy0);
+    c.lineTo(yx, yy1);
+    c.stroke();
+
+    // Ticks & Angka Sumbu X dan Y
+    c.font = '700 10px "JetBrains Mono", monospace';
+    c.fillStyle = 'rgba(220, 232, 255, 0.72)';
+    const xLabelY = ay0 > plotBot - 16 ? plotBot + 13 : ay0 + 13;
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    for (let vx = Math.ceil(xMin / stepX) * stepX; vx <= xMax + 1e-6; vx += stepX) {
+      const [gx] = this.mapMathToBoard(vx, 0, enemy);
+      c.strokeStyle = 'rgba(255, 240, 210, 0.48)';
+      c.beginPath();
+      c.moveTo(gx, ay0 - 3.5);
+      c.lineTo(gx, ay0 + 3.5);
+      c.stroke();
+      if (gx >= plotLeft + 10 && gx <= plotRight - 14) {
+        c.fillText(NightmaryStage.fmtTick(vx), gx, xLabelY);
+      }
+    }
+
+    c.textAlign = 'right';
+    for (let vy = Math.ceil(yMin / stepY) * stepY; vy <= yMax + 1e-6; vy += stepY) {
+      const [, gy] = this.mapMathToBoard(0, vy, enemy);
+      c.strokeStyle = 'rgba(255, 240, 210, 0.48)';
+      c.beginPath();
+      c.moveTo(yx - 3.5, gy);
+      c.lineTo(yx + 3.5, gy);
+      c.stroke();
+      if (gy >= plotTop + 8 && gy <= plotBot - 8) {
+        c.fillText(NightmaryStage.fmtTick(vy), plotLeft - 6, gy);
+      }
+    }
+
+    // Label Nama Sumbu (x/t dan f(x)/y(t))
+    c.fillStyle = 'rgba(255, 207, 86, 0.85)';
+    c.font = '700 10.5px "JetBrains Mono", monospace';
+    c.textAlign = 'right';
+    c.fillText(enemy.enemy_type === 'ODE Growth' ? 't' : 'x', plotRight - 4, ay0 - 11);
+    c.textAlign = 'left';
+    c.fillText(enemy.enemy_type === 'ODE Growth' ? 'y(t)' : 'f(x)', Math.min(plotRight - 42, yx + 8), plotTop + 10);
+    c.restore();
+
+    // Lapisan kontekstual statis (Toleransi ε, Zona Datar, Slope Field, Bracket, Perisai)
+    this.drawStaticEnemyAnnotations(c, combat);
+
+    // Hasil eksekusi metode terakhir dengan animasi cepat
+    const animP = this.plotAnim.active ? NightmaryStage.easeOutCubic(this.plotAnim.t) : 1;
+    if (combat.last_result) {
+      this.drawMethodResultLayer(c, combat, combat.last_result, animP);
     }
 
     // Kurva Utama f(x) Bercahaya Hangat (Kontras tinggi & super tajam!)
@@ -1654,6 +2906,7 @@ export class NightmaryStage {
       c.beginPath();
       c.arc(gx, gy, 8, 0, Math.PI * 2);
       c.fill();
+      this.drawBoardCallout(c, gx, Math.min(y + h - 18, gy + 18), '★ Min Global', '#ffcf56');
     }
     for (const [lx, ly] of enemy.local_minima ?? []) {
       const [px, py] = this.mapMathToBoard(lx, ly, enemy);
@@ -1661,6 +2914,7 @@ export class NightmaryStage {
       c.beginPath();
       c.arc(px, py, 5.5, 0, Math.PI * 2);
       c.fill();
+      this.drawBoardCallout(c, px, Math.min(y + h - 18, py + 18), 'Min Lokal', '#ff7588');
     }
 
     if (enemy.target_x !== null && enemy.enemy_type !== 'ODE Growth' && enemy.enemy_type !== 'Optimization Boss') {
@@ -1670,10 +2924,24 @@ export class NightmaryStage {
       c.beginPath();
       c.arc(tx, ty, 9 + Math.sin(this.elapsed * 4.2) * 1.6, 0, Math.PI * 2);
       c.stroke();
+      this.drawBoardCallout(c, tx, Math.min(y + h - 16, ty + 18), 'Akar', '#52e8bc');
     }
 
-    // Kursor Bintang Emas di (cursor_x, cursor_y)
-    const [cx, cy] = this.mapMathToBoard(combat.cursor_x, combat.cursor_y, enemy);
+    // Garis Crosshair Proyeksi Kursor ke Sumbu X & Y + Kursor Bintang Emas + Koordinat Live
+    const [cx, cy] = this.mapMathToBoard(this.cursorVisualX, this.cursorVisualY, enemy);
+    c.save();
+    c.strokeStyle = 'rgba(255, 207, 86, 0.48)';
+    c.lineWidth = 1.4;
+    c.setLineDash([4, 4]);
+    c.beginPath();
+    c.moveTo(cx, cy);
+    c.lineTo(cx, ay0);
+    c.moveTo(cx, cy);
+    c.lineTo(yx, cy);
+    c.stroke();
+    c.setLineDash([]);
+    c.restore();
+
     const pulse = 8.5 + Math.sin(this.elapsed * 5.2) * 1.4;
     c.fillStyle = '#ffcf56';
     c.strokeStyle = '#181026';
@@ -1682,6 +2950,17 @@ export class NightmaryStage {
     c.arc(cx, cy, pulse, 0, Math.PI * 2);
     c.fill();
     c.stroke();
+
+    const coordAlign = cx > x + w - 160 ? 'right' : 'left';
+    const coordOx = coordAlign === 'right' ? cx - 14 : cx + 14;
+    const coordY = cy < y + 40 ? cy + 20 : cy - 18;
+    const coordLabel = `(${this.cursorVisualX.toFixed(2)}, ${this.cursorVisualY.toFixed(2)})`;
+    this.drawBoardCallout(c, coordOx, coordY, coordLabel, '#ffcf56', coordAlign);
+
+    // Lapisan Live Hover Ghost Preview di paling atas papan
+    if (this.hoveredCard?.preview && !combat.is_victory && !combat.is_defeat) {
+      this.drawHoverGhostLayer(c, combat, this.hoveredCard.preview);
+    }
   }
 
   /**
@@ -1724,6 +3003,9 @@ export class NightmaryStage {
       c.restore();
     };
 
+    if (this.mode === 'COMBAT') {
+      return;
+    }
     if (this.mode === 'TITLE') {
       drawBlock(-430, 195, 74, '#d9384a', '★');
       drawBlock(430, 195, 74, '#2d68c4', 'π');
@@ -1795,7 +3077,9 @@ export class NightmaryStage {
       c.fill();
       c.restore();
     }
+  }
 
+  private drawForegroundVfx(c: CanvasRenderingContext2D): void {
     for (const p of this.bolts) {
       if (p.history.length < 2) continue;
       c.save();
@@ -1803,24 +3087,33 @@ export class NightmaryStage {
       for (let i = 1; i < p.history.length; i++) {
         const frac = i / p.history.length;
         c.strokeStyle = p.color;
-        c.globalAlpha = frac * 0.94;
-        c.lineWidth = 3.5 + frac * 10;
+        c.globalAlpha = frac * 0.96;
+        c.lineWidth = 4 + frac * 11;
         c.beginPath();
         c.moveTo(p.history[i - 1][0], p.history[i - 1][1]);
         c.lineTo(p.history[i][0], p.history[i][1]);
         c.stroke();
       }
+      const [px, py] = p.history[p.history.length - 2];
       const [hx, hy] = p.history[p.history.length - 1];
+      const ang = Math.atan2(hy - py, hx - px);
       c.globalAlpha = 1;
+      c.translate(hx, hy);
+      c.rotate(ang);
       c.fillStyle = '#fff9d6';
+      c.strokeStyle = '#181026';
+      c.lineWidth = 2.4;
       c.beginPath();
-      c.arc(hx, hy, 10, 0, Math.PI * 2);
+      c.moveTo(18, 0);
+      c.lineTo(-10, -10);
+      c.lineTo(-5, 0);
+      c.lineTo(-10, 10);
+      c.closePath();
       c.fill();
+      c.stroke();
       c.restore();
     }
-  }
 
-  private drawForegroundVfx(c: CanvasRenderingContext2D): void {
     for (const sl of this.slashes) {
       const prog = 1 - sl.life / sl.maxLife;
       const a = Math.max(0, 1 - prog);
@@ -1884,6 +3177,16 @@ export class NightmaryStage {
     this.parallaxX += (this.mouseTargetX - this.parallaxX) * lerp;
     this.parallaxY += (this.mouseTargetY - this.parallaxY) * lerp;
     this.updateCameraMetrics();
+
+    if (this.plotAnim.active) {
+      this.plotAnim.t = Math.min(1, this.plotAnim.t + dt / Math.max(0.1, this.plotAnim.dur));
+      if (this.plotAnim.t >= 1) this.plotAnim.active = false;
+    }
+    if (this.combat) {
+      const p = this.plotAnim.t >= 1 ? 1 : NightmaryStage.easeOutCubic(this.plotAnim.t);
+      this.cursorVisualX = this.cursorFromX + (this.combat.cursor_x - this.cursorFromX) * p;
+      this.cursorVisualY = this.cursorFromY + (this.combat.cursor_y - this.cursorFromY) * p;
+    }
 
     if (this.heroAnim.kind !== 'idle') {
       this.heroAnim.t += dt / Math.max(0.05, this.heroAnim.dur);
@@ -2063,9 +3366,9 @@ export class NightmaryStage {
         rimColor: spec.rimColor,
       };
 
-      drawCardboardKnightBaby(sc, this.heroPos.x, this.heroPos.y, this.heroPos.scale, heroSt);
       drawNightmaryEnemy(ec, enemy, this.enemyPos.x, this.enemyPos.y, this.enemyPos.scale, enemySt);
       this.drawBoardVfx(sc);
+      drawCardboardKnightBabyOverShoulder(sc, this.heroPos.x, this.heroPos.y, this.heroPos.scale, heroSt);
       this.drawForegroundVfx(this.enemyBurning ? sc : ec);
     }
 

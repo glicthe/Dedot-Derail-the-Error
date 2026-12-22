@@ -29,6 +29,37 @@ export interface SaveListResponse {
   slots: SaveSlotSummary[];
 }
 
+export type CardPreviewStatus =
+  | 'victory'
+  | 'safe'
+  | 'warning'
+  | 'danger'
+  | 'guard'
+  | 'blocked'
+  | 'insufficient_flops';
+
+export interface CardPreviewData {
+  hand_index: number;
+  card_id: string;
+  status: CardPreviewStatus;
+  impact_badge: string;
+  headline: string;
+  how_it_works: string;
+  formula: string;
+  next_x: number | null;
+  next_y: number | null;
+  error_before: number | null;
+  error_after: number | null;
+  block_gain: number;
+  will_cover_intent: boolean;
+  shield_before: number;
+  shield_after: number;
+  stability_penalty: number;
+  will_win: boolean;
+  status_cards_added: string[];
+  ghost_geometry: Record<string, unknown>;
+}
+
 export interface CardData {
   index: number;
   card_id: string;
@@ -42,6 +73,7 @@ export interface CardData {
   unplayable: boolean;
   can_play: boolean;
   blocked_reason: string;
+  preview?: CardPreviewData | null;
 }
 
 export interface EnemyBrief {
@@ -69,6 +101,7 @@ export interface EnemyData extends EnemyBrief {
   global_minimum: [number, number] | null;
   curve_segments: Array<Array<[number, number]>>;
   slope_field: Array<[number, number, number]>;
+  flat_zones?: Array<[number, number]>;
 }
 
 export interface MapNodeData {
@@ -169,6 +202,7 @@ export interface CombatPayload {
   is_victory: boolean;
   is_defeat: boolean;
   notification: string;
+  concept_insight?: string;
   victory_heal_note: string;
 }
 

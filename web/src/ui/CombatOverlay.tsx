@@ -1,7 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { soundEngine } from '../audio/SoundEngine.ts';
 import type { HudDomRefs } from '../scene/StageController.ts';
-import type { CombatPayload, FloatingLabelItem } from '../types/game.ts';
+import type { CardData, CombatPayload, FloatingLabelItem } from '../types/game.ts';
 import { CardHand } from './CardHand.tsx';
 
 interface CombatOverlayProps {
@@ -10,8 +10,10 @@ interface CombatOverlayProps {
   busy: boolean;
   muted: boolean;
   highlightedIndices: number[];
+  hoveredCard?: CardData | null;
   onBindHudRefs: (refs: HudDomRefs) => void;
   onPlayCard: (index: number) => void;
+  onHoverCard?: (card: CardData | null) => void;
   onEndTurn: () => void;
   onResetCombat: () => void;
   onOpenAcademic: () => void;
@@ -52,8 +54,10 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
   busy,
   muted,
   highlightedIndices,
+  hoveredCard = null,
   onBindHudRefs,
   onPlayCard,
+  onHoverCard,
   onEndTurn,
   onResetCombat,
   onOpenAcademic,
@@ -95,6 +99,12 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
     errRatio = Math.max(0.05, Math.min(1, (logErr - logEps) / (2.0 - logEps)));
   }
 
+  const activePreview =
+    !combat.is_victory && !combat.is_defeat ? hoveredCard?.preview ?? null : null;
+  const showTaylorChip =
+    combat.enemy.enemy_type !== 'ODE Growth' &&
+    combat.enemy.enemy_type !== 'Optimization Boss';
+
   return (
     <div className="combat-hud-layer">
       {/* === PITA KAIN JAHIT ATAS (Stitched Patch HUD ala Nightmary Rhymes!) === */}
@@ -114,9 +124,6 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
         <nav className="nursery-nav-group" aria-label="Navigasi Nightmary">
           <button type="button" className="toy-nav-btn nav-coral" onClick={onOpenAcademic}>
             Akademik [F1]
-          </button>
-          <button type="button" className="toy-nav-btn nav-butter" onClick={onOpenHint}>
-            Petunjuk [I]
           </button>
           <button type="button" className="toy-nav-btn nav-sky" onClick={onOpenLab}>
             Lab [L]
@@ -141,48 +148,79 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
         </nav>
       </header>
 
-      {/* === CATATAN PARAMETER DI ATAS PAPAN PROYEKSI === */}
+      {/* === CATATAN PARAMETER / PRATINJAU LIVE DI ATAS PAPAN PROYEKSI === */}
       <div className="chalk-margin-strip">
-        <div className="margin-chips">
-          <span className="nursery-chip">
-            xₙ = <code>{fmtNum(combat.current_x, 3)}</code>
-          </span>
-          <span className="nursery-chip">
-            Partisi{' '}
-            <code className={combat.partition_n % 2 === 0 ? 'txt-mint' : 'txt-coral'}>
-              n={combat.partition_n} ({combat.partition_n % 2 === 0 ? 'Genap' : 'Ganjil'})
-            </code>
-          </span>
-          {combat.bracket_a !== null && combat.bracket_b !== null && (
-            <span className="nursery-chip">
-              [a,b] = <code>[{fmtNum(combat.bracket_a, 2)}, {fmtNum(combat.bracket_b, 2)}]</code>
-            </span>
-          )}
-          <span className="nursery-chip">
-            Taylor <code>n={combat.taylor_order}</code>
-          </span>
-          {combat.enemy.enemy_type === 'ODE Growth' && (
-            <span className="nursery-chip">
-              PDB <code>y({fmtNum(combat.ode_t, 2)})={fmtNum(combat.ode_y, 2)}</code>
-            </span>
-          )}
-          {combat.enemy.enemy_type === 'Optimization Boss' && (
-            <>
+        {activePreview && hoveredCard ? (
+          <div
+            className={`live-preview-plaque status-${activePreview.status}`}
+            role="status"
+            aria-live="polite"
+          >
+            <div className="preview-plaque-top">
+              <span className="preview-tag-eyebrow">PRATINJAU</span>
+              <strong className="preview-card-title">{hoveredCard.name}</strong>
+              <span className={`preview-impact-pill status-${activePreview.status}`}>
+                {activePreview.impact_badge}
+              </span>
+              <code className="preview-formula-chip">{activePreview.formula}</code>
+            </div>
+            <p className="preview-how-copy">{activePreview.how_it_works}</p>
+          </div>
+        ) : (
+          <>
+            <div className="margin-chips">
               <span className="nursery-chip">
-                α = <code>{fmtNum(combat.learning_rate, 3)}</code>
+                xₙ = <code>{fmtNum(combat.current_x, 3)}</code>
               </span>
               <span className="nursery-chip">
-                T = <code>{fmtNum(combat.temperature, 2)}</code>
+                Partisi{' '}
+                <code className={combat.partition_n % 2 === 0 ? 'txt-mint' : 'txt-coral'}>
+                  n={combat.partition_n} ({combat.partition_n % 2 === 0 ? 'Genap' : 'Ganjil'})
+                </code>
               </span>
-            </>
-          )}
-          {combat.peeked_draw_card && (
-            <span className="nursery-chip chip-peek">
-              Intip: <strong>{combat.peeked_draw_card}</strong>
-            </span>
-          )}
-        </div>
-        {combat.notification && <div className="nursery-toast-pill">{combat.notification}</div>}
+              {combat.bracket_a !== null && combat.bracket_b !== null && (
+                <span className="nursery-chip">
+                  [a,b] = <code>[{fmtNum(combat.bracket_a, 2)}, {fmtNum(combat.bracket_b, 2)}]</code>
+                </span>
+              )}
+              {showTaylorChip && (
+                <span className="nursery-chip">
+                  Taylor <code>n={combat.taylor_order}</code>
+                </span>
+              )}
+              {combat.enemy.enemy_type === 'ODE Growth' && (
+                <span className="nursery-chip">
+                  PDB <code>y({fmtNum(combat.ode_t, 2)})={fmtNum(combat.ode_y, 2)}</code>
+                </span>
+              )}
+              {combat.enemy.enemy_type === 'Optimization Boss' && (
+                <>
+                  <span className="nursery-chip">
+                    α = <code>{fmtNum(combat.learning_rate, 3)}</code>
+                  </span>
+                  <span className="nursery-chip">
+                    T = <code>{fmtNum(combat.temperature, 2)}</code>
+                  </span>
+                </>
+              )}
+              {combat.peeked_draw_card && (
+                <span className="nursery-chip chip-peek">
+                  Intip: <strong>{combat.peeked_draw_card}</strong>
+                </span>
+              )}
+            </div>
+            {combat.concept_insight ? (
+              <div className="nursery-toast-pill is-insight">
+                <span aria-hidden="true">💡</span>
+                <span>{combat.concept_insight}</span>
+              </div>
+            ) : (
+              combat.notification && (
+                <div className="nursery-toast-pill">{combat.notification}</div>
+              )
+            )}
+          </>
+        )}
       </div>
 
       {/* === LENCANA 2× & BAR STABILITY DEDOT === */}
@@ -262,8 +300,8 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
         ))}
       </div>
 
-      {/* === TOMBOL KANCING JAHIT AKHIRI GILIRAN === */}
-      <div className="end-turn-anchor">
+      {/* === TOMBOL KANCING BULAT KANAN: AKHIRI GILIRAN & PETUNJUK === */}
+      <div className="combat-right-actions">
         <button
           type="button"
           className="btn-squishy-endturn"
@@ -275,6 +313,21 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
         >
           <span>AKHIRI GILIRAN</span>
           <small>[E]</small>
+        </button>
+
+        <button
+          type="button"
+          className="btn-squishy-hint"
+          disabled={combat.is_victory || combat.is_defeat}
+          onClick={() => {
+            soundEngine.playClick();
+            onOpenHint();
+          }}
+          title="Buka Petunjuk Tisu Basah [I]"
+        >
+          <span className="hint-circle-badge" aria-hidden="true">?</span>
+          <span>PETUNJUK</span>
+          <small>[I]</small>
         </button>
       </div>
 
@@ -289,11 +342,17 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
         disabled={busy || combat.is_victory || combat.is_defeat}
         highlightedIndices={highlightedIndices}
         onPlayCard={onPlayCard}
+        onHoverCard={onHoverCard}
       />
 
       {/* === MODAL KEMENANGAN / KEKALAHAN === */}
       {(combat.is_victory || combat.is_defeat) && (
-        <div className="modal-backdrop">
+        <div
+          className="modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={combat.is_victory ? 'Kemenangan Pertarungan' : 'Kekalahan Pertarungan'}
+        >
           <div className={`storybook-modal outcome-storybook ${combat.is_victory ? 'is-victory' : 'is-defeat'}`}>
             <span className="storybook-eyebrow">
               {combat.is_victory ? '★ MIMPI BURUK TERLEBUR · KONVERGEN ★' : 'WAKTUNYA KEMBALI KE RANJANG...'}
@@ -313,16 +372,14 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
                   <button
                     type="button"
                     className="btn-toy-primary"
-                    onClick={() => {
-                      soundEngine.playClick();
-                      onBackMap();
-                    }}
+                    onClick={onBackMap}
                   >
                     Lanjut ke Ruangan Berikutnya
                   </button>
                   <button
                     type="button"
                     className="btn-wood-secondary"
+                    disabled={busy}
                     onClick={() => {
                       soundEngine.playClick();
                       onResetCombat();
@@ -335,6 +392,7 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
                 <button
                   type="button"
                   className="btn-toy-primary"
+                  disabled={busy}
                   onClick={() => {
                     soundEngine.playClick();
                     if (onDefeatRestart) onDefeatRestart();
@@ -347,10 +405,7 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
               <button
                 type="button"
                 className="btn-wood-secondary"
-                onClick={() => {
-                  soundEngine.playClick();
-                  onOpenAcademic();
-                }}
+                onClick={onOpenAcademic}
               >
                 Bukti Numerik [F1]
               </button>

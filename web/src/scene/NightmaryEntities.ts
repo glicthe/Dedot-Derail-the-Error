@@ -823,6 +823,388 @@ export function drawCardboardKnightBaby(
   ctx.restore();
 }
 
+/**
+ * Hero Dedot sudut Over-the-Shoulder (latar depan kiri bawah menghadap diagonal ke kanan atas):
+ * Memperlihatkan punggung zirah kardus, jubah jahit, helm berjambul merah, pipi profil kanan,
+ * serta Busur-Tongkat Bintang proyektor yang diarahkan menuju musuh & papan grafik.
+ */
+export function drawCardboardKnightBabyOverShoulder(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  scale: number,
+  st: NightmaryEntityState,
+): void {
+  const k = animKinematics(st.anim, st.animT, 1);
+  const breathe = Math.sin(st.time * 3.0);
+  const isAttack = st.anim === 'attack' || st.anim === 'cast';
+  const isHurt = st.anim === 'hurt';
+  const isDead = st.anim === 'death';
+  const isVictory = st.anim === 'victory';
+
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+
+  // Bayangan lembut latar depan di bawah tubuh Dedot
+  drawFloorShadow(ctx, 88, 22, 0.42);
+
+  ctx.save();
+  ctx.translate(k.dx * 0.72, k.dy * 0.8);
+  ctx.rotate(k.rot * 0.65);
+  ctx.scale(k.sx * (1 + breathe * 0.011), k.sy * (1 - breathe * 0.013));
+
+  // Aura Overcharge 2x
+  if (st.overcharge) {
+    ctx.save();
+    const og = ctx.createRadialGradient(8, -118, 20, 8, -118, 128);
+    og.addColorStop(0, 'rgba(182, 118, 255, 0.34)');
+    og.addColorStop(1, 'rgba(182, 118, 255, 0)');
+    ctx.fillStyle = og;
+    ctx.beginPath();
+    ctx.arc(8, -118, 128, 0, Math.PI * 2);
+    ctx.fill();
+    for (let i = 0; i < 4; i++) {
+      const a = st.time * 2.2 + (i * Math.PI) / 2;
+      ctx.fillStyle = i % 2 === 0 ? GOLD : '#c792ff';
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.6;
+      drawStar(ctx, 8 + Math.cos(a) * 88, -118 + Math.sin(a) * 66, 9, 4, 5, a);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // ---- Busur-Tongkat Bintang Proyektor Terarah Diagonal ke Kanan Atas ----
+  const weaponAngle = isAttack
+    ? -0.58 + Math.sin(st.animT * Math.PI) * 0.16
+    : -0.54 + Math.sin(st.time * 2.5) * 0.04;
+  ctx.save();
+  ctx.translate(58, -108 + breathe * 2);
+  ctx.rotate(weaponAngle);
+
+  // Lengan kanan terentang menggenggam busur
+  ctx.fillStyle = '#fbd4b7';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.roundRect(-24, -10, 40, 20, 10);
+  ctx.fill();
+  ctx.stroke();
+
+  // Busur kayu melengkung
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 12;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(0, 0, 52, -1.08, 1.08);
+  ctx.stroke();
+
+  const bowG = ctx.createLinearGradient(0, -52, 0, 52);
+  bowG.addColorStop(0, '#ffd87a');
+  bowG.addColorStop(0.5, '#d99852');
+  bowG.addColorStop(1, '#9c632d');
+  ctx.strokeStyle = bowG;
+  ctx.lineWidth = 7.2;
+  ctx.stroke();
+
+  const drawBack = isAttack ? Math.sin(Math.min(1, st.animT * 1.9) * Math.PI) * 28 : 4;
+  ctx.strokeStyle = isAttack ? '#fff6b8' : 'rgba(130, 214, 255, 0.85)';
+  ctx.lineWidth = isAttack ? 3.4 : 2.2;
+  ctx.beginPath();
+  ctx.moveTo(24, -46);
+  ctx.lineTo(14 - drawBack, 0);
+  ctx.lineTo(24, 46);
+  ctx.stroke();
+
+  const orbPulse = 1 + Math.sin(st.time * 5.8) * 0.14 + (isAttack ? 0.38 : 0);
+  const orbG = ctx.createRadialGradient(54, 0, 3, 54, 0, 32 * orbPulse);
+  orbG.addColorStop(0, 'rgba(255, 248, 190, 0.96)');
+  orbG.addColorStop(0.45, 'rgba(255, 196, 68, 0.56)');
+  orbG.addColorStop(1, 'rgba(255, 196, 68, 0)');
+  ctx.fillStyle = orbG;
+  ctx.beginPath();
+  ctx.arc(54, 0, 32 * orbPulse, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = GOLD;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.2;
+  drawStar(ctx, 54, 0, 15 * (isAttack ? 1.18 : 1), 7, 5, st.time * 0.8);
+  ctx.fill();
+  ctx.stroke();
+
+  if (isAttack) {
+    ctx.strokeStyle = '#fff5b8';
+    ctx.lineWidth = 4.6;
+    ctx.beginPath();
+    ctx.moveTo(14 - drawBack, 0);
+    ctx.lineTo(76 - drawBack * 0.3, 0);
+    ctx.stroke();
+    ctx.fillStyle = SKY;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(86 - drawBack * 0.3, 0);
+    ctx.lineTo(68 - drawBack * 0.3, -8);
+    ctx.lineTo(68 - drawBack * 0.3, 8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // ---- Jubah Kain Selimut Berjahit di Punggung Dedot ----
+  const capeSway = Math.sin(st.time * 2.4) * 5 + (isAttack ? -8 : 0);
+  ctx.save();
+  const capeG = ctx.createLinearGradient(-44, -124, -18, 10);
+  capeG.addColorStop(0, '#c73248');
+  capeG.addColorStop(0.6, '#962238');
+  capeG.addColorStop(1, '#581a38');
+  ctx.fillStyle = capeG;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(-40, -120);
+  ctx.quadraticCurveTo(6, -128, 44, -112);
+  ctx.quadraticCurveTo(52 + capeSway * 0.5, -36, 42 + capeSway, 10);
+  ctx.lineTo(-58 + capeSway, 14);
+  ctx.quadraticCurveTo(-56 + capeSway * 0.5, -54, -40, -120);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Jahitan benang emas tepi jubah
+  ctx.strokeStyle = 'rgba(255, 224, 150, 0.55)';
+  ctx.lineWidth = 1.8;
+  ctx.setLineDash([7, 6]);
+  ctx.beginPath();
+  ctx.moveTo(-36, -112);
+  ctx.quadraticCurveTo(-48 + capeSway * 0.5, -50, -50 + capeSway, 6);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.restore();
+
+  // ---- Zirah Punggung Kardus + Pelindung Bahu + Blaster Tersampir ----
+  ctx.save();
+  const backG = ctx.createLinearGradient(-48, -126, 48, -24);
+  backG.addColorStop(0, KRAFT_HI);
+  backG.addColorStop(0.55, KRAFT_MID);
+  backG.addColorStop(1, KRAFT_DK);
+  ctx.fillStyle = backG;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.8;
+  ctx.beginPath();
+  ctx.moveTo(-46, -124);
+  ctx.lineTo(44, -118);
+  ctx.lineTo(48, -28);
+  ctx.lineTo(-48, -24);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Garis gelombang kardus
+  ctx.strokeStyle = 'rgba(110, 68, 30, 0.28)';
+  ctx.lineWidth = 1.5;
+  for (let cy = -112; cy <= -36; cy += 10) {
+    ctx.beginPath();
+    ctx.moveTo(-43, cy);
+    ctx.lineTo(42, cy);
+    ctx.stroke();
+  }
+
+  // Simbol mahkota krayon di punggung
+  ctx.strokeStyle = CRIMSON;
+  ctx.lineWidth = 3.2;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-18, -66);
+  ctx.lineTo(-22, -88);
+  ctx.lineTo(-8, -77);
+  ctx.lineTo(0, -92);
+  ctx.lineTo(9, -77);
+  ctx.lineTo(22, -88);
+  ctx.lineTo(18, -66);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Pelindung bahu kardus kiri & kanan
+  ctx.fillStyle = KRAFT_HI;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.roundRect(-58, -126, 22, 30, 8);
+  ctx.roundRect(34, -122, 22, 30, 8);
+  ctx.fill();
+  ctx.stroke();
+
+  // Lakban krem penempel bahu
+  ctx.fillStyle = TAPE;
+  ctx.strokeStyle = 'rgba(56, 38, 22, 0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.save();
+  ctx.translate(-34, -110);
+  ctx.rotate(-0.35);
+  ctx.fillRect(-10, -5, 20, 10);
+  ctx.strokeRect(-10, -5, 20, 10);
+  ctx.restore();
+  ctx.save();
+  ctx.translate(30, -108);
+  ctx.rotate(0.32);
+  ctx.fillRect(-10, -5, 20, 10);
+  ctx.strokeRect(-10, -5, 20, 10);
+  ctx.restore();
+
+  // Toy Dart-Blaster biru-oranye tersampir diagonal di punggung
+  ctx.save();
+  ctx.translate(-6, -86);
+  ctx.rotate(-0.74);
+  ctx.fillStyle = '#2572d4';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.roundRect(-24, -10, 50, 20, 6);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#ff6b2b';
+  ctx.beginPath();
+  ctx.roundRect(-32, -8, 14, 16, 4);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+  ctx.restore();
+
+  // ---- KEPALA BELAKANG 3/4 + PIPINYA MENGINTIP KE KANAN + HELM JAMBUL MERAH ----
+  ctx.save();
+  const headTilt = isHurt ? -0.18 : isAttack ? 0.06 : Math.sin(st.time * 2.1) * 0.03;
+  ctx.translate(-2, -166 + breathe * 1.8 + (isDead ? 12 : 0));
+  ctx.rotate(headTilt);
+
+  // Profil pipi kanan + mata kanan mengintip di sisi kanan helm
+  const cheekG = ctx.createRadialGradient(24, 6, 4, 24, 8, 28);
+  cheekG.addColorStop(0, '#fff2e4');
+  cheekG.addColorStop(1, '#e6ae8e');
+  ctx.fillStyle = cheekG;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.ellipse(26, 6, 20, 24, 0.14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Rona pipi hangat
+  ctx.fillStyle = 'rgba(232, 96, 114, 0.42)';
+  ctx.beginPath();
+  ctx.ellipse(34, 14, 7.5, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Bola rambut ikal cokelat gelap di belakang tengkuk
+  ctx.fillStyle = '#241822';
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.ellipse(-6, 14, 34, 24, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Telinga kiri mungil
+  ctx.fillStyle = '#f2b895';
+  ctx.beginPath();
+  ctx.arc(-40, 6, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Helm Ksatria Kardus tampak belakang-samping 3/4
+  const helmDrop = isDead ? 16 : isHurt ? -4 : 0;
+  ctx.save();
+  ctx.translate(0, -10 + helmDrop);
+  ctx.rotate(isHurt ? -0.1 : 0);
+
+  // Jambul merah menyala berkibar ke belakang-kiri
+  const plumeWave = Math.sin(st.time * 4.8) * 5;
+  ctx.fillStyle = CRIMSON;
+  ctx.strokeStyle = OUTLINE;
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(4, -36);
+  ctx.bezierCurveTo(-18, -72, -38 - plumeWave, -64, -34 - plumeWave, -36);
+  ctx.bezierCurveTo(-44 - plumeWave, -22, -26, -12, -10, -24);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  const helmG = ctx.createLinearGradient(-46, -42, 46, 12);
+  helmG.addColorStop(0, KRAFT_DK);
+  helmG.addColorStop(0.5, KRAFT_MID);
+  helmG.addColorStop(1, KRAFT_HI);
+  ctx.fillStyle = helmG;
+  ctx.beginPath();
+  ctx.moveTo(-46, 8);
+  ctx.lineTo(-42, -34);
+  ctx.quadraticCurveTo(0, -50, 44, -30);
+  ctx.lineTo(42, 6);
+  ctx.quadraticCurveTo(0, 14, -46, 8);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Jahitan lakban & celah ventilasi belakang helm
+  ctx.fillStyle = TAPE;
+  ctx.strokeStyle = 'rgba(56, 38, 22, 0.55)';
+  ctx.lineWidth = 1.5;
+  ctx.fillRect(-34, -22, 16, 12);
+  ctx.strokeRect(-34, -22, 16, 12);
+  ctx.fillRect(18, -24, 13, 12);
+  ctx.strokeRect(18, -24, 13, 12);
+
+  // Tepi helm dengan rim-light ruangan aktif
+  ctx.strokeStyle = st.rimColor || GOLD;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(14, -40);
+  ctx.quadraticCurveTo(38, -32, 42, -4);
+  ctx.stroke();
+  ctx.restore(); // selesai helm
+  ctx.restore(); // selesai kepala
+
+  // ---- Perisai Kubah Lampu Tidur Bintang saat Block > 0 ----
+  if (st.shieldActive) {
+    ctx.save();
+    const r = 128 + Math.sin(st.time * 4.5) * 3;
+    const sg = ctx.createRadialGradient(14, -128, 26, 8, -118, r);
+    sg.addColorStop(0, 'rgba(255, 255, 255, 0.03)');
+    sg.addColorStop(0.76, 'rgba(82, 178, 255, 0.14)');
+    sg.addColorStop(0.95, 'rgba(255, 207, 86, 0.42)');
+    sg.addColorStop(1, 'rgba(255, 245, 200, 0.7)');
+    ctx.fillStyle = sg;
+    ctx.beginPath();
+    ctx.arc(8, -118, r, -Math.PI * 0.9, Math.PI * 0.25);
+    ctx.strokeStyle = 'rgba(255, 232, 148, 0.88)';
+    ctx.lineWidth = 3;
+    ctx.setLineDash([10, 6]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  if (isHurt || isDead) {
+    drawDizzyStars(ctx, 0, -220, st.time, isDead ? 1.15 : 0.9);
+  }
+
+  if (st.hitFlash > 0.02) {
+    ctx.fillStyle = `rgba(255, 190, 190, ${(st.hitFlash * 0.48).toFixed(2)})`;
+    ctx.beginPath();
+    ctx.arc(4, -116, 108, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+  ctx.restore();
+}
+
 // ============================================================================
 // 2. MUSUH 1 — RETRO TIN-BOT SENTINEL (Mod 3 Std — Terinspirasi orig_11.jpg!)
 // ============================================================================
