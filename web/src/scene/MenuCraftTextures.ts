@@ -1,5 +1,5 @@
 /**
- * 100% Code-Crafted Luxury Storybook Texture & Illustration Primitives
+ * Primitif tekstur & ilustrasi storybook prosedural Canvas2D
  * "Dedot: Derail the Error"
  *
  * Seluruh tekstur (kertas cat air, batu pasir ashlar, serat kayu kenari, rumput padang,
@@ -2137,13 +2137,13 @@ export function drawFestivalCanopyGarland(
 }
 
 /**
- * Draw 5 BESPOKE, COMPACT, PROPORTIONATELY FITTED & ULTRA-ICONIC BOSS CARRIAGES!
- * Setiap Bos memiliki gerbong tematik sendiri sesuai ukuran tubuhnya (128px–150px, bukan 198px longgar):
- *   1. quad_sentinel      (Sir Pendulus)   — Gerbong Jam Agung Kuningan (bandul berayun nyata!)
- *   2. cubic_anomaly      (Volt-Bot 99)    — Gerbong Kumparan Tesla & Dynamo (percikan listrik!)
- *   3. harmonic_resonator (Madame Carillon)— Gerbong Kotak Musik Beludru (kunci putar & pipa organ!)
- *   4. elite_ode          (Kapten Quacken) — Gerbong Bak Mandi Porselen Kaki Singa (busa & keran!)
- *   5. optimization_boss  (LORD SOMNUS)    — Gerbong Singgasana Bulan Sabit Kerajaan (caboose!)
+ * Menggambar 5 gerbong bos tematik sesuai 5 wilayah bioma:
+ * Setiap Wilayah diwakili 1 Villain Ikonik pada gerbong tematiknya sendiri (128px–150px):
+ *   1. exp_root           (W1 · Kapten Nutcracker) — Gerbong Gendang Tentara Kayu & Kenari Emas
+ *   2. harmonic_resonator (W2 · Kunci-Bot 99)      — Gerbong Pegas Kunci Putar & Kumparan Dynamo
+ *   3. elite_fourier      (W3 · Frosty Globe)      — Gerbong Kereta Luncur Salju Alpin Kristal
+ *   4. elite_ode          (W4 · Kapal Otok-Otok)   — Gerbong Bak Laguna Koral Berombak (gelembung!)
+ *   5. optimization_boss  (W5 · KONDUKTOR ASTRO-POM) — Gerbong Observatorium Rasi Bintang Kerajaan!
  */
 export function drawIconicBossCarriage(
   c: CanvasRenderingContext2D,
@@ -2191,13 +2191,13 @@ export function drawIconicBossCarriage(
   c.stroke();
 
   // =========================================================================
-  // 1. BACK PROPS BEHIND THE BOSS FIGURINE (Unique per Boss Float!)
+  // 1. BACK PROPS BEHIND THE BOSS FIGURINE (Unique per Region Villain Float!)
   // =========================================================================
-  if (boss.enemyId === 'quad_sentinel') {
-    // Sir Pendulus: Tall brass-trimmed mahogany grandfather-clock backboard arch
+  if (boss.enemyId === 'exp_root' || boss.enemyId === 'quad_sentinel') {
+    // W1 · Kapten Nutcracker: Royal mahogany toy-soldier sentry arch with twin gilded finials
     const backG = c.createLinearGradient(0, -84, 0, -32);
-    backG.addColorStop(0, '#8c4b22');
-    backG.addColorStop(1, '#4f2410');
+    backG.addColorStop(0, '#9e3242');
+    backG.addColorStop(1, '#521826');
     c.fillStyle = backG;
     c.strokeStyle = INK;
     c.lineWidth = 2.4;
@@ -2209,7 +2209,6 @@ export function drawIconicBossCarriage(
     c.closePath();
     c.fill();
     c.stroke();
-    // Brass clock finial spires flanking the back corners
     c.fillStyle = '#ffcf56';
     for (const fx of [-carW + 12, -12]) {
       c.beginPath();
@@ -2217,10 +2216,9 @@ export function drawIconicBossCarriage(
       c.fill();
       c.stroke();
     }
-  } else if (boss.enemyId === 'cubic_anomaly') {
-    // Volt-Bot 99: Twin Copper Tesla Coil Spires flanking front & rear with LIVE ELECTRIC ARCS!
+  } else if (boss.enemyId === 'harmonic_resonator' || boss.enemyId === 'cubic_anomaly') {
+    // W2 · Kunci-Bot 99: Twin Copper Clockwork Dynamo Spires with LIVE ELECTRIC ARCS!
     const drawTeslaTower = (tx: number) => {
-      // Copper coil shaft
       const cg = c.createLinearGradient(tx - 6, -86, tx + 6, -42);
       cg.addColorStop(0, '#ffae66');
       cg.addColorStop(0.55, '#c96828');
@@ -2230,7 +2228,6 @@ export function drawIconicBossCarriage(
       c.lineWidth = 2;
       c.fillRect(tx - 5, -78, 10, 34);
       c.strokeRect(tx - 5, -78, 10, 34);
-      // Horizontal copper coil rings
       c.strokeStyle = '#ffe29c';
       c.lineWidth = 1.6;
       for (let ry = -73; ry <= -52; ry += 6) {
@@ -2239,7 +2236,6 @@ export function drawIconicBossCarriage(
         c.lineTo(tx + 7, ry);
         c.stroke();
       }
-      // Top glowing electric toroid orb
       const orbG = c.createRadialGradient(tx - 2, -83, 1, tx, -82, 8);
       orbG.addColorStop(0, '#ffffff');
       orbG.addColorStop(0.5, '#57e3ff');
@@ -2255,7 +2251,6 @@ export function drawIconicBossCarriage(
     drawTeslaTower(-carW + 15);
     drawTeslaTower(-15);
 
-    // Live crackling cyan-white electric spark arc jumping between the two Tesla coils (ZERO shadowBlur!)
     c.save();
     c.beginPath();
     c.moveTo(-carW + 22, -82);
@@ -2273,54 +2268,60 @@ export function drawIconicBossCarriage(
     c.lineWidth = 2.1;
     c.stroke();
     c.restore();
-  } else if (boss.enemyId === 'harmonic_resonator') {
-    // Madame Carillon: Golden Organ Pipes Fan rising behind her Velvet Music-Box Stage!
-    const pipeHeights = [30, 40, 48, 40, 30];
-    pipeHeights.forEach((ph, pi) => {
-      const px = -carW * 0.5 + (pi - 2) * 14;
-      const pg = c.createLinearGradient(px - 5, -42 - ph, px + 5, -42);
-      pg.addColorStop(0, '#fff4b0');
-      pg.addColorStop(0.5, '#f2bd42');
-      pg.addColorStop(1, '#b37116');
-      c.fillStyle = pg;
-      c.strokeStyle = INK;
-      c.lineWidth = 2;
+  } else if (boss.enemyId === 'elite_fourier') {
+    // W3 · Frosty Globe: Alpine Frosted Crystal Arch & Twin Snow-Dusted Pine Spires!
+    const frostG = c.createLinearGradient(0, -88, 0, -40);
+    frostG.addColorStop(0, '#dff7ff');
+    frostG.addColorStop(0.5, '#78ccf2');
+    frostG.addColorStop(1, '#3b7dc4');
+    c.fillStyle = frostG;
+    c.strokeStyle = INK;
+    c.lineWidth = 2.2;
+    for (const px of [-carW + 18, -18]) {
       c.beginPath();
-      c.roundRect(px - 5, -42 - ph, 10, ph, [4, 4, 0, 0]);
+      c.moveTo(px, -84);
+      c.lineTo(px + 10, -44);
+      c.lineTo(px - 10, -44);
+      c.closePath();
       c.fill();
       c.stroke();
-    });
+    }
+    // Ice-crystal arch connecting the alpine spires
+    c.strokeStyle = '#9be8ff';
+    c.lineWidth = 4;
+    c.beginPath();
+    c.moveTo(-carW + 18, -74);
+    c.quadraticCurveTo(-carW * 0.5, -94, -18, -74);
+    c.stroke();
   } else if (boss.enemyId === 'elite_ode') {
-    // Kapten Quacken: Gleaming Arched Brass Shower Faucet + Mini Wooden Ship's Helm at Bow!
+    // W4 · Kapal Otok-Otok: Coral Lagoon Mast Pennant & Miniature Brass Lighthouse Pole!
     c.strokeStyle = INK;
-    c.lineWidth = 6.5;
+    c.lineWidth = 5;
     c.lineCap = 'round';
     c.beginPath();
     c.moveTo(-carW + 16, -44);
-    c.lineTo(-carW + 16, -80);
-    c.arc(-carW + 26, -80, 10, Math.PI, 0);
+    c.lineTo(-carW + 16, -84);
     c.stroke();
     c.strokeStyle = '#ffcf56';
-    c.lineWidth = 3.2;
+    c.lineWidth = 2.4;
     c.beginPath();
     c.moveTo(-carW + 16, -44);
-    c.lineTo(-carW + 16, -80);
-    c.arc(-carW + 26, -80, 10, Math.PI, 0);
+    c.lineTo(-carW + 16, -84);
     c.stroke();
-    // Brass flared shower rose head
-    c.fillStyle = '#ffdf78';
+    // Waving crimson-gold maritime pennant flag
+    const wave = Math.sin(elapsed * 6) * 4;
+    c.fillStyle = '#e0424f';
     c.strokeStyle = INK;
-    c.lineWidth = 2;
+    c.lineWidth = 1.8;
     c.beginPath();
-    c.moveTo(-carW + 30, -78);
-    c.lineTo(-carW + 42, -78);
-    c.lineTo(-carW + 45, -72);
-    c.lineTo(-carW + 27, -72);
+    c.moveTo(-carW + 17, -83);
+    c.quadraticCurveTo(-carW + 30, -86 + wave, -carW + 42, -78 + wave * 0.6);
+    c.lineTo(-carW + 17, -71);
     c.closePath();
     c.fill();
     c.stroke();
 
-    // Mini brass/wood ship's steering wheel at bow right
+    // Mini ship's helm at bow right
     c.save();
     c.translate(-14, -62);
     c.rotate(Math.sin(elapsed * 1.8) * 0.45);
@@ -2345,7 +2346,7 @@ export function drawIconicBossCarriage(
     c.stroke();
     c.restore();
   } else if (boss.enemyId === 'optimization_boss') {
-    // LORD SOMNUS: Grand Sweeping Golden Crescent-Moon Tail Fin & Hanging Starlight Lantern Caboose!
+    // W5 BOSS · KONDUKTOR ASTRO-POM: Grand Astral Express Observatory Caboose & Starlight Lantern!
     const moonG = c.createLinearGradient(-carW - 18, -104, -carW + 22, -36);
     moonG.addColorStop(0, '#fff6b8');
     moonG.addColorStop(0.5, '#ffcf54');
@@ -2361,16 +2362,15 @@ export function drawIconicBossCarriage(
     c.fill();
     c.stroke();
 
-    // Glowing stained-glass starlight lantern hanging off the crescent moon tip!
     const lanX = -carW + 4;
     const lanY = -88;
-    const lg = c.createRadialGradient(lanX, lanY, 2, lanX, lanY, 20);
-    lg.addColorStop(0, 'rgba(255, 242, 166, 0.92)');
-    lg.addColorStop(0.55, 'rgba(186, 138, 255, 0.45)');
+    const lg = c.createRadialGradient(lanX, lanY, 2, lanX, lanY, 22);
+    lg.addColorStop(0, 'rgba(130, 248, 255, 0.95)');
+    lg.addColorStop(0.55, 'rgba(186, 138, 255, 0.48)');
     lg.addColorStop(1, 'rgba(186, 138, 255, 0)');
     c.fillStyle = lg;
     c.beginPath();
-    c.arc(lanX, lanY, 20, 0, Math.PI * 2);
+    c.arc(lanX, lanY, 22, 0, Math.PI * 2);
     c.fill();
     c.strokeStyle = INK;
     c.lineWidth = 1.8;
@@ -2378,16 +2378,16 @@ export function drawIconicBossCarriage(
     c.moveTo(lanX, -102);
     c.lineTo(lanX, lanY - 5);
     c.stroke();
-    c.fillStyle = '#fff4ad';
+    c.fillStyle = '#c8fcff';
     c.beginPath();
     c.arc(lanX, lanY, 5.5, 0, Math.PI * 2);
     c.fill();
     c.stroke();
 
-    // Royal velvet throne back canopy behind Lord Somnus
+    // Royal crimson-indigo observatory canopy behind Konduktor Astro-Pom
     const canopyG = c.createLinearGradient(0, -90, 0, -40);
-    canopyG.addColorStop(0, '#5a329c');
-    canopyG.addColorStop(1, '#27124d');
+    canopyG.addColorStop(0, '#8f2242');
+    canopyG.addColorStop(1, '#261442');
     c.fillStyle = canopyG;
     c.strokeStyle = INK;
     c.lineWidth = 2.5;
@@ -2403,7 +2403,7 @@ export function drawIconicBossCarriage(
   }
 
   // =========================================================================
-  // 2. SUNLIT ACCENT HALO + PROPORTIONATELY LARGE ANIMATED CHIBI BOSS!
+  // 2. HALO AKSEN & FIGURIN CHIBI BOS BERANIMASI
   // =========================================================================
   const rimG = c.createRadialGradient(bossLocalX, bossLocalY, 6, bossLocalX, bossLocalY, 48);
   rimG.addColorStop(0, `${boss.accent}5c`);
@@ -2422,8 +2422,8 @@ export function drawIconicBossCarriage(
   // =========================================================================
   // 3. BESPOKE ICONIC FRONT HULL & DECORATION FOR EACH BOSS (Overlaps Boss Base!)
   // =========================================================================
-  if (boss.enemyId === 'quad_sentinel') {
-    // 1. SIR PENDULUS: Mahogany & Polished Brass Grandfather-Clock Gondola!
+  if (boss.enemyId === 'exp_root' || boss.enemyId === 'quad_sentinel') {
+    // 1. W1 · KAPTEN NUTCRACKER: Royal Marching-Drum & Mahogany Toybox Gondola!
     const hullG = c.createLinearGradient(0, -56, 0, -24);
     hullG.addColorStop(0, '#c77f3c');
     hullG.addColorStop(0.5, '#914d20');
@@ -2443,62 +2443,36 @@ export function drawIconicBossCarriage(
     }
     c.stroke();
 
-    // Gold brass upper & lower moldings + fluted corner brass columns
     c.fillStyle = '#ffcf56';
     c.lineWidth = 2;
     c.fillRect(-carW - 2, -57, carW + 4, 5);
     c.strokeRect(-carW - 2, -57, carW + 4, 5);
-    c.fillRect(-carW + 4, -52, 8, 26);
-    c.strokeRect(-carW + 4, -52, 8, 26);
-    c.fillRect(-12, -52, 8, 26);
-    c.strokeRect(-12, -52, 8, 26);
-
-    // Ornate Central Clock Medallion & LIVE SWINGING BRASS PENDULUM WINDOW!
-    const mx = -carW * 0.5;
-    c.fillStyle = '#2d183e';
-    c.strokeStyle = '#ffcf56';
-    c.lineWidth = 2.6;
+    // Zigzag marching-drum golden cord lacing across crimson belly panels!
+    c.fillStyle = '#c92e42';
+    c.fillRect(-carW + 10, -50, carW - 20, 22);
+    c.strokeRect(-carW + 10, -50, carW - 20, 22);
+    c.strokeStyle = '#ffdf78';
+    c.lineWidth = 2.2;
     c.beginPath();
-    c.arc(mx, -39, 13.5, 0, Math.PI * 2);
-    c.fill();
+    const steps = 6;
+    const span = carW - 24;
+    for (let i = 0; i <= steps; i++) {
+      const lx = -carW + 12 + (span * i) / steps;
+      const ly = i % 2 === 0 ? -49 : -29;
+      if (i === 0) c.moveTo(lx, ly);
+      else c.lineTo(lx, ly);
+    }
     c.stroke();
+    // Golden center star emblem
+    c.fillStyle = '#ffcf56';
     c.strokeStyle = INK;
     c.lineWidth = 1.6;
-    c.stroke();
-    // Swinging miniature golden pendulum inside porthole
-    const swing = Math.sin(elapsed * 3.4) * 0.55;
-    c.save();
-    c.translate(mx, -48);
-    c.rotate(swing);
-    c.strokeStyle = '#ffdf75';
-    c.lineWidth = 2;
     c.beginPath();
-    c.moveTo(0, 0);
-    c.lineTo(0, 14);
-    c.stroke();
-    c.fillStyle = '#ffcf56';
-    c.beginPath();
-    c.arc(0, 15, 4.2, 0, Math.PI * 2);
+    c.arc(-carW * 0.5, -39, 9, 0, Math.PI * 2);
     c.fill();
-    c.restore();
-
-    // Crimson velvet pennant trims flanking clock medallion
-    c.fillStyle = '#cf2a42';
-    c.strokeStyle = INK;
-    c.lineWidth = 1.8;
-    for (const bx of [-carW + 26, -26]) {
-      c.beginPath();
-      c.moveTo(bx - 10, -52);
-      c.lineTo(bx + 10, -52);
-      c.lineTo(bx + 10, -34);
-      c.lineTo(bx, -29);
-      c.lineTo(bx - 10, -34);
-      c.closePath();
-      c.fill();
-      c.stroke();
-    }
-  } else if (boss.enemyId === 'cubic_anomaly') {
-    // 2. VOLT-BOT 99: Riveted Cobalt-Steel & Copper Dynamo Lab Wagon!
+    c.stroke();
+  } else if (boss.enemyId === 'harmonic_resonator' || boss.enemyId === 'cubic_anomaly') {
+    // 2. W2 · KUNCI-BOT 99: Riveted Cobalt-Steel & Spinning Brass Wind-Up Clockwork Car!
     const steelG = c.createLinearGradient(0, -54, 0, -24);
     steelG.addColorStop(0, '#3a86cf');
     steelG.addColorStop(0.55, '#1e5899');
@@ -2511,7 +2485,6 @@ export function drawIconicBossCarriage(
     c.fill();
     c.stroke();
 
-    // Hammered copper horizontal bumper rails + rivets
     c.fillStyle = '#e08946';
     c.lineWidth = 1.9;
     c.fillRect(-carW - 2, -56, carW + 4, 5);
@@ -2519,7 +2492,7 @@ export function drawIconicBossCarriage(
     c.fillRect(-carW, -29, carW, 5);
     c.strokeRect(-carW, -29, carW, 5);
 
-    // Glowing Cyan CRT Oscilloscope Sine-Wave Monitor in center of hull!
+    // Glowing Cyan Soundwave Oscilloscope Window in center!
     const mx = -carW * 0.5;
     c.fillStyle = '#0d263d';
     c.strokeStyle = INK;
@@ -2538,55 +2511,42 @@ export function drawIconicBossCarriage(
     }
     c.stroke();
 
-    // Flanking Analog Voltmeter Dials with jiggling red needles
+    // Twin LIVE SPINNING GOLDEN WIND-UP KEYS flanking the oscilloscope!
     for (const dx of [-carW + 22, -22]) {
-      c.fillStyle = '#fff9e6';
+      c.save();
+      c.translate(dx, -40);
+      c.rotate(elapsed * 2.8 + (dx < -60 ? 0 : Math.PI * 0.5));
+      c.fillStyle = '#ffcf56';
       c.strokeStyle = INK;
-      c.lineWidth = 1.9;
-      c.beginPath();
-      c.arc(dx, -40, 8.5, 0, Math.PI * 2);
-      c.fill();
-      c.stroke();
-      const na = -0.8 + Math.sin(elapsed * 6.5 + dx) * 0.7;
-      c.strokeStyle = '#e0314a';
       c.lineWidth = 1.8;
       c.beginPath();
-      c.moveTo(dx, -40);
-      c.lineTo(dx + Math.cos(na) * 6, -40 + Math.sin(na) * 6);
+      c.ellipse(-6.5, 0, 5.5, 4, 0, 0, Math.PI * 2);
+      c.ellipse(6.5, 0, 5.5, 4, 0, 0, Math.PI * 2);
+      c.fill();
       c.stroke();
+      c.fillStyle = '#fff6cc';
+      c.beginPath();
+      c.arc(0, 0, 3.2, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+      c.restore();
     }
-  } else if (boss.enemyId === 'harmonic_resonator') {
-    // 3. MADAME CARILLON: Rose-Velvet & Cream-Enamel Music-Box Carousel Car!
-    const roseG = c.createLinearGradient(0, -54, 0, -24);
-    roseG.addColorStop(0, '#eb6b9c');
-    roseG.addColorStop(0.55, '#c43e76');
-    roseG.addColorStop(1, '#852250');
-    c.fillStyle = roseG;
+  } else if (boss.enemyId === 'elite_fourier') {
+    // 3. W3 · FROSTY GLOBE: Alpine Crystal & Carved Snow-Sleigh Car!
+    const iceG = c.createLinearGradient(0, -54, 0, -24);
+    iceG.addColorStop(0, '#9ae4ff');
+    iceG.addColorStop(0.55, '#469ad9');
+    iceG.addColorStop(1, '#265c9c');
+    c.fillStyle = iceG;
     c.strokeStyle = INK;
     c.lineWidth = 2.6;
     c.beginPath();
-    c.roundRect(-carW, -54, carW, 30, [6, 6, 4, 4]);
+    c.roundRect(-carW, -54, carW, 30, [8, 8, 4, 4]);
     c.fill();
     c.stroke();
 
-    // Cream enamel musical-stave centerpiece plaque with golden treble dots
-    c.fillStyle = '#fff9ee';
-    c.strokeStyle = '#ffcf56';
-    c.lineWidth = 2;
-    c.beginPath();
-    c.roundRect(-carW + 14, -47, carW - 28, 16, 8);
-    c.fill();
-    c.stroke();
-    c.strokeStyle = 'rgba(133, 34, 80, 0.35)';
-    c.lineWidth = 1;
-    for (let ly = -43; ly <= -35; ly += 4) {
-      c.beginPath();
-      c.moveTo(-carW + 20, ly);
-      c.lineTo(-20, ly);
-      c.stroke();
-    }
-    // Scalloped golden stage valance across top rim!
-    c.fillStyle = '#ffdf78';
+    // Snowy icicle scalloped trim along upper rim!
+    c.fillStyle = '#ffffff';
     c.strokeStyle = INK;
     c.lineWidth = 1.8;
     const scCount = 6;
@@ -2598,54 +2558,31 @@ export function drawIconicBossCarriage(
       c.fill();
       c.stroke();
     }
-
-    // LIVE SPINNING GOLDEN BUTTERFLY WIND-UP KEY mounted on the side!
-    const keyX = -carW * 0.5;
-    const keyY = -39;
-    c.save();
-    c.translate(keyX, keyY);
-    c.rotate(elapsed * 2.4);
-    c.fillStyle = '#ffcf56';
-    c.strokeStyle = INK;
+    // Snowflake emblem plaque in center
+    const mx = -carW * 0.5;
+    c.fillStyle = '#1e3e70';
+    c.strokeStyle = '#d4f6ff';
     c.lineWidth = 2;
     c.beginPath();
-    c.ellipse(-8, 0, 7, 5, 0, 0, Math.PI * 2);
-    c.ellipse(8, 0, 7, 5, 0, 0, Math.PI * 2);
+    c.arc(mx, -38, 10, 0, Math.PI * 2);
     c.fill();
     c.stroke();
-    c.fillStyle = '#fff6cc';
-    c.beginPath();
-    c.arc(0, 0, 4.2, 0, Math.PI * 2);
-    c.fill();
-    c.stroke();
-    c.restore();
-  } else if (boss.enemyId === 'elite_ode') {
-    // 4. KAPTEN QUACKEN: Glossy White-Porcelain Clawfoot Bathtub Car Overflowing with Soap Suds!
-    // Billowing glossy soap suds foam bubbling over the porcelain rim!
-    c.fillStyle = '#f2fcff';
-    c.strokeStyle = INK;
-    c.lineWidth = 2.1;
-    const suds = [
-      [-carW + 18, -54, 11],
-      [-carW + 34, -57, 13],
-      [-carW + 52, -55, 11],
-      [-carW + 86, -56, 12],
-      [-carW + 104, -57, 13],
-      [-18, -54, 10],
-    ];
-    for (const [sx, sy, sr] of suds) {
+    c.strokeStyle = '#ffffff';
+    c.lineWidth = 1.8;
+    for (let k = 0; k < 3; k++) {
+      const a = (k * Math.PI) / 3 + elapsed * 0.6;
       c.beginPath();
-      c.arc(sx, sy + Math.sin(elapsed * 3.5 + sx) * 1.4, sr, 0, Math.PI * 2);
-      c.fill();
+      c.moveTo(mx - Math.cos(a) * 6, -38 - Math.sin(a) * 6);
+      c.lineTo(mx + Math.cos(a) * 6, -38 + Math.sin(a) * 6);
       c.stroke();
     }
-
-    // Curved Vintage White Porcelain Bathtub Belly!
-    const tubG = c.createLinearGradient(0, -56, 0, -24);
-    tubG.addColorStop(0, '#ffffff');
-    tubG.addColorStop(0.58, '#e8f7fc');
-    tubG.addColorStop(1, '#b6dce8');
-    c.fillStyle = tubG;
+  } else if (boss.enemyId === 'elite_ode') {
+    // 4. W4 · KAPAL OTOK-OTOK: Turquoise Coral Lagoon Water-Tank Car with Rippling Waves!
+    const lagG = c.createLinearGradient(0, -56, 0, -24);
+    lagG.addColorStop(0, '#5ef0e0');
+    lagG.addColorStop(0.55, '#1ea8ad');
+    lagG.addColorStop(1, '#116378');
+    c.fillStyle = lagG;
     c.strokeStyle = INK;
     c.lineWidth = 2.7;
     c.beginPath();
@@ -2658,35 +2595,32 @@ export function drawIconicBossCarriage(
     c.fill();
     c.stroke();
 
-    // Nautical Cobalt-Teal wave stripe & gold anchor emblem painted on tub belly
-    c.strokeStyle = '#2b9ec2';
-    c.lineWidth = 3.5;
-    c.beginPath();
-    c.moveTo(-carW + 12, -38);
-    c.lineTo(-12, -38);
-    c.stroke();
-    // Rolled porcelain lip rim
-    c.fillStyle = '#ffffff';
+    // Animated white foam wave crests rippling along top rim!
+    c.fillStyle = '#ebfcff';
     c.strokeStyle = INK;
-    c.lineWidth = 2.2;
-    c.beginPath();
-    c.roundRect(-carW - 5, -55, carW + 10, 6.5, 4);
-    c.fill();
-    c.stroke();
-    // Brass clawfoot legs clutching the railway frame!
-    c.fillStyle = '#ffcf56';
-    for (const fx of [-carW + 22, -22]) {
+    c.lineWidth = 1.9;
+    for (let wi = 0; wi < 6; wi++) {
+      const wx = -carW + 14 + wi * ((carW - 28) / 5);
+      const wy = -53 + Math.sin(elapsed * 4.5 + wi * 1.1) * 1.8;
       c.beginPath();
-      c.arc(fx, -24, 5.5, 0, Math.PI * 2);
+      c.arc(wx, wy, 9.5, Math.PI, 0);
+      c.fill();
+      c.stroke();
+    }
+    // Red-gold nautical hull trim & brass portholes
+    c.fillStyle = '#ffcf56';
+    for (const px of [-carW + 30, -carW * 0.5, -30]) {
+      c.beginPath();
+      c.arc(px, -37, 5.5, 0, Math.PI * 2);
       c.fill();
       c.stroke();
     }
   } else {
-    // 5. LORD SOMNUS: Royal Midnight-Velvet & Hammered-Gold Astral Caboose Float!
+    // 5. W5 BOSS · KONDUKTOR ASTRO-POM: Royal Crimson-Midnight & Hammered-Gold Astral Express Caboose!
     const royalG = c.createLinearGradient(0, -56, 0, -24);
-    royalG.addColorStop(0, '#5a32a3');
-    royalG.addColorStop(0.55, '#35196b');
-    royalG.addColorStop(1, '#1d0c40');
+    royalG.addColorStop(0, '#a62646');
+    royalG.addColorStop(0.52, '#421d6b');
+    royalG.addColorStop(1, '#1c0d3d');
     c.fillStyle = royalG;
     c.strokeStyle = INK;
     c.lineWidth = 2.8;
@@ -2699,7 +2633,6 @@ export function drawIconicBossCarriage(
     c.fill();
     c.stroke();
 
-    // Ornate Hammered-Gold Filigree Rim & Royal Crest Medallion
     c.fillStyle = '#ffcf56';
     c.strokeStyle = INK;
     c.lineWidth = 2;
@@ -2710,9 +2643,9 @@ export function drawIconicBossCarriage(
     c.fillRect(-carW + 4, -28, carW - 8, 4.5);
     c.strokeRect(-carW + 4, -28, carW - 8, 4.5);
 
-    // Embroidered Golden Starlight Constellation Arcs across the velvet hull
-    c.strokeStyle = 'rgba(255, 224, 128, 0.78)';
-    c.lineWidth = 1.6;
+    // Glowing Cyan-Gold Constellation Arc embroidered across the caboose hull!
+    c.strokeStyle = 'rgba(126, 246, 255, 0.85)';
+    c.lineWidth = 1.8;
     c.beginPath();
     c.moveTo(-carW + 18, -40);
     c.lineTo(-carW * 0.5, -46);
@@ -2725,7 +2658,7 @@ export function drawIconicBossCarriage(
       [-carW * 0.32, -35, 2.2],
       [-carW * 0.68, -35, 2.2],
     ]) {
-      c.fillStyle = '#fff2a6';
+      c.fillStyle = '#fff5b8';
       c.beginPath();
       c.arc(sx, sy, sr, 0, Math.PI * 2);
       c.fill();
@@ -2742,14 +2675,14 @@ export function drawIconicBossCarriage(
   c.strokeRect(-carW + 2, -24, carW - 4, 8);
 
   const wheelRimColor =
-    boss.enemyId === 'cubic_anomaly'
+    boss.enemyId === 'harmonic_resonator' || boss.enemyId === 'cubic_anomaly'
       ? '#2d99d6'
-      : boss.enemyId === 'harmonic_resonator'
-        ? '#d94885'
+      : boss.enemyId === 'elite_fourier'
+        ? '#5cb8f5'
         : boss.enemyId === 'elite_ode'
           ? '#2fb5a0'
           : boss.enemyId === 'optimization_boss'
-            ? '#7c48d6'
+            ? '#c92e54'
             : '#cf2a42';
 
   const wheelXs = [-carW + 28, -28];

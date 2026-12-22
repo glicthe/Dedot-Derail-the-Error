@@ -289,7 +289,7 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
           </div>
           <div className="pedestal-subrow">
             <span className="pedestal-name">
-              {combat.enemy.is_boss ? '♛ LORD SOMNUS' : `Target < ${combat.epsilon}`}
+              {combat.enemy.is_boss ? '♛ KONDUKTOR ASTRO-POM' : `Target < ${combat.epsilon}`}
             </span>
             {combat.active_shield > 0 && (
               <span className="pedestal-ward-pill">♪ Perisai {combat.active_shield.toFixed(0)}</span>

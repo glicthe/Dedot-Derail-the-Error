@@ -1,20 +1,34 @@
 /**
  * Entitas Volumetrik 2.5D — "Dedot: Derail the Error"
  * Seluruh tokoh digambar secara prosedural dengan shading volumetrik lembut,
- * rim-light hangat, tekstur kardus/kain/logam/anyaman, serta animasi penuh
- * (idle, attack/cast, hurt, death + efek lebur bara-emas).
+ * rim-light hangat, serta animasi penuh (idle, attack/cast, hurt, death + efek lebur bara-emas).
  *
  * - Hero: Dedot — Ksatria Kardus berzirah & helm kardus berjambul merah, bersenjata
  *   Busur-Tongkat Bintang Proyektor.
- * - Musuh Mainan (terhubung langsung dengan 6 modul komputasi numerik):
- *   1. Retro Tin-Bot Sentinel (Modul III — pencarian akar [a,b])
- *   2. Clockwork Cymbal Chimp (Modul III Elite — akar ganda / metode terbuka)
- *   3. Music-Box Harlequin (Modul II — deret harmonik & spektrum Fourier)
- *   4. Wicker-Basket Nightmare Bunny (Modul VII — koloni PDB / RK4 y(t))
- *   5. BOSS: LORD SOMNUS (Modul X — optimasi multi-lembah)
+ * - 11 Villain Mainan Berbasis Bioma (terhubung langsung dengan 6 modul komputasi numerik):
+ *   Wilayah 1: Choo-Choo Grim (Kereta Kayu Jahat), Kapten Nutcracker
+ *   Wilayah 2: Aero-Lipat IX (Pesawat Kertas), Kunci-Bot 99 (Robot Putar Kunci), Kaktus Boogie
+ *   Wilayah 3: Frosty Globe (Snow Globe Snowman), Matryoshka Trio, Tangram Morf (7 Keping Berubah)
+ *   Wilayah 4: Kapal Otok-Otok (Perahu Etek-Etek), Kotak Melodi (Kotak Musik Putar Balerina)
+ *   Wilayah 5 (BOSS): KONDUKTOR ASTRO-POM (Mechatron Proyektor Rasi Bintang Dinamis!)
  */
 
 import type { EnemyData } from '../types/game.ts';
+import {
+  drawBoogieCactusBoss,
+  drawEvilWoodTrainBoss,
+  drawNutcrackerBoss,
+  drawPaperPlaneBoss,
+  drawWindupRobotBoss,
+} from './villains/VillainsW1W2.ts';
+import {
+  drawMatryoshkaBoss,
+  drawOtokBoatBoss,
+  drawSnowGlobeBoss,
+  drawSpinningMusicBoxBoss,
+  drawTangramMorphBoss,
+} from './villains/VillainsW3W4.ts';
+import { drawAstroPomBoss } from './villains/BossAstroPom.ts';
 
 export type NightmaryAnimKind = 'idle' | 'cast' | 'attack' | 'block' | 'hurt' | 'victory' | 'death';
 
@@ -108,84 +122,6 @@ function drawDizzyStars(ctx: CanvasRenderingContext2D, cx: number, cy: number, t
     ctx.fill();
     ctx.stroke();
   }
-  ctx.restore();
-}
-
-function drawGlowingButtonEye(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  r: number,
-  mode: 'idle' | 'attack' | 'hurt' | 'death',
-  glowCol = GOLD,
-  time = 0,
-): void {
-  ctx.save();
-  if (mode === 'hurt' || mode === 'death') {
-    // Kancing retak / berputar pusing saat terkena hit atau tumbang!
-    ctx.translate(x + (mode === 'hurt' ? Math.sin(time * 36) * 2.5 : 0), y + (mode === 'death' ? 4 : 0));
-    ctx.rotate(mode === 'death' ? 0.55 : time * 8);
-    ctx.fillStyle = '#3b2e4d';
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.arc(0, 0, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    // Mata spiral/X pusing!
-    ctx.strokeStyle = '#ffd166';
-    ctx.lineWidth = 2.4;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-r * 0.45, -r * 0.45);
-    ctx.lineTo(r * 0.45, r * 0.45);
-    ctx.moveTo(r * 0.45, -r * 0.45);
-    ctx.lineTo(-r * 0.45, r * 0.45);
-    ctx.stroke();
-    ctx.restore();
-    return;
-  }
-
-  const isAtk = mode === 'attack';
-  const activeGlow = isAtk ? '#ff3b4f' : glowCol;
-  // Halo pendar mata yang menegangkan!
-  const halo = ctx.createRadialGradient(x, y, r * 0.2, x, y, r * (isAtk ? 2.4 : 1.75));
-  halo.addColorStop(0, activeGlow);
-  halo.addColorStop(1, 'rgba(255, 100, 60, 0)');
-  ctx.fillStyle = halo;
-  ctx.beginPath();
-  ctx.arc(x, y, r * (isAtk ? 2.4 : 1.75), 0, Math.PI * 2);
-  ctx.fill();
-
-  // Tubuh kancing mengilap
-  const btnG = ctx.createRadialGradient(x - r * 0.25, y - r * 0.25, r * 0.1, x, y, r);
-  btnG.addColorStop(0, isAtk ? '#fff0a8' : '#fff4c2');
-  btnG.addColorStop(0.55, activeGlow);
-  btnG.addColorStop(1, '#4a2130');
-  ctx.fillStyle = btnG;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.arc(x, y, r, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Jahitan silang X khas boneka Monki!
-  ctx.strokeStyle = '#241529';
-  ctx.lineWidth = 2.4;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(x - r * 0.42, y - r * 0.42);
-  ctx.lineTo(x + r * 0.42, y + r * 0.42);
-  ctx.moveTo(x + r * 0.42, y - r * 0.42);
-  ctx.lineTo(x - r * 0.42, y + r * 0.42);
-  ctx.stroke();
-
-  // Kilau titik plastik
-  ctx.fillStyle = 'rgba(255,255,255,0.75)';
-  ctx.beginPath();
-  ctx.arc(x - r * 0.32, y - r * 0.34, r * 0.22, 0, Math.PI * 2);
-  ctx.fill();
   ctx.restore();
 }
 
@@ -1206,800 +1142,7 @@ export function drawCardboardKnightBabyOverShoulder(
 }
 
 // ============================================================================
-// 2. MUSUH 1 — RETRO TIN-BOT SENTINEL (Mod 3 Std — Terinspirasi orig_11.jpg!)
-// ============================================================================
-
-function drawRetroTinBot(ctx: CanvasRenderingContext2D, st: NightmaryEntityState): void {
-  const mode = st.anim === 'attack' ? 'attack' : st.anim === 'hurt' ? 'hurt' : st.anim === 'death' ? 'death' : 'idle';
-  const hover = Math.sin(st.time * 2.8) * 3;
-  const clawSpread = 52 + st.bracketSpanNorm * 28;
-
-  // Kaki logam berat menapak lantai
-  for (const fx of [-28, 28]) {
-    const legG = ctx.createLinearGradient(fx - 14, -44, fx + 14, 0);
-    legG.addColorStop(0, '#4472c4');
-    legG.addColorStop(1, '#1d3263');
-    ctx.fillStyle = legG;
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.roundRect(fx - 13, -46, 26, 44, 6);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#c43242';
-    ctx.beginPath();
-    ctx.roundRect(fx - 18, -12, 36, 12, 5);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Lengan capit logam menjepit interval [a, b]!
-  for (const [sign, lbl] of [
-    [-1, 'a'],
-    [1, 'b'],
-  ] as const) {
-    const cx = sign * clawSpread;
-    const cy = -92 + hover + (mode === 'attack' ? -24 : 0);
-    ctx.save();
-    ctx.strokeStyle = '#314d8a';
-    ctx.lineWidth = 10;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(sign * 42, -104);
-    ctx.lineTo(cx, cy);
-    ctx.stroke();
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.4;
-    ctx.fillStyle = '#e04252';
-    ctx.beginPath();
-    ctx.arc(cx, cy, 17, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = GOLD;
-    ctx.font = '700 14px "Fredoka", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(lbl, cx, cy + 1);
-    ctx.restore();
-  }
-
-  // Badan Kotak Kaleng Merah-Biru Berkilau Logam
-  ctx.save();
-  ctx.translate(0, hover);
-  const bodyG = ctx.createLinearGradient(-48, -138, 48, -44);
-  bodyG.addColorStop(0, '#e84a58');
-  bodyG.addColorStop(0.55, '#b6283a');
-  bodyG.addColorStop(1, '#5c1426');
-  ctx.fillStyle = bodyG;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.roundRect(-48, -136, 96, 94, 12);
-  ctx.fill();
-  ctx.stroke();
-
-  // Panel pengukur galat kuningan di dada (jarum bergetar liar sesuai errorNorm!)
-  ctx.fillStyle = '#1b1d30';
-  ctx.beginPath();
-  ctx.roundRect(-34, -120, 68, 44, 8);
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.arc(0, -84, 24, Math.PI * 1.1, Math.PI * 1.9);
-  ctx.stroke();
-  const needleAng = -Math.PI * 0.85 + st.errorNorm * Math.PI * 0.75 + Math.sin(st.time * 18) * st.errorNorm * 0.14;
-  ctx.strokeStyle = '#ff4b5c';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(0, -84);
-  ctx.lineTo(Math.cos(needleAng) * 22, -84 + Math.sin(needleAng) * 22);
-  ctx.stroke();
-
-  // Kepala Robot Kaleng Biru + Antena Berkilat Listrik!
-  const headG = ctx.createLinearGradient(-40, -204, 40, -140);
-  headG.addColorStop(0, '#5a8ce0');
-  headG.addColorStop(0.6, '#2d4f94');
-  headG.addColorStop(1, '#182852');
-  ctx.fillStyle = headG;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.roundRect(-38, -202, 76, 62, 12);
-  ctx.fill();
-  ctx.stroke();
-
-  // Antena berpijar di puncak kepala
-  ctx.strokeStyle = '#c8d6f0';
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(0, -202);
-  ctx.lineTo(0, -226);
-  ctx.stroke();
-  const bulbCol = mode === 'attack' ? '#ff3b4f' : GOLD;
-  const bg = ctx.createRadialGradient(0, -230, 2, 0, -230, 22);
-  bg.addColorStop(0, '#ffffff');
-  bg.addColorStop(0.4, bulbCol);
-  bg.addColorStop(1, 'rgba(255, 90, 90, 0)');
-  ctx.fillStyle = bg;
-  ctx.beginPath();
-  ctx.arc(0, -230, 22, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Mata Kaca Menyala Ekspresif!
-  drawGlowingButtonEye(ctx, -17, -176, 11, mode, '#ffe169', st.time);
-  drawGlowingButtonEye(ctx, 17, -176, 11, mode, '#ffe169', st.time);
-
-  // Rahang Kisi Mulut Logam (terbuka lebar merah menyala saat serang / rusak saat hurt!)
-  ctx.fillStyle = mode === 'attack' ? '#ff3b4f' : mode === 'hurt' ? '#3a2234' : '#f2d98d';
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.roundRect(-24, -158, 48, mode === 'attack' ? 16 : 11, 4);
-  ctx.fill();
-  ctx.stroke();
-  for (let gx = -14; gx <= 14; gx += 7) {
-    ctx.beginPath();
-    ctx.moveTo(gx, -158);
-    ctx.lineTo(gx, -158 + (mode === 'attack' ? 16 : 11));
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  if (mode === 'hurt' || mode === 'death') {
-    drawDizzyStars(ctx, 0, -228, st.time);
-  }
-}
-
-// ============================================================================
-// 3. MUSUH 2 — CLOCKWORK CYMBAL CHIMP (Mod 3 Elite)
-// ============================================================================
-
-function drawCymbalChimp(ctx: CanvasRenderingContext2D, st: NightmaryEntityState): void {
-  const mode = st.anim === 'attack' ? 'attack' : st.anim === 'hurt' ? 'hurt' : st.anim === 'death' ? 'death' : 'idle';
-  const keySpin = st.time * (3.2 + st.errorNorm * 5.5);
-  const clap = mode === 'attack' ? Math.abs(Math.sin(st.animT * Math.PI * 4)) : Math.abs(Math.sin(st.time * 3.5)) * 0.45;
-
-  // Kunci Putar Kuningan Raksasa di Punggung
-  ctx.save();
-  ctx.translate(46, -116);
-  ctx.rotate(-0.35);
-  ctx.fillStyle = GOLD;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.roundRect(-16, -6, 22, 12, 4);
-  ctx.fill();
-  ctx.stroke();
-  ctx.scale(1, Math.abs(Math.cos(keySpin)) * 0.72 + 0.28);
-  ctx.beginPath();
-  subEllipse(ctx, 16, -16, 16, 12);
-  subEllipse(ctx, 16, 16, 16, 12);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-
-  // Badan Monyet Mainan Berompi Merah Beludru
-  const torsoG = ctx.createRadialGradient(-10, -96, 10, 0, -82, 66);
-  torsoG.addColorStop(0, '#c23b4e');
-  torsoG.addColorStop(0.7, '#7c1c30');
-  torsoG.addColorStop(1, '#360d1c');
-  ctx.fillStyle = torsoG;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.roundRect(-44, -124, 88, 114, 24);
-  ctx.fill();
-  ctx.stroke();
-  // Kancing emas rompi
-  ctx.fillStyle = GOLD;
-  for (const by of [-98, -74, -50]) {
-    ctx.beginPath();
-    ctx.arc(0, by, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Kepala Monyet Mekanis Menyeramkan
-  ctx.save();
-  ctx.translate(0, -162 + (mode === 'attack' ? -6 : 0));
-  for (const sx of [-42, 42]) {
-    ctx.fillStyle = '#5c3b2e';
-    ctx.beginPath();
-    ctx.arc(sx, 0, 18, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#d99e82';
-    ctx.beginPath();
-    ctx.arc(sx, 0, 10, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const furG = ctx.createRadialGradient(-10, -14, 8, 0, 0, 46);
-  furG.addColorStop(0, '#784e3d');
-  furG.addColorStop(1, '#331e1c');
-  ctx.fillStyle = furG;
-  ctx.beginPath();
-  ctx.arc(0, 0, 42, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Wajah & Rahang Taring Mekanis!
-  ctx.fillStyle = '#e7bd9d';
-  ctx.beginPath();
-  ctx.ellipse(0, 12, 32, 24, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  drawGlowingButtonEye(ctx, -16, -6, 11.5, mode, '#9bff59', st.time);
-  drawGlowingButtonEye(ctx, 16, -6, 11.5, mode, '#9bff59', st.time);
-
-  // Gigi menyeringai lebar!
-  ctx.fillStyle = mode === 'attack' ? '#400b18' : '#ffffff';
-  ctx.beginPath();
-  ctx.roundRect(-22, 12, 44, mode === 'attack' ? 18 : 13, 6);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#fff9ea';
-  for (let tx = -16; tx <= 16; tx += 8) {
-    ctx.fillRect(tx - 3, 13, 6, 6);
-  }
-
-  // Topi Fez Merah di Atas Kepala
-  ctx.fillStyle = CRIMSON;
-  ctx.beginPath();
-  ctx.moveTo(-22, -34);
-  ctx.lineTo(-14, -60);
-  ctx.lineTo(14, -60);
-  ctx.lineTo(22, -34);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-
-  // Sepasang Simbal Kuningan Raksasa Beradu!
-  const cymDist = 56 - clap * 42;
-  for (const sign of [-1, 1] as const) {
-    ctx.save();
-    ctx.translate(sign * cymDist, -94);
-    ctx.rotate(sign * (0.28 - clap * 0.22));
-    const cg = ctx.createRadialGradient(-4, -10, 4, 0, 0, 32);
-    cg.addColorStop(0, '#fff5b8');
-    cg.addColorStop(0.6, '#e5a928');
-    cg.addColorStop(1, '#7a4d0e');
-    ctx.fillStyle = cg;
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, 11, 34, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  if (mode === 'hurt' || mode === 'death') drawDizzyStars(ctx, 0, -228, st.time);
-}
-
-// ============================================================================
-// 4. MUSUH 3 — MUSIC-BOX HARLEQUIN (Mod 2: Wave Shield + Rhythm Rings!)
-// ============================================================================
-
-function drawMusicBoxHarlequin(ctx: CanvasRenderingContext2D, st: NightmaryEntityState): void {
-  const mode = st.anim === 'attack' ? 'attack' : st.anim === 'hurt' ? 'hurt' : st.anim === 'death' ? 'death' : 'idle';
-  const waveAmp = st.activeWaveShield > 0 ? 1.0 : 0.14;
-
-  // 3 Cincin Ritme Nightmary Rhymes (Kuning Parry / Biru Dodge / Merah Bahaya — Fourier k=3,5,7!)
-  ctx.save();
-  ctx.translate(0, -118);
-  const ringCols = [GOLD, SKY, CRIMSON];
-  for (let idx = 0; idx < 3; idx++) {
-    const kFreq = 3 + idx * 2;
-    const baseR = 76 + idx * 17;
-    ctx.strokeStyle = ringCols[idx];
-    ctx.globalAlpha = st.activeWaveShield > 0 ? 0.85 - idx * 0.14 : 0.2;
-    ctx.lineWidth = st.activeWaveShield > 0 ? 3.8 : 1.6;
-    ctx.beginPath();
-    for (let i = 0; i <= 72; i++) {
-      const th = (i / 72) * Math.PI * 2;
-      const rr = baseR + Math.sin(kFreq * th + st.time * (2.8 + idx)) * (5 + idx * 2.5) * waveAmp;
-      const px = Math.cos(th) * rr;
-      const py = Math.sin(th) * rr * 0.85;
-      if (i === 0) ctx.moveTo(px, py);
-      else ctx.lineTo(px, py);
-    }
-    ctx.closePath();
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // Kotak Musik Kayu Gelap Berukir Emas
-  const boxG = ctx.createLinearGradient(-56, -78, 56, 0);
-  boxG.addColorStop(0, '#5c3c68');
-  boxG.addColorStop(0.5, '#352044');
-  boxG.addColorStop(1, '#1c1028');
-  ctx.fillStyle = boxG;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.roundRect(-56, -76, 112, 72, 10);
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 2;
-  ctx.strokeRect(-48, -68, 96, 56);
-
-  // Badan & Kepala Badut Harlequin Melayang dari Kotak Musik!
-  const sway = Math.sin(st.time * 3.1) * 9;
-  ctx.save();
-  ctx.translate(sway, -150 + Math.sin(st.time * 4) * 5);
-
-  // Kerah renda ungu-emas
-  ctx.fillStyle = '#6c3ea6';
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.moveTo(-42, 42);
-  ctx.lineTo(-22, 72);
-  ctx.lineTo(0, 52);
-  ctx.lineTo(22, 72);
-  ctx.lineTo(42, 42);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Topi tanduk badut kembar dengan lonceng kuningan
-  for (const [sign, col] of [
-    [-1, '#d9384a'],
-    [1, '#3268c8'],
-  ] as const) {
-    ctx.fillStyle = col;
-    ctx.beginPath();
-    ctx.moveTo(0, -26);
-    ctx.quadraticCurveTo(sign * 42, -62, sign * 58, -14);
-    ctx.quadraticCurveTo(sign * 30, -8, sign * 14, -18);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = GOLD;
-    ctx.beginPath();
-    ctx.arc(sign * 58, -10, 8, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Wajah porselen boneka retak halus
-  const maskG = ctx.createRadialGradient(-8, -10, 6, 0, 0, 40);
-  maskG.addColorStop(0, '#fffaf0');
-  maskG.addColorStop(0.75, '#e2d6ee');
-  maskG.addColorStop(1, '#9c8bb8');
-  ctx.fillStyle = maskG;
-  ctx.beginPath();
-  ctx.arc(0, 0, 36, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  drawGlowingButtonEye(ctx, -14, -4, 10.5, mode, GOLD, st.time);
-  drawGlowingButtonEye(ctx, 14, -4, 10.5, mode, GOLD, st.time);
-
-  // Senyum jahitan sabit lebar menyeramkan!
-  ctx.strokeStyle = mode === 'attack' ? CRIMSON : '#2e1538';
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(0, 8, 17, 0.15, Math.PI - 0.15);
-  ctx.stroke();
-  ctx.restore();
-
-  if (mode === 'hurt' || mode === 'death') drawDizzyStars(ctx, sway, -216, st.time);
-}
-
-// ============================================================================
-// 5. MUSUH 4 — WICKER-BASKET NIGHTMARE BUNNY (Mod 7 ODE — Inspirasi orig_11.jpg!)
-// ============================================================================
-
-function drawWickerBasketBunny(ctx: CanvasRenderingContext2D, st: NightmaryEntityState): void {
-  const mode = st.anim === 'attack' ? 'attack' : st.anim === 'hurt' ? 'hurt' : st.anim === 'death' ? 'death' : 'idle';
-  const ratio = Math.max(0.25, Math.min(2.4, st.odeRatio));
-  const critterCount = Math.max(1, Math.min(7, Math.round(1.5 + ratio * 2.5)));
-  const loomY = -98 - Math.min(34, ratio * 15) + Math.sin(st.time * 2.6) * 4;
-
-  // ---- Kelinci Plushie Raksasa Mengintip dari Dalam Keranjang Anyaman! ----
-  ctx.save();
-  ctx.translate(0, loomY);
-
-  // Telinga kelinci panjang (terkulai saat hurt/death!)
-  const earDroop = mode === 'hurt' || mode === 'death' ? 0.55 : 0;
-  for (const sign of [-1, 1] as const) {
-    ctx.save();
-    ctx.translate(sign * 22, -40);
-    ctx.rotate(sign * (0.16 + earDroop));
-    const earG = ctx.createLinearGradient(0, -68, 0, 0);
-    earG.addColorStop(0, '#e3a8f2');
-    earG.addColorStop(1, '#9d62b8');
-    ctx.fillStyle = earG;
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.ellipse(0, -34, 15, 42, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#e06aa8';
-    ctx.beginPath();
-    ctx.ellipse(0, -32, 8, 29, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // Kepala Kelinci Plushie Berkilau Rim-Light
-  const headG = ctx.createRadialGradient(-12, -16, 10, 0, 0, 56);
-  headG.addColorStop(0, '#f4d0ff');
-  headG.addColorStop(0.65, '#b87cd4');
-  headG.addColorStop(1, '#5d3478');
-  ctx.fillStyle = headG;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 52, 46, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  drawGlowingButtonEye(ctx, -20, -4, 11.5, mode, '#ff9ef7', st.time);
-  drawGlowingButtonEye(ctx, 20, -4, 11.5, mode, '#ff9ef7', st.time);
-
-  // Hidung jahit & mulut menganga saat menyerang
-  ctx.fillStyle = '#e05896';
-  ctx.beginPath();
-  ctx.moveTo(-7, 8);
-  ctx.lineTo(7, 8);
-  ctx.lineTo(0, 15);
-  ctx.closePath();
-  ctx.fill();
-  if (mode === 'attack') {
-    ctx.fillStyle = '#2d0c24';
-    ctx.beginPath();
-    ctx.ellipse(0, 25, 16, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // ---- Koloni Mainan Mini Bermata Menyala Meluap dari Keranjang (ODE y(t)!) ----
-  for (let i = 0; i < critterCount; i++) {
-    const frac = critterCount === 1 ? 0.5 : i / (critterCount - 1);
-    const cx = -50 + frac * 100;
-    const cy = -86 - (i % 2) * 16 + Math.sin(st.time * 4.2 + i * 1.4) * 5;
-    ctx.save();
-    ctx.fillStyle = i % 2 === 0 ? '#f7c548' : '#70c4f5';
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#ff3b4f';
-    ctx.beginPath();
-    subCircle(ctx, cx - 4, cy - 2, 2.5);
-    subCircle(ctx, cx + 4, cy - 2, 2.5);
-    ctx.fill();
-    ctx.restore();
-  }
-
-  // ---- Keranjang Anyaman Rotan Besar (persis orig_11.jpg!) ----
-  ctx.save();
-  const wickG = ctx.createLinearGradient(-68, -86, 68, 0);
-  wickG.addColorStop(0, '#c48d5c');
-  wickG.addColorStop(0.55, '#8f5d38');
-  wickG.addColorStop(1, '#4b2c1a');
-  ctx.fillStyle = wickG;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.moveTo(-66, -82);
-  ctx.lineTo(66, -82);
-  ctx.lineTo(54, -4);
-  ctx.lineTo(-54, -4);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Tekstur anyaman rotan bersilang!
-  ctx.save();
-  ctx.clip();
-  ctx.strokeStyle = 'rgba(46, 24, 12, 0.45)';
-  ctx.lineWidth = 2;
-  for (let wy = -74; wy < 0; wy += 10) {
-    ctx.beginPath();
-    ctx.moveTo(-70, wy);
-    ctx.lineTo(70, wy);
-    ctx.stroke();
-  }
-  for (let wx = -60; wx <= 60; wx += 14) {
-    ctx.beginPath();
-    ctx.moveTo(wx, -84);
-    ctx.lineTo(wx * 0.85, 0);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // Bibir anyaman tebal + tag rasio ODE
-  ctx.fillStyle = '#d49d68';
-  ctx.beginPath();
-  ctx.roundRect(-70, -90, 140, 14, 7);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#251c33';
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.roundRect(-34, -56, 68, 26, 10);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = GOLD;
-  ctx.font = '700 12px "JetBrains Mono", monospace';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(`y=${ratio.toFixed(1)}×`, 0, -43);
-  ctx.restore();
-
-  if (mode === 'hurt' || mode === 'death') drawDizzyStars(ctx, 0, loomY - 68, st.time);
-}
-
-// ============================================================================
-// 6. FINAL BOSS — KING MONKI: PENGUASA BONEKA TENGAH MALAM (Homage ref_3.png!)
-// ============================================================================
-
-function drawKingMonkiBoss(ctx: CanvasRenderingContext2D, st: NightmaryEntityState): void {
-  const mode = st.anim === 'attack' ? 'attack' : st.anim === 'hurt' ? 'hurt' : st.anim === 'death' ? 'death' : 'idle';
-  const spin = st.time * 1.1;
-
-  // Bintang-bintang ritme 3D mengorbit King Monki (belakang -> depan!)
-  const charms = [0, 1, 2, 3].map((i) => {
-    const a = spin + (i * Math.PI) / 2;
-    return {
-      ox: Math.cos(a) * 92,
-      oz: Math.sin(a),
-      oy: -158 + Math.sin(a) * 24 + Math.sin(st.time * 3 + i) * 5,
-      col: i % 2 === 0 ? GOLD : i === 1 ? CRIMSON : SKY,
-    };
-  });
-  const drawCharm = (c: (typeof charms)[number]) => {
-    ctx.save();
-    ctx.translate(c.ox, c.oy);
-    const sc = 0.72 + (c.oz + 1) * 0.22;
-    ctx.scale(sc, sc);
-    ctx.fillStyle = c.col;
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.2;
-    drawStar(ctx, 0, 0, 15, 6.5, 5, st.time);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  };
-
-  charms.filter((c) => c.oz <= 0).forEach(drawCharm);
-
-  // ---- Menara Balok & Jungkat-Jungkit Neraca Minimum Lokal vs Global LIVE! ----
-  ctx.save();
-  ctx.translate(0, -14);
-  ctx.rotate(st.balanceTilt * 0.22);
-  ctx.fillStyle = '#3a2b54';
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.roundRect(-78, -6, 156, 12, 6);
-  ctx.fill();
-  ctx.stroke();
-  // Bola emas keseimbangan bergeser sesuai posisi x!
-  ctx.fillStyle = GOLD;
-  ctx.strokeStyle = OUTLINE;
-  ctx.beginPath();
-  ctx.arc(st.balanceTilt * 52, -13, 9, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-
-  // ---- Ekor Monyet Melingkar Berujung Bintang Emas (persis ref_3.png!) ----
-  ctx.save();
-  ctx.strokeStyle = '#754834';
-  ctx.lineWidth = 10;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(32, -46);
-  ctx.bezierCurveTo(84, -34, 96, -88, 66, -98);
-  ctx.stroke();
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 2.4;
-  ctx.fillStyle = GOLD;
-  drawStar(ctx, 64, -98, 12, 5.5, 5, st.time * 1.4);
-  ctx.fill();
-  ctx.stroke();
-  ctx.restore();
-
-  // ---- Tubuh Boneka Jahit King Monki + Jubah Merah Berkancing Emas ----
-  const bodyY = -92 + Math.sin(st.time * 2.4) * 4;
-  ctx.save();
-  ctx.translate(0, bodyY);
-
-  // Jubah merah robek di belakang
-  ctx.fillStyle = '#b02438';
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 2.8;
-  ctx.beginPath();
-  ctx.moveTo(-42, -32);
-  ctx.lineTo(-68, 66);
-  ctx.lineTo(-30, 56);
-  ctx.lineTo(0, 70);
-  ctx.lineTo(30, 56);
-  ctx.lineTo(68, 66);
-  ctx.lineTo(42, -32);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Badan boneka cokelat jahit dengan tambalan bintang & mahkota dada!
-  const bodyG = ctx.createRadialGradient(-12, -12, 10, 0, 12, 62);
-  bodyG.addColorStop(0, '#b37652');
-  bodyG.addColorStop(0.65, '#7a4732');
-  bodyG.addColorStop(1, '#3e201a');
-  ctx.fillStyle = bodyG;
-  ctx.beginPath();
-  ctx.ellipse(0, 14, 44, 52, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Perut tambalan krem + mahkota bordir emas (persis ref_3.png!)
-  ctx.fillStyle = '#f5dec2';
-  ctx.beginPath();
-  ctx.ellipse(0, 18, 28, 30, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = '#ff9f1c';
-  ctx.lineWidth = 2.8;
-  ctx.beginPath();
-  ctx.moveTo(-12, 26);
-  ctx.lineTo(-14, 10);
-  ctx.lineTo(-5, 18);
-  ctx.lineTo(0, 8);
-  ctx.lineTo(5, 18);
-  ctx.lineTo(14, 10);
-  ctx.lineTo(12, 26);
-  ctx.closePath();
-  ctx.stroke();
-
-  // Syal merah + Kancing X Kuning Ikonik di Leher!
-  ctx.fillStyle = CRIMSON;
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 2.6;
-  ctx.beginPath();
-  ctx.roundRect(-36, -38, 72, 20, 10);
-  ctx.fill();
-  ctx.stroke();
-  drawGlowingButtonEye(ctx, 0, -28, 10, 'idle', GOLD, st.time);
-
-  // Tangan Besar King Monki (dengan telapak berstempel target & mahkota seperti ref_3.png!)
-  const armRaise = mode === 'attack' ? -44 : Math.sin(st.time * 3) * 8;
-  for (const sign of [-1, 1] as const) {
-    ctx.save();
-    ctx.translate(sign * 58, -8 + armRaise);
-    ctx.rotate(sign * (mode === 'attack' ? -0.45 : 0.2));
-    ctx.fillStyle = '#8b543c';
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.arc(0, 0, 22, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#f5dec2';
-    ctx.beginPath();
-    ctx.arc(0, 0, 14, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = sign < 0 ? SKY : CRIMSON;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.arc(0, 0, 7, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  // ---- KEPALA KING MONKI BERJAMBUL API WARNA-WARNI & MATA KANCING X MENYALA! ----
-  ctx.save();
-  ctx.translate(0, -78);
-
-  // Kuping bundar besar bergaris warna-warni!
-  for (const sign of [-1, 1] as const) {
-    ctx.fillStyle = '#8b543c';
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.8;
-    ctx.beginPath();
-    ctx.arc(sign * 46, -4, 24, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = sign < 0 ? GOLD : '#ff85a2';
-    ctx.beginPath();
-    ctx.arc(sign * 46, -4, 14, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Jambul api plushie warna-warni di puncak kepala (persis ref_3.png!)
-  const crestCols = [SKY, CRIMSON, '#ff9f1c', GOLD];
-  crestCols.forEach((col, i) => {
-    ctx.fillStyle = col;
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(-18 + i * 10, -36);
-    ctx.quadraticCurveTo(-24 + i * 16, -86, 4 + i * 12, -56);
-    ctx.lineTo(10 + i * 6, -34);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  });
-
-  // Kepala bulat boneka jahit + garis jahitan vertikal di tengah dahi!
-  const kHeadG = ctx.createRadialGradient(-10, -14, 8, 0, 0, 50);
-  kHeadG.addColorStop(0, '#c2835c');
-  kHeadG.addColorStop(0.7, '#875038');
-  kHeadG.addColorStop(1, '#42221c');
-  ctx.fillStyle = kHeadG;
-  ctx.beginPath();
-  ctx.arc(0, 0, 46, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Topeng wajah krem + jahitan
-  ctx.fillStyle = '#fae5cc';
-  ctx.beginPath();
-  ctx.ellipse(0, 10, 38, 28, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.strokeStyle = '#6c3e2c';
-  ctx.lineWidth = 1.8;
-  ctx.setLineDash([4, 3]);
-  ctx.beginPath();
-  ctx.moveTo(0, -44);
-  ctx.lineTo(0, 14);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  // MATA KANCING X MENYALA IKONIK KING MONKI!
-  drawGlowingButtonEye(ctx, -18, -2, 13.5, mode, GOLD, st.time);
-  drawGlowingButtonEye(ctx, 18, -2, 13.5, mode, GOLD, st.time);
-
-  // Senyum jahit jahil / raungan buas saat attack!
-  if (mode === 'attack') {
-    ctx.fillStyle = '#330816';
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.6;
-    ctx.beginPath();
-    ctx.ellipse(0, 22, 19, 13, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    for (const fx of [-10, 0, 10]) {
-      ctx.beginPath();
-      ctx.moveTo(fx - 4, 12);
-      ctx.lineTo(fx, 20);
-      ctx.lineTo(fx + 4, 12);
-      ctx.closePath();
-      ctx.fill();
-    }
-  } else {
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2.8;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(0, 14, 14, 0.2, Math.PI - 0.2);
-    ctx.stroke();
-  }
-  ctx.restore();
-  ctx.restore();
-
-  charms.filter((c) => c.oz > 0).forEach(drawCharm);
-  if (mode === 'hurt' || mode === 'death') drawDizzyStars(ctx, 0, -242, st.time);
-}
-
-// ============================================================================
-// DISPATCHER MUSUH NIGHTMARY TOYBOX
+// DISPATCHER 11 VILLAIN BERBASIS BIOMA — DEDOT: DERAIL THE ERROR
 // ============================================================================
 
 export function drawNightmaryEnemy(
@@ -2012,30 +1155,76 @@ export function drawNightmaryEnemy(
 ): void {
   const k = animKinematics(st.anim, st.animT, -1);
   const breathe = Math.sin(st.time * 2.5 + 1.0);
-  // Musuh dibuat sedikit lebih raksasa & mengintimidasi (1.14x) dari Bayi Calx!
   const bossBoost = enemy.is_boss ? 1.18 : 1.08;
 
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale * bossBoost, scale * bossBoost);
 
-  drawFloorShadow(ctx, enemy.is_boss ? 82 : 70, 18, 0.56);
+  drawFloorShadow(ctx, enemy.is_boss ? 86 : 72, 18, 0.56);
 
   ctx.save();
   ctx.translate(k.dx, k.dy);
   ctx.rotate(k.rot);
   ctx.scale(k.sx * (1 + breathe * 0.015), k.sy * (1 - breathe * 0.016));
 
-  if (enemy.is_boss || enemy.enemy_type === 'Optimization Boss') {
-    drawKingMonkiBoss(ctx, st);
-  } else if (enemy.enemy_type === 'Wave Shield') {
-    drawMusicBoxHarlequin(ctx, st);
-  } else if (enemy.enemy_type === 'ODE Growth') {
-    drawWickerBasketBunny(ctx, st);
-  } else if (enemy.is_elite) {
-    drawCymbalChimp(ctx, st);
-  } else {
-    drawRetroTinBot(ctx, st);
+  switch (enemy.enemy_id) {
+    // Wilayah 1: Padang Rumput Zamrud & Kebun Semanggi
+    case 'quad_sentinel':
+      drawEvilWoodTrainBoss(ctx, st);
+      break;
+    case 'exp_root':
+      drawNutcrackerBoss(ctx, st);
+      break;
+
+    // Wilayah 2: Bukit Kincir Zaitun · Sabana Jam Matahari · Gurun Ngarai Merah
+    case 'cubic_anomaly':
+      drawPaperPlaneBoss(ctx, st);
+      break;
+    case 'harmonic_resonator':
+      drawWindupRobotBoss(ctx, st);
+      break;
+    case 'trig_root':
+      drawBoogieCactusBoss(ctx, st);
+      break;
+
+    // Wilayah 3: Pegunungan Salju Alpin · Lembah Hutan Maple · Tebing Amber
+    case 'elite_fourier':
+      drawSnowGlobeBoss(ctx, st);
+      break;
+    case 'ode_swarm':
+      drawMatryoshkaBoss(ctx, st);
+      break;
+    case 'quartic_root':
+      drawTangramMorphBoss(ctx, st);
+      break;
+
+    // Wilayah 4: Teluk Laguna Koral · Teras Lavender Senja
+    case 'elite_ode':
+      drawOtokBoatBoss(ctx, st);
+      break;
+    case 'elite_cubic_steep':
+      drawSpinningMusicBoxBoss(ctx, st);
+      break;
+
+    // Wilayah 5 (BOSS): Puncak Gunung Kristal Ametis
+    case 'optimization_boss':
+      drawAstroPomBoss(ctx, st);
+      break;
+
+    default:
+      if (enemy.is_boss || enemy.enemy_type === 'Optimization Boss') {
+        drawAstroPomBoss(ctx, st);
+      } else if (enemy.enemy_type === 'Wave Shield') {
+        drawWindupRobotBoss(ctx, st);
+      } else if (enemy.enemy_type === 'ODE Growth') {
+        drawMatryoshkaBoss(ctx, st);
+      } else if (enemy.is_elite) {
+        drawSpinningMusicBoxBoss(ctx, st);
+      } else {
+        drawEvilWoodTrainBoss(ctx, st);
+      }
+      break;
   }
 
   // Rim-light lembut ruangan & kilat hantaman

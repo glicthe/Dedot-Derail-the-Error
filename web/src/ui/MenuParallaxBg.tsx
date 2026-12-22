@@ -1,5 +1,5 @@
 /**
- * 100% Code-Crafted 10-Layer Textured Storybook Parallax Diorama — "Dedot: Derail the Error"
+ * Diorama Parallax Storybook 10-Lapis Prosedural — "Dedot: Derail the Error"
  *
  * ZERO gambar generate AI! Seluruh tekstur (kertas cat air, batu pasir ashlar berukir,
  * serat kayu kenari, genteng terakota, rumput padang, awan volumetrik jahit, desa kayu,
@@ -111,11 +111,11 @@ const BOSS_CARS: Array<{
   scale: number;
   carWidth: number;
 }> = [
-  { enemyId: 'quad_sentinel', accent: '#f5be48', scale: 0.94, carWidth: 128 },
-  { enemyId: 'cubic_anomaly', accent: '#48b8f0', scale: 0.95, carWidth: 132 },
-  { enemyId: 'harmonic_resonator', accent: '#e878b2', scale: 0.96, carWidth: 134 },
+  { enemyId: 'exp_root', accent: '#f5be48', scale: 0.94, carWidth: 128 },
+  { enemyId: 'harmonic_resonator', accent: '#48b8f0', scale: 0.95, carWidth: 132 },
+  { enemyId: 'elite_fourier', accent: '#9ae8ff', scale: 0.96, carWidth: 134 },
   { enemyId: 'elite_ode', accent: '#4ee2c0', scale: 0.98, carWidth: 136 },
-  { enemyId: 'optimization_boss', accent: '#b788ff', scale: 1.04, carWidth: 148 },
+  { enemyId: 'optimization_boss', accent: '#7ef6ff', scale: 1.04, carWidth: 148 },
 ];
 
 /** Pre-bake static richly textured alpine mountains, hillside timber village, and carved stone viaduct. */
@@ -947,7 +947,7 @@ export const MenuParallaxBg: React.FC = () => {
       const liveRailY = viaDy + baked.railY;
 
       // =====================================================================
-      // LAYER 7 (0.76×): 100% CODE-CRAFTED VICTORIAN STEAM TRAIN (`DEDOT EXPRESS`)
+      // LAYER 7 (0.76×): KERETA UAP VICTORIA (`DEDOT EXPRESS`) + 5 GERBONG BOS BIOMA
       //                  + 5 CARVED WALNUT BOSS CARRIAGES!
       // =====================================================================
       {
@@ -990,7 +990,7 @@ export const MenuParallaxBg: React.FC = () => {
           }
         }
 
-        // Draw 5 COMPACT, BESPOKE, ULTRA-ICONIC BOSS CARRIAGES (ZERO per-frame CanvasPattern stall -> 60 FPS!)
+        // Gambar 5 gerbong bos tematik per wilayah bioma
         let nextCoupleX = locoInfo.rearCoupleX;
         for (let ci = 0; ci < BOSS_CARS.length; ci++) {
           const boss = BOSS_CARS[ci];
@@ -1007,26 +1007,26 @@ export const MenuParallaxBg: React.FC = () => {
           );
           nextCoupleX = carRes.rearCoupleX;
 
-          // Madame Carillon: drifting golden musical notes rising from her Music-Box Car!
-          if (boss.enemyId === 'harmonic_resonator') {
+          // Frosty Globe: drifting crystalline snowflakes rising from his Alpine Sleigh Car!
+          if (boss.enemyId === 'elite_fourier') {
             noteAcc += dt;
-            if (!reduced && noteAcc > 0.45 && carRes.bossX > -50 && carRes.bossX < w + 50) {
+            if (!reduced && noteAcc > 0.36 && carRes.bossX > -50 && carRes.bossX < w + 50) {
               noteAcc = 0;
               bossCharms.push({
-                x: carRes.bossX + (Math.random() - 0.5) * 26 * trainScale,
+                x: carRes.bossX + (Math.random() - 0.5) * 32 * trainScale,
                 y: carRes.bossY - 26 * trainScale,
                 vx: (Math.random() - 0.6) * 14 * trainScale,
-                vy: -(20 + Math.random() * 12) * trainScale,
-                glyph: Math.random() > 0.5 ? '♪' : '♫',
-                color: '#ffdf6e',
-                size: 15 * trainScale,
+                vy: -(16 + Math.random() * 12) * trainScale,
+                glyph: Math.random() > 0.5 ? '❄' : '✶',
+                color: '#d8f7ff',
+                size: 14 * trainScale,
                 life: 0,
                 maxLife: 1.6,
               });
             }
           }
 
-          // Kapten Quacken: iridescent soap bubbles rising from his Porcelain Bathtub Car!
+          // Kapal Otok-Otok: iridescent etek-etek water bubbles rising from its Lagoon Tank Car!
           if (boss.enemyId === 'elite_ode') {
             bubbleAcc += dt;
             if (!reduced && bubbleAcc > 0.24 && carRes.bossX > -50 && carRes.bossX < w + 50) {
@@ -1043,18 +1043,18 @@ export const MenuParallaxBg: React.FC = () => {
             }
           }
 
-          // Lord Somnus: twinkling starlight sparks rising from his Crescent-Moon Caboose!
+          // Konduktor Astro-Pom: twinkling constellation sparks rising from his Astral Caboose!
           if (boss.enemyId === 'optimization_boss') {
             starAcc += dt;
-            if (!reduced && starAcc > 0.36 && carRes.bossX > -50 && carRes.bossX < w + 50) {
+            if (!reduced && starAcc > 0.32 && carRes.bossX > -50 && carRes.bossX < w + 50) {
               starAcc = 0;
               bossCharms.push({
-                x: carRes.bossX + (Math.random() - 0.5) * 38 * trainScale,
-                y: carRes.bossY - 28 * trainScale,
+                x: carRes.bossX + (Math.random() - 0.5) * 42 * trainScale,
+                y: carRes.bossY - 30 * trainScale,
                 vx: (Math.random() - 0.5) * 12 * trainScale,
                 vy: -(18 + Math.random() * 12) * trainScale,
                 glyph: Math.random() > 0.4 ? '✦' : '★',
-                color: '#ffe680',
+                color: Math.random() > 0.45 ? '#7ef6ff' : '#ffe680',
                 size: 13 * trainScale,
                 life: 0,
                 maxLife: 1.5,
@@ -1145,7 +1145,7 @@ export const MenuParallaxBg: React.FC = () => {
           const alpha = (1 - ch.life / ch.maxLife) * 0.92;
           ctx.save();
           ctx.globalAlpha = alpha;
-          ctx.font = `700 ${Math.round(ch.size)}px "Fredoka", sans-serif`;
+          ctx.font = `700 ${Math.round(ch.size)}px "DynaPuff", sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.lineWidth = 3;

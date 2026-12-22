@@ -14,39 +14,39 @@ interface TitleScreenProps {
 const MODULES_OVERVIEW = [
   {
     mod: 'Modul II',
-    floor: 'Lantai 2–3',
+    floor: 'Wilayah 2–3',
     name: 'Deret Taylor & Fourier',
-    impact: 'Memperkecil galat sisa Rₙ(x) & mengurai 3–4 cincin nada Madame Carillon dan Konduktor Lonceng.',
+    impact: 'Memperkecil galat sisa Rₙ(x) & mengurai 3–4 cincin harmonik Kunci-Bot 99 dan ELITE Frosty Globe.',
   },
   {
     mod: 'Modul III',
-    floor: 'Lantai 1–2',
+    floor: 'Wilayah 1–2',
     name: 'Bisection & Newton-Raphson',
-    impact: 'Menjepit akar Sir Pendulus & Jack-o-Spring serta membidik garis singgung Volt-Bot 99.',
+    impact: 'Menjepit akar Choo-Choo Grim & Kapten Nutcracker serta menukik kurva Aero-Lipat IX & Kaktus Boogie.',
   },
   {
     mod: 'Modul V',
-    floor: 'Semua Lantai',
+    floor: 'Semua Wilayah',
     name: 'Integrasi Numerik',
     impact: 'Menumpuk blok luas (Persegi, Trapesium, Simpson 1/3) menjadi Perisai Parry Bintang Dedot.',
   },
   {
     mod: 'Modul VI',
-    floor: 'Lantai 3–4',
+    floor: 'Wilayah 3–4',
     name: 'Turunan Numerik',
-    impact: 'Beda Maju (Intip), Beda Mundur (Ulang), dan Beda Terpusat (2× Panah Bintang Kritikal).',
+    impact: 'Beda Maju (Intip), Beda Mundur (Ulang), dan Beda Terpusat menghadapi Tangram Morf & Kotak Melodi.',
   },
   {
     mod: 'Modul VII',
-    floor: 'Lantai 3–4',
+    floor: 'Wilayah 3–4',
     name: 'PDB Euler & RK4',
-    impact: 'Meredam luapan Skuadron Bebek Putar & pusaran gelembung ELITE Kapten Quacken.',
+    impact: 'Meredam koloni Matryoshka Trio & laju gelembung uap ELITE Kapal Otok-Otok di Laguna Koral.',
   },
   {
     mod: 'Modul X',
-    floor: 'Lantai 5 · BOSS',
+    floor: 'Wilayah 5 · BOSS',
     name: 'GD & Simulated Annealing',
-    impact: 'Menaklukkan BOSS LORD SOMNUS & melompati jebakan Minimum Lokal menuju Global Minimum.',
+    impact: 'Menaklukkan BOSS KONDUKTOR ASTRO-POM & melompati jebakan Minimum Lokal menuju Global Minimum.',
   },
 ];
 
