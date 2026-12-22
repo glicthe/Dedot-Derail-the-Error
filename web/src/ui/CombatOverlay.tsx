@@ -1,7 +1,12 @@
 import React, { useEffect, useRef } from 'react';
 import { soundEngine } from '../audio/SoundEngine.ts';
 import type { HudDomRefs } from '../scene/StageController.ts';
-import type { CardData, CombatPayload, FloatingLabelItem } from '../types/game.ts';
+import type {
+  CardData,
+  CombatPayload,
+  FloatingLabelItem,
+  HintCardRecommendation,
+} from '../types/game.ts';
 import { CardHand } from './CardHand.tsx';
 
 interface CombatOverlayProps {
@@ -11,6 +16,9 @@ interface CombatOverlayProps {
   muted: boolean;
   highlightedIndices: number[];
   hoveredCard?: CardData | null;
+  nudgeRecommendation?: HintCardRecommendation | null;
+  onDismissHintNudge?: () => void;
+  onFocusNudgeCard?: (handIndex: number) => void;
   onBindHudRefs: (refs: HudDomRefs) => void;
   onPlayCard: (index: number) => void;
   onHoverCard?: (card: CardData | null) => void;
@@ -55,6 +63,9 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
   muted,
   highlightedIndices,
   hoveredCard = null,
+  nudgeRecommendation = null,
+  onDismissHintNudge,
+  onFocusNudgeCard,
   onBindHudRefs,
   onPlayCard,
   onHoverCard,
@@ -341,6 +352,9 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
         exhaustCount={combat.exhaust_count}
         disabled={busy || combat.is_victory || combat.is_defeat}
         highlightedIndices={highlightedIndices}
+        nudgeRecommendation={!combat.is_victory && !combat.is_defeat ? nudgeRecommendation : null}
+        onDismissHintNudge={onDismissHintNudge}
+        onFocusNudgeCard={onFocusNudgeCard}
         onPlayCard={onPlayCard}
         onHoverCard={onHoverCard}
       />

@@ -1,6 +1,6 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { soundEngine } from '../audio/SoundEngine.ts';
-import type { CardData } from '../types/game.ts';
+import type { CardData, HintCardRecommendation } from '../types/game.ts';
 import { CardSvgArt } from './CardSvgArt.tsx';
 
 interface CardHandProps {
@@ -12,6 +12,9 @@ interface CardHandProps {
   exhaustCount: number;
   disabled: boolean;
   highlightedIndices: number[];
+  nudgeRecommendation?: HintCardRecommendation | null;
+  onDismissHintNudge?: () => void;
+  onFocusNudgeCard?: (handIndex: number) => void;
   onPlayCard: (index: number) => void;
   onHoverCard?: (card: CardData | null) => void;
 }
@@ -193,6 +196,9 @@ export const CardHand: React.FC<CardHandProps> = ({
   exhaustCount,
   disabled,
   highlightedIndices,
+  nudgeRecommendation = null,
+  onDismissHintNudge,
+  onFocusNudgeCard,
   onPlayCard,
   onHoverCard,
 }) => {
@@ -204,6 +210,10 @@ export const CardHand: React.FC<CardHandProps> = ({
   const ripTimerRef = useRef<number | null>(null);
   const cardsLengthRef = useRef(cards.length);
   cardsLengthRef.current = cards.length;
+  const shellRef = useRef<HTMLElement | null>(null);
+  const stripRef = useRef<HTMLDivElement | null>(null);
+  const tabRefs = useRef<Record<number, HTMLButtonElement | null>>({});
+  const [nudgePos, setNudgePos] = useState<{ left: number; pointerLeft: number } | null>(null);
 
   useEffect(() => {
     return () => {
@@ -262,6 +272,71 @@ export const CardHand: React.FC<CardHandProps> = ({
   const totalSpreads = Math.max(1, Math.ceil(cards.length / 2));
   const currentSpreadNo = Math.floor(clampedStart / 2) + 1;
 
+  const activeNudge =
+    !disabled && nudgeRecommendation
+      ? cards.find((c) => c.index === nudgeRecommendation.hand_index)
+        ? nudgeRecommendation
+        : null
+      : null;
+
+  const measureNudgeAnchor = useCallback(() => {
+    if (!activeNudge) {
+      setNudgePos(null);
+      return;
+    }
+    const shellEl = shellRef.current;
+    const tabEl = tabRefs.current[activeNudge.hand_index];
+    if (!shellEl || !tabEl) {
+      setNudgePos(null);
+      return;
+    }
+    const shellRect = shellEl.getBoundingClientRect();
+    const tabRect = tabEl.getBoundingClientRect();
+    if (shellRect.width <= 0 || tabRect.width <= 0) return;
+
+    const bubbleW = Math.min(window.innerWidth <= 1120 ? 232 : 258, shellRect.width - 8);
+    const rawCenterX = tabRect.left + tabRect.width / 2 - shellRect.left;
+    const tabCenterX = Math.max(18, Math.min(shellRect.width - 18, rawCenterX));
+    const maxLeft = Math.max(0, shellRect.width - bubbleW);
+    const left = Math.max(0, Math.min(maxLeft, tabCenterX - bubbleW / 2));
+    const pointerLeft = Math.max(18, Math.min(bubbleW - 18, tabCenterX - left));
+
+    setNudgePos((prev) =>
+      prev && Math.abs(prev.left - left) < 0.5 && Math.abs(prev.pointerLeft - pointerLeft) < 0.5
+        ? prev
+        : { left, pointerLeft },
+    );
+  }, [activeNudge]);
+
+  useLayoutEffect(() => {
+    if (!activeNudge) {
+      setNudgePos(null);
+      return;
+    }
+
+    const stripEl = stripRef.current;
+    const tabEl = tabRefs.current[activeNudge.hand_index];
+    let rafId: number | null = null;
+
+    if (stripEl && tabEl) {
+      const stripRect = stripEl.getBoundingClientRect();
+      const tabRect = tabEl.getBoundingClientRect();
+      if (tabRect.left < stripRect.left + 4 || tabRect.right > stripRect.right - 4) {
+        tabEl.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+        rafId = window.requestAnimationFrame(measureNudgeAnchor);
+      }
+    }
+
+    measureNudgeAnchor();
+    window.addEventListener('resize', measureNudgeAnchor);
+    stripEl?.addEventListener('scroll', measureNudgeAnchor, { passive: true });
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', measureNudgeAnchor);
+      stripEl?.removeEventListener('scroll', measureNudgeAnchor);
+    };
+  }, [activeNudge, cards.length, clampedStart, measureNudgeAnchor]);
+
   return (
     <div className="combat-bottom-dock">
       {/* Klaster FLOPS & Status Tumpukan Dek di kiri buku */}
@@ -293,6 +368,7 @@ export const CardHand: React.FC<CardHandProps> = ({
 
       {/* BUKU TERBUKA 2 HALAMAN + TAB PEMBATAS BERWARNA (OPSI 1) */}
       <section
+        ref={shellRef}
         className="storybook-book-shell"
         aria-label="Buku Dek Kartu di Tangan"
         onWheel={(e) => {
@@ -301,15 +377,73 @@ export const CardHand: React.FC<CardHandProps> = ({
           else if (e.deltaY < -8) turnToSpread(clampedStart - 2);
         }}
       >
+        {/* Popup Rekomendasi Kartu Menunjuk Tab Buku (muncul saat idle) */}
+        {activeNudge && nudgePos && (
+          <div
+            className="hint-nudge-bubble"
+            role="status"
+            aria-live="polite"
+            style={{ left: `${nudgePos.left}px` }}
+          >
+            <button
+              type="button"
+              className="hint-nudge-close"
+              aria-label="Tutup pengingat rekomendasi kartu"
+              title="Tutup"
+              onClick={(e) => {
+                e.stopPropagation();
+                soundEngine.playClick();
+                onDismissHintNudge?.();
+              }}
+            >
+              ✕
+            </button>
+            <button
+              type="button"
+              className="hint-nudge-body"
+              onClick={() => {
+                soundEngine.playClick();
+                const targetSpread = Math.floor(activeNudge.hand_index / 2) * 2;
+                turnToSpread(targetSpread);
+                if (onFocusNudgeCard) onFocusNudgeCard(activeNudge.hand_index);
+                else onDismissHintNudge?.();
+              }}
+              title={`${activeNudge.reason} — Klik untuk membuka tab [${activeNudge.hand_index + 1}]`}
+            >
+              <span className="hint-nudge-eyebrow">
+                💡 REKOMENDASI · {activeNudge.priority_label}
+              </span>
+              <span className="hint-nudge-copy">
+                Tab <strong>[{activeNudge.hand_index + 1}] {activeNudge.card_name}</strong> ({activeNudge.flops_cost} FLOPS)
+              </span>
+              <span className="hint-nudge-reason">{activeNudge.reason}</span>
+            </button>
+            <span
+              className="hint-nudge-pointer"
+              style={{ left: `${nudgePos.pointerLeft}px` }}
+              aria-hidden="true"
+            />
+          </div>
+        )}
+
         {/* Strip Tab Pembatas Berwarna — Selalu Menampilkan Semua Kartu di Tangan */}
-        <div className="book-bookmark-strip" role="tablist" aria-label="Tab Semua Kartu di Tangan">
+        <div
+          ref={stripRef}
+          className="book-bookmark-strip"
+          role="tablist"
+          aria-label="Tab Semua Kartu di Tangan"
+        >
           {cards.map((card, i) => {
             const style = TYPE_STYLE[card.card_type] ?? TYPE_STYLE.Skill;
             const onOpenSpread = i === clampedStart || i === clampedStart + 1;
             const isHinted = highlightedIndices.includes(card.index);
+            const isNudged = activeNudge?.hand_index === card.index;
             return (
               <button
                 key={`tab_${card.card_id}_${card.index}`}
+                ref={(el) => {
+                  tabRefs.current[card.index] = el;
+                }}
                 type="button"
                 role="tab"
                 aria-selected={onOpenSpread}
@@ -317,6 +451,7 @@ export const CardHand: React.FC<CardHandProps> = ({
                   'bookmark-tab',
                   onOpenSpread ? 'is-active-page' : '',
                   isHinted ? 'is-hinted' : '',
+                  isNudged ? 'is-nudged' : '',
                   !card.can_play ? 'is-blocked' : '',
                 ].join(' ')}
                 style={{ '--tab-color': style.color, '--tab-bg': style.patchBg } as React.CSSProperties}
@@ -328,6 +463,10 @@ export const CardHand: React.FC<CardHandProps> = ({
                 onClick={() => {
                   const targetSpread = Math.floor(i / 2) * 2;
                   turnToSpread(targetSpread);
+                  if (isNudged) {
+                    if (onFocusNudgeCard) onFocusNudgeCard(card.index);
+                    else onDismissHintNudge?.();
+                  }
                 }}
                 title={`[${card.index + 1}] ${card.name} (${card.flops_cost} FLOPS) — Klik untuk buka halaman`}
               >

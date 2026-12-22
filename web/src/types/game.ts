@@ -264,18 +264,20 @@ export interface GameSnapshot {
   event?: CombatActionEvent;
 }
 
+export interface HintCardRecommendation {
+  hand_index: number;
+  card_id: string;
+  card_name: string;
+  flops_cost: number;
+  priority_label: string;
+  reason: string;
+}
+
 export interface HintRecommendationData {
   title: string;
   enemy_analysis: string;
   live_warnings: string[];
-  recommended_cards: Array<{
-    hand_index: number;
-    card_id: string;
-    card_name: string;
-    flops_cost: number;
-    priority_label: string;
-    reason: string;
-  }>;
+  recommended_cards: HintCardRecommendation[];
   recommended_combos: string[];
   recommended_hand_indices: number[];
 }

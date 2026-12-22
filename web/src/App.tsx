@@ -10,6 +10,7 @@ import type {
   CardData,
   FloatingLabelItem,
   GameSnapshot,
+  HintCardRecommendation,
   HintRecommendationData,
   ScreenMode,
 } from './types/game.ts';
@@ -23,6 +24,8 @@ import { SettingsModal } from './ui/SettingsModal.tsx';
 import { StageMap } from './ui/StageMap.tsx';
 import { TitleScreen } from './ui/TitleScreen.tsx';
 import './ui/save-load.css';
+
+const IDLE_HINT_NUDGE_MS = 10_000;
 
 export const App: React.FC = () => {
   const stageHostRef = useRef<HTMLDivElement | null>(null);
@@ -48,6 +51,10 @@ export const App: React.FC = () => {
   const [hintClosing, setHintClosing] = useState(false);
   const [highlightedIndices, setHighlightedIndices] = useState<number[]>([]);
   const [hoveredCard, setHoveredCard] = useState<CardData | null>(null);
+  const [nudgeRecommendation, setNudgeRecommendation] = useState<HintCardRecommendation | null>(null);
+  const [hintNudgeSuppressedCycle, setHintNudgeSuppressedCycle] = useState<string | null>(null);
+  const [cardActivityTick, setCardActivityTick] = useState(0);
+  const nudgeCycleKeyRef = useRef<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
 
   const flashSaveToast = useCallback((msg: string) => {
@@ -163,6 +170,74 @@ export const App: React.FC = () => {
     stageCtrlRef.current?.setHoverPreview(screen === 'COMBAT' ? hoveredCard : null);
   }, [screen, hoveredCard]);
 
+  const activeCombat = snapshot?.combat ?? null;
+  const isCombatActive = Boolean(
+    activeCombat && !activeCombat.is_victory && !activeCombat.is_defeat,
+  );
+  const hasPlayableCard = Boolean(
+    activeCombat && activeCombat.hand.some((c) => c.can_play),
+  );
+  const nudgeCycleKey =
+    screen === 'COMBAT' && activeCombat
+      ? `${activeCombat.enemy.enemy_id}|${activeCombat.stage_label}|${activeCombat.turn_number}|${cardActivityTick}`
+      : null;
+  nudgeCycleKeyRef.current = nudgeCycleKey;
+
+  useEffect(() => {
+    setNudgeRecommendation(null);
+    const canRunIdleNudge =
+      screen === 'COMBAT' &&
+      isCombatActive &&
+      !busy &&
+      transitionReq === null &&
+      !hintData &&
+      !showAcademic &&
+      !showLab &&
+      !showSaveModal &&
+      !showSettings &&
+      hasPlayableCard &&
+      nudgeCycleKey !== null &&
+      hintNudgeSuppressedCycle !== nudgeCycleKey;
+
+    if (!canRunIdleNudge) {
+      return;
+    }
+
+    let aborted = false;
+    const timerId = window.setTimeout(() => {
+      void gameApi
+        .getHint()
+        .then((hint) => {
+          if (aborted) return;
+          const top = hint.recommended_cards[0] ?? null;
+          if (!top) return;
+          setNudgeRecommendation(top);
+          soundEngine.playCardHover();
+        })
+        .catch(() => {
+          // Abaikan diam-diam bila request hint gagal saat idle
+        });
+    }, IDLE_HINT_NUDGE_MS);
+
+    return () => {
+      aborted = true;
+      window.clearTimeout(timerId);
+    };
+  }, [
+    screen,
+    isCombatActive,
+    busy,
+    transitionReq,
+    hintData,
+    showAcademic,
+    showLab,
+    showSaveModal,
+    showSettings,
+    hasPlayableCard,
+    nudgeCycleKey,
+    hintNudgeSuppressedCycle,
+  ]);
+
   const runAction = useCallback(
     async (task: () => Promise<GameSnapshot>, nextScreen?: ScreenMode) => {
       if (busy) return;
@@ -171,6 +246,8 @@ export const App: React.FC = () => {
       try {
         const snap = await task();
         setSnapshot(snap);
+        setNudgeRecommendation(null);
+        setCardActivityTick((t) => t + 1);
         if (typeof snap.cloud_fog_enabled === 'boolean') {
           setCloudFogPref(snap.cloud_fog_enabled);
         }
@@ -230,6 +307,8 @@ export const App: React.FC = () => {
             try {
               const snap = await selectPromise;
               setSnapshot(snap);
+              setNudgeRecommendation(null);
+              setCardActivityTick((t) => t + 1);
               setHighlightedIndices([]);
               if (snap.combat) {
                 stageCtrlRef.current?.syncCombat(snap.combat);
@@ -310,6 +389,8 @@ export const App: React.FC = () => {
       try {
         const snap = await gameApi.loadSave(slotId);
         setSnapshot(snap);
+        setNudgeRecommendation(null);
+        setCardActivityTick((t) => t + 1);
         setCloudFogPref(snap.cloud_fog_enabled ?? true);
         setHighlightedIndices([]);
         setShowSaveModal(false);
@@ -373,6 +454,8 @@ export const App: React.FC = () => {
 
   const handleOpenHint = useCallback(async () => {
     soundEngine.playClick();
+    setNudgeRecommendation(null);
+    setHintNudgeSuppressedCycle(nudgeCycleKeyRef.current);
     try {
       const hint = await gameApi.getHint();
       setHintClosing(false);
@@ -381,6 +464,17 @@ export const App: React.FC = () => {
     } catch (err: unknown) {
       setErrorBanner(err instanceof Error ? err.message : 'Gagal memuat petunjuk.');
     }
+  }, []);
+
+  const handleDismissHintNudge = useCallback(() => {
+    setNudgeRecommendation(null);
+    setHintNudgeSuppressedCycle(nudgeCycleKeyRef.current);
+  }, []);
+
+  const handleFocusNudgeCard = useCallback((handIndex: number) => {
+    setNudgeRecommendation(null);
+    setHintNudgeSuppressedCycle(nudgeCycleKeyRef.current);
+    setHighlightedIndices([handIndex]);
   }, []);
 
   const handleApplyLab = useCallback(
@@ -405,6 +499,7 @@ export const App: React.FC = () => {
         setShowSaveModal(false);
         setShowSettings(false);
         if (hintData) setHintClosing(true);
+        else if (nudgeRecommendation) handleDismissHintNudge();
         return;
       }
 
@@ -469,12 +564,14 @@ export const App: React.FC = () => {
     showSaveModal,
     showSettings,
     hintData,
+    nudgeRecommendation,
     busy,
     handlePlayCard,
     handleEndTurn,
     handleResetCombat,
     handleDefeatRestart,
     handleOpenHint,
+    handleDismissHintNudge,
     handleToggleMute,
   ]);
 
@@ -580,6 +677,9 @@ export const App: React.FC = () => {
           muted={muted}
           highlightedIndices={highlightedIndices}
           hoveredCard={hoveredCard}
+          nudgeRecommendation={nudgeRecommendation}
+          onDismissHintNudge={handleDismissHintNudge}
+          onFocusNudgeCard={handleFocusNudgeCard}
           onBindHudRefs={handleBindHudRefs}
           onPlayCard={handlePlayCard}
           onHoverCard={setHoveredCard}
