@@ -457,56 +457,63 @@ export class NightmaryStage {
     const isCombat = this.mode === 'COMBAT';
     const baseUnit = Math.min(this.width / 1280, this.height / 720);
     this.focal = Math.max(460, 690 * Math.max(0.75, baseUnit));
-    this.horizonY = isCombat ? this.height * 0.34 : this.height * 0.46;
+    this.horizonY = isCombat ? this.height * 0.20 : this.height * 0.46;
 
     const reduceMotion = gameFeel.getSettings().reduceMotion;
     const px = reduceMotion ? 0 : this.parallaxX;
     const py = reduceMotion ? 0 : this.parallaxY;
 
     if (isCombat) {
-      // Kamera bergaya Over-the-Shoulder: menggeser ruang sedikit ke kiri-bawah menuju kanan
-      this.camX = -44 + px * 52;
-      this.camY = 172 - py * 16;
+      // Kamera Opsi C: lebih tinggi & sedikit menunduk ke lantai 3D agar duel atas + panel bawah seimbang
+      this.camX = -36 + px * 46;
+      this.camY = 236 - py * 16;
 
-      // Papan Proyeksi Numerik Besar & Detail (digeser lebih ke kanan agar lebih seimbang)
-      const ex = Math.max(76, this.width * 0.088);
-      const ey = Math.max(104, this.height * 0.138);
-      const ew = Math.max(450, Math.min(this.width * 0.545, this.width - ex - 320));
+      // Kalkulasi sejajar kiri-kanan antara Papan Grafik (kiri bawah) & Buku Dek (kanan bawah)
+      const isCompact = this.width <= 1120;
+      const dockRight = isCompact ? 114 : Math.max(132, Math.min(184, this.width * 0.115));
+      const bookW = isCompact ? 396 : Math.max(418, Math.min(504, this.width * 0.335));
+      const flopsReserve = 108;
+      const dockLeftX = this.width - dockRight - bookW - flopsReserve;
+
+      const ex = Math.max(24, this.width * 0.022);
+      const ew = Math.max(340, Math.min(this.width * 0.48, dockLeftX - ex - 22));
       const eh = Math.max(
-        236,
-        Math.min(this.height * 0.465, this.height - ey - Math.max(292, this.height * 0.335)),
+        200,
+        Math.min(254, (isCompact ? 220 : 238) + Math.max(0, (this.height - 760) * 0.06)),
       );
+      const ey = Math.max(290, this.height - eh - 26);
       this.boardRect = { x: ex, y: ey, w: ew, h: eh };
 
-      // Dedot Over-the-Shoulder skala besar di latar depan kiri-bawah
-      const heroScale = Math.max(1.06, Math.min(1.5, baseUnit * 1.36));
+      // Dedot Over-the-Shoulder diperbesar selebar kotak merah di belakang tepi atas papan grafik
+      const heroScale = Math.max(1.32, Math.min(2.15, baseUnit * 1.82));
       this.heroPos = {
-        x: Math.max(138, this.width * 0.132),
-        y: this.height + Math.max(10, this.height * 0.015),
+        x: Math.max(ex + ew * 0.36, this.width * 0.272),
+        y: Math.min(this.height - 95, ey + Math.round(eh * 0.42)),
         scale: heroScale,
       };
 
-      // Musuh berdiri di sisi kanan agak di bawah samping grafik, aman di atas tab buku dek
-      const enemyScale = Math.max(0.76, Math.min(1.05, baseUnit * 0.96));
+      // Musuh digeser ke area kotak kuning sebelah kanan sambil menjaga efek kedalaman 3D
+      const enemyScale = Math.max(0.48, Math.min(0.68, baseUnit * 0.60));
       this.enemyPos = {
-        x: Math.min(this.width - 125, Math.max(ex + ew + 135, this.width * 0.81)),
-        y: Math.min(ey + eh + 18, this.height - Math.max(356, this.height * 0.415)),
+        x: Math.min(this.width - 140, Math.max(this.heroPos.x + 380, this.width * 0.782)),
+        y: Math.max(218, Math.min(ey - 138, this.height * 0.418)),
         scale: enemyScale,
       };
 
       this.latestAnchors = {
+        // Bar Stability Dedot sedikit dinaikkan di sisi kanan Dedot
         heroFeet: {
-          x: Math.min(ex + ew * 0.45, this.heroPos.x + 150 * Math.max(0.85, baseUnit)),
-          y: this.height - 86,
+          x: Math.min(dockLeftX + 12, this.heroPos.x + 114 * heroScale),
+          y: ey - 96,
         },
         heroHead: {
-          x: this.heroPos.x + 16,
-          y: Math.max(ey + eh + 18, this.heroPos.y - 235 * heroScale),
+          x: this.heroPos.x + 14,
+          y: Math.max(82, this.heroPos.y - 210 * heroScale),
         },
         enemyFeet: { x: this.enemyPos.x, y: this.enemyPos.y + 8 },
         enemyHead: {
           x: this.enemyPos.x,
-          y: Math.max(76, this.enemyPos.y - 196 * enemyScale - 18),
+          y: Math.max(76, this.enemyPos.y - 196 * enemyScale - 14),
         },
       };
       this.syncHudDomPositions();
@@ -623,13 +630,10 @@ export class NightmaryStage {
   public playActionEvent(event: CombatActionEvent): void {
     const heroMid =
       this.mode === 'COMBAT'
-        ? { x: this.heroPos.x + 102 * this.heroPos.scale, y: this.heroPos.y - 136 * this.heroPos.scale }
+        ? { x: this.heroPos.x + 86 * this.heroPos.scale, y: this.heroPos.y - 122 * this.heroPos.scale }
         : { x: this.heroPos.x + 20, y: this.heroPos.y - 96 * this.heroPos.scale };
-    const enemyMid = { x: this.enemyPos.x - 16, y: this.enemyPos.y - 118 * this.enemyPos.scale };
-    const boardMid = {
-      x: this.boardRect.x + this.boardRect.w * 0.5,
-      y: this.boardRect.y + this.boardRect.h * 0.5,
-    };
+    const enemyMid = { x: this.enemyPos.x - 10, y: this.enemyPos.y - 96 * this.enemyPos.scale };
+    const arcMidX = (heroMid.x + enemyMid.x) * 0.5;
 
     if (event.type === 'play_card') {
       if (!event.ok) {
@@ -780,8 +784,8 @@ export class NightmaryStage {
           this.bolts.push({
             x0: heroMid.x + 36,
             y0: heroMid.y - 6,
-            cx: boardMid.x,
-            cy: Math.min(heroMid.y, enemyMid.y) - 72,
+            cx: arcMidX,
+            cy: Math.min(heroMid.y, enemyMid.y) - 62,
             x1: enemyMid.x,
             y1: enemyMid.y,
             color: boltCol,
@@ -816,8 +820,8 @@ export class NightmaryStage {
           this.bolts.push({
             x0: enemyMid.x - 24,
             y0: enemyMid.y - 12,
-            cx: boardMid.x,
-            cy: Math.min(heroMid.y, enemyMid.y) - 56,
+            cx: arcMidX,
+            cy: Math.min(heroMid.y, enemyMid.y) - 52,
             x1: heroMid.x,
             y1: heroMid.y,
             color: '#ff4259',
@@ -1529,11 +1533,12 @@ export class NightmaryStage {
   }
 
   /**
-   * Papan Proyeksi Numerik Tengah Berbingkai Kayu & Lampu Peri (Kontras Tinggi > 12:1 di Semua Ruangan!)
+   * Papan Proyeksi Numerik Berbingkai Kayu & Lampu Peri (Kontras Tinggi > 12:1 di Semua Ruangan!)
    */
   private drawNightlightMathBoard(c: CanvasRenderingContext2D): void {
     const { x, y, w, h } = this.boardRect;
-    const shift = -this.parallaxX * 6;
+    const reduceMotion = gameFeel.getSettings().reduceMotion;
+    const shift = reduceMotion ? 0 : -this.parallaxX * 6;
 
     c.save();
     // Bayangan papan jatuh ke dinding belakang
@@ -1554,7 +1559,7 @@ export class NightmaryStage {
     c.fill();
     c.stroke();
 
-    // Permukaan Slate Malam Dalam (`#161c2e`) — menjamin keterbacaan kurva f(x) maksimal!
+    // Permukaan Slate Malam Dalam (`#1a2138 -> #121628`) — menjamin keterbacaan kurva f(x) maksimal!
     const bgG = c.createLinearGradient(x, y, x + w, y + h);
     bgG.addColorStop(0, '#1a2138');
     bgG.addColorStop(1, '#121628');
@@ -1570,13 +1575,14 @@ export class NightmaryStage {
     for (let i = 0; i < 5; i++) {
       const bx = x + 28 + (i * (w - 56)) / 4;
       const by = y - 10;
-      const gg = c.createRadialGradient(bx, by, 1, bx, by, 13);
+      const pulse = reduceMotion ? 1 : 0.88 + 0.14 * Math.sin(this.elapsed * 3.2 + i);
+      const gg = c.createRadialGradient(bx, by, 1, bx, by, 13 * pulse);
       gg.addColorStop(0, '#fffce0');
       gg.addColorStop(0.45, '#ffcf56');
       gg.addColorStop(1, 'rgba(255, 207, 86, 0)');
       c.fillStyle = gg;
       c.beginPath();
-      c.arc(bx, by, 13, 0, Math.PI * 2);
+      c.arc(bx, by, 13 * pulse, 0, Math.PI * 2);
       c.fill();
       c.fillStyle = '#fff9d6';
       c.beginPath();
@@ -3314,7 +3320,6 @@ export class NightmaryStage {
 
     const spec = ROOM_THEMES[this.activeRoomId] ?? ROOM_THEMES[1];
     this.drawActiveRoom(sc);
-    this.drawNightlightMathBoard(sc);
 
     const px = gameFeel.getSettings().reduceMotion ? 0 : this.parallaxX;
 
@@ -3367,9 +3372,12 @@ export class NightmaryStage {
       };
 
       drawNightmaryEnemy(ec, enemy, this.enemyPos.x, this.enemyPos.y, this.enemyPos.scale, enemySt);
-      this.drawBoardVfx(sc);
       drawCardboardKnightBabyOverShoulder(sc, this.heroPos.x, this.heroPos.y, this.heroPos.scale, heroSt);
+      this.drawNightlightMathBoard(sc);
+      this.drawBoardVfx(sc);
       this.drawForegroundVfx(this.enemyBurning ? sc : ec);
+    } else {
+      this.drawNightlightMathBoard(sc);
     }
 
     this.drawForegroundProps(sc);

@@ -292,7 +292,7 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
         {floatingLabels.map((item) => (
           <div
             key={item.id}
-            className={`floating-combat-label ${item.large ? 'is-large' : ''}`}
+            className={`floating-combat-label ${item.large ? 'is-large' : ''} ${item.text.length > 26 ? 'is-long' : ''}`}
             style={{ left: `${item.x}px`, top: `${item.y}px`, color: item.color }}
           >
             {item.text}

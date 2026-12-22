@@ -68,13 +68,22 @@ export const App: React.FC = () => {
     const pt = popup.target === 'hero' ? hPt : ePt;
     const id = floatIdRef.current++;
     const jitterX = (Math.random() - 0.5) * 28;
+    const isLong = popup.text.length > 26;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const padX = isLong ? Math.min(240, vw * 0.28) : Math.min(170, vw * 0.18);
+    const safeX = Math.max(padX, Math.min(vw - padX, pt.x + jitterX));
+    const targetY = isLong && popup.target === 'hero' ? pt.y - 44 : pt.y;
+    const safeY = Math.max(118, Math.min(vh - 170, targetY));
+    const ttl = isLong ? 2150 : 1150;
+
     setFloatingLabels((prev) => [
       ...prev.slice(-8),
-      { id, text: popup.text, color: popup.color, x: pt.x + jitterX, y: pt.y, large: popup.large },
+      { id, text: popup.text, color: popup.color, x: safeX, y: safeY, large: popup.large },
     ]);
     window.setTimeout(() => {
       setFloatingLabels((prev) => prev.filter((item) => item.id !== id));
-    }, 1150);
+    }, ttl);
   }, []);
 
   const handleBindHudRefs = useCallback((refs: HudDomRefs) => {
