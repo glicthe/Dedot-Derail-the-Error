@@ -1,0 +1,1309 @@
+/* ==========================================================================
+   DEDOT LOCOMOTIVE HEALTH BAR & ROYAL OVERCHARGE CREST
+   Dedot: Derail the Error
+   100% crisp Canvas2D portrait + custom sculpted SVG & animated CSS.
+   Respects body.reduce-motion and @media (prefers-reduced-motion: reduce).
+   ========================================================================== */
+
+/* ==================== 1. LOCOMOTIVE HEALTH BAR ROOT ==================== */
+
+.dlb-root {
+  position: relative;
+  width: 284px;
+  height: 82px;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 6px 12px rgba(13, 6, 28, 0.56));
+}
+
+.dlb-track-bed {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 284px;
+  height: 12px;
+  z-index: 1;
+  overflow: visible;
+}
+
+/* ==================== 2. LEFT BRASS CAB MEDALLION & PORTRAIT ==================== */
+
+.dlb-cab-medallion {
+  position: absolute;
+  left: 0;
+  bottom: 5px;
+  width: 74px;
+  height: 74px;
+  z-index: 7;
+  transform-origin: 50% 62%;
+}
+
+.dlb-cab-medallion.is-hurt-shake {
+  animation: dlbCabHurtRecoil 0.42s cubic-bezier(0.22, 1.3, 0.36, 1) both;
+}
+
+.dlb-mini-crown {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-3deg);
+  z-index: 9;
+  filter: drop-shadow(0 2px 2px rgba(24, 10, 42, 0.52));
+  animation: dlbCrownBob 3.2s ease-in-out infinite;
+}
+
+.dlb-root.is-victory .dlb-mini-crown {
+  animation: dlbCrownCelebrate 0.85s ease-in-out infinite;
+}
+
+.dlb-root.is-defeat .dlb-mini-crown {
+  transform: translateX(-50%) translateY(3px) rotate(14deg);
+  animation: none;
+}
+
+.dlb-cab-halo {
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  z-index: 1;
+  opacity: 0.72;
+  transition: opacity 0.25s ease, box-shadow 0.25s ease, background 0.25s ease;
+  background: radial-gradient(circle, rgba(255, 224, 150, 0.34) 44%, transparent 74%);
+}
+
+.dlb-root.dlb-aura-overcharge .dlb-cab-halo {
+  opacity: 1;
+  background: radial-gradient(
+    circle,
+    rgba(255, 226, 118, 0.66) 36%,
+    rgba(164, 96, 248, 0.62) 60%,
+    transparent 78%
+  );
+  box-shadow:
+    0 0 14px rgba(255, 214, 92, 0.78),
+    0 0 24px rgba(154, 88, 242, 0.56);
+  animation: dlbAuraPulse 1.5s ease-in-out infinite;
+}
+
+.dlb-root.dlb-aura-shield .dlb-cab-halo {
+  opacity: 0.96;
+  background: radial-gradient(
+    circle,
+    rgba(148, 250, 255, 0.58) 42%,
+    rgba(48, 198, 232, 0.45) 64%,
+    transparent 80%
+  );
+  box-shadow: 0 0 14px rgba(98, 238, 255, 0.7);
+  animation: dlbAuraPulse 2.1s ease-in-out infinite;
+}
+
+.dlb-root.dlb-aura-alarm .dlb-cab-halo {
+  opacity: 1;
+  background: radial-gradient(
+    circle,
+    rgba(255, 92, 114, 0.72) 42%,
+    rgba(196, 29, 60, 0.55) 64%,
+    transparent 80%
+  );
+  box-shadow: 0 0 16px rgba(255, 72, 102, 0.88);
+  animation: dlbAlarmPulse 0.88s ease-in-out infinite;
+}
+
+.dlb-root.dlb-aura-victory .dlb-cab-halo {
+  opacity: 1;
+  background: radial-gradient(
+    circle,
+    rgba(255, 242, 156, 0.75) 40%,
+    rgba(255, 188, 56, 0.5) 64%,
+    transparent 80%
+  );
+  box-shadow: 0 0 16px rgba(255, 214, 84, 0.85);
+  animation: dlbAuraPulse 1.4s ease-in-out infinite;
+}
+
+.dlb-root.dlb-aura-defeat .dlb-cab-halo {
+  opacity: 0.35;
+  background: radial-gradient(circle, rgba(90, 74, 122, 0.35) 45%, transparent 76%);
+}
+
+.dlb-porthole-window {
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  overflow: hidden;
+  z-index: 3;
+  background: radial-gradient(circle at 48% 38%, #58417c 0%, #2c1d45 78%, #1a102b 100%);
+  box-shadow:
+    inset 0 2px 6px rgba(15, 7, 30, 0.65),
+    0 2px 6px rgba(12, 5, 24, 0.58);
+}
+
+.dlb-portrait-canvas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 70px;
+  height: 70px;
+  transform: translate(-50%, -50%);
+  display: block;
+}
+
+.dlb-porthole-vignette {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  pointer-events: none;
+  box-shadow: inset 0 0 11px rgba(28, 12, 46, 0.52);
+}
+
+.dlb-root.dlb-aura-alarm .dlb-porthole-vignette {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 114, 134, 0.85),
+    inset 0 0 12px rgba(196, 20, 52, 0.62);
+}
+
+.dlb-root.dlb-aura-shield .dlb-porthole-vignette {
+  box-shadow:
+    inset 0 0 0 2px rgba(142, 248, 255, 0.86),
+    inset 0 0 10px rgba(34, 168, 214, 0.45);
+}
+
+.dlb-root.dlb-aura-overcharge .dlb-porthole-vignette {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 224, 112, 0.9),
+    inset 0 0 11px rgba(144, 72, 232, 0.45);
+}
+
+.dlb-porthole-glass {
+  position: absolute;
+  top: 4px;
+  left: 9px;
+  width: 24px;
+  height: 11px;
+  border-radius: 50%;
+  transform: rotate(-28deg);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.52) 0%, rgba(255, 255, 255, 0) 100%);
+  pointer-events: none;
+}
+
+.dlb-cab-bezel {
+  position: absolute;
+  inset: -1px;
+  width: 76px;
+  height: 76px;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* Dynamic Mood Ribbon Chip right below Dedot's chin */
+.dlb-mood-ribbon {
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 50px;
+  max-width: 82px;
+  padding: 2px 7px 1.5px;
+  border-radius: 999px;
+  border: 1.8px solid #2b163e;
+  font-family: var(--font-display);
+  font-size: 8.4px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  white-space: nowrap;
+  box-shadow:
+    0 2px 0 #2b163e,
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+}
+
+.dlb-mood-ribbon.tone-ready {
+  background: linear-gradient(180deg, #fff5cc 0%, #f5c64c 100%);
+  color: #2b163e;
+}
+
+.dlb-mood-ribbon.tone-attack {
+  background: linear-gradient(180deg, #ff9946 0%, #d94b1e 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 0 #2b163e;
+}
+
+.dlb-mood-ribbon.tone-overcharge {
+  background: linear-gradient(180deg, #985ef2 0%, #5c24b5 100%);
+  color: #fff6c2;
+  border-color: #ffe070;
+  box-shadow:
+    0 0 0 1.4px #2b163e,
+    0 2px 0 #2b163e,
+    0 0 8px rgba(176, 108, 255, 0.72);
+  text-shadow: 0 1px 0 #241038;
+}
+
+.dlb-mood-ribbon.tone-shield {
+  background: linear-gradient(180deg, #32bce0 0%, #166ea1 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 0 #102a46;
+}
+
+.dlb-mood-ribbon.tone-hurt {
+  background: linear-gradient(180deg, #ff546e 0%, #ba1838 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 0 #2b163e;
+}
+
+.dlb-mood-ribbon.tone-danger {
+  background: linear-gradient(180deg, #ffd15c 0%, #e06a26 100%);
+  color: #2b163e;
+  animation: dlbMoodNudge 1.1s ease-in-out infinite;
+}
+
+.dlb-mood-ribbon.tone-victory {
+  background: linear-gradient(180deg, #4ae8ab 0%, #199469 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 0 #103a2d;
+}
+
+/* ==================== 3. RIGHT TOY STEAM LOCOMOTIVE BODY ==================== */
+
+.dlb-loco-body {
+  position: absolute;
+  left: 60px;
+  bottom: 0;
+  width: 224px;
+  height: 82px;
+  z-index: 4;
+}
+
+/* Miniature Brass Steam Dome and Whistle */
+.dlb-steam-dome {
+  position: absolute;
+  left: 14px;
+  top: 4px;
+  width: 38px;
+  height: 23px;
+  z-index: 3;
+}
+
+/* Crystal Star-Parry Armor Clasp Pill perched on top-right-center */
+.dlb-shield-clasp {
+  position: absolute;
+  left: 55px;
+  top: 2px;
+  z-index: 8;
+  display: inline-flex;
+  align-items: center;
+  gap: 0;
+  filter: drop-shadow(0 2px 3px rgba(14, 24, 52, 0.56));
+  animation: dlbShieldPopIn 0.28s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.dlb-shield-wing {
+  flex-shrink: 0;
+}
+
+.dlb-shield-wing.is-left {
+  margin-right: -3px;
+}
+
+.dlb-shield-wing.is-right {
+  margin-left: -3px;
+}
+
+.dlb-shield-core {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 7px 0 5px;
+  border-radius: 999px;
+  border: 1.8px solid #163556;
+  background: linear-gradient(180deg, #5be7ff 0%, #1ea2d4 54%, #146a9c 100%);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.68),
+    0 1.5px 0 #163556,
+    0 0 8px rgba(102, 238, 255, 0.62);
+}
+
+.dlb-shield-star {
+  flex-shrink: 0;
+}
+
+.dlb-shield-val {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+  text-shadow:
+    0 1px 0 #122c4a,
+    0 -1px 0 #122c4a,
+    1px 0 0 #122c4a,
+    -1px 0 0 #122c4a;
+}
+
+/* Brass-Rimmed Chimney Smokestack & 3 Animated Floating Soft Steam Rings */
+.dlb-chimney-wrap {
+  position: absolute;
+  right: 26px;
+  top: 0;
+  width: 30px;
+  height: 26px;
+  z-index: 4;
+}
+
+.dlb-chimney-svg {
+  display: block;
+  width: 30px;
+  height: 26px;
+}
+
+.dlb-steam-emitter {
+  position: absolute;
+  left: 50%;
+  top: 2px;
+  width: 0;
+  height: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.dlb-steam-ring {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 12px;
+  height: 9px;
+  border-radius: 50%;
+  opacity: 0;
+  background: radial-gradient(
+    ellipse at 45% 40%,
+    rgba(255, 252, 240, 0.96) 0%,
+    rgba(255, 242, 214, 0.78) 54%,
+    rgba(255, 234, 194, 0) 100%
+  );
+  border: 1.4px solid rgba(255, 250, 236, 0.85);
+  box-shadow: 0 0 5px rgba(255, 246, 224, 0.55);
+  animation: dlbSteamFloat 2.1s ease-out infinite;
+}
+
+.dlb-steam-ring.ring-1 {
+  animation-delay: 0s;
+}
+
+.dlb-steam-ring.ring-2 {
+  animation-delay: 0.7s;
+}
+
+.dlb-steam-ring.ring-3 {
+  animation-delay: 1.4s;
+}
+
+/* Radiant golden-violet starlight steam puffs when overcharge is active */
+.dlb-root.dlb-steam-starlight .dlb-steam-ring {
+  background: radial-gradient(
+    ellipse at 45% 40%,
+    rgba(255, 252, 210, 0.98) 0%,
+    rgba(255, 214, 96, 0.88) 46%,
+    rgba(168, 92, 255, 0.62) 78%,
+    rgba(130, 62, 232, 0) 100%
+  );
+  border-color: rgba(255, 236, 138, 0.96);
+  box-shadow:
+    0 0 7px rgba(255, 218, 92, 0.85),
+    0 0 12px rgba(174, 98, 255, 0.68);
+  animation-duration: 1.5s;
+}
+
+.dlb-root.dlb-steam-starlight .dlb-steam-ring.ring-2 {
+  animation-delay: 0.5s;
+}
+
+.dlb-root.dlb-steam-starlight .dlb-steam-ring.ring-3 {
+  animation-delay: 1s;
+}
+
+/* Sputtered dark smoke puffs when stability <= 30% or defeated */
+.dlb-root.dlb-steam-smoke .dlb-steam-ring {
+  background: radial-gradient(
+    ellipse at 45% 40%,
+    rgba(116, 102, 134, 0.92) 0%,
+    rgba(58, 46, 74, 0.84) 58%,
+    rgba(30, 22, 42, 0) 100%
+  );
+  border-color: rgba(154, 136, 174, 0.64);
+  box-shadow: 0 0 5px rgba(24, 14, 38, 0.65);
+  animation-name: dlbSmokeSputter;
+  animation-duration: 1.65s;
+}
+
+.dlb-root.dlb-steam-smoke .dlb-steam-ring.ring-2 {
+  animation-delay: 0.55s;
+}
+
+.dlb-root.dlb-steam-smoke .dlb-steam-ring.ring-3 {
+  animation-delay: 1.1s;
+}
+
+/* ==================== 4. BOILER SHELL & LIQUID STABILITY TUBE ==================== */
+
+.dlb-boiler-shell {
+  position: absolute;
+  left: 4px;
+  top: 23px;
+  width: 194px;
+  height: 34px;
+  padding: 3px 7px 3px 13px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  border-radius: 6px 8px 8px 6px;
+  border: 2.2px solid #2b163e;
+  background: linear-gradient(
+    180deg,
+    #cb3350 0%,
+    #9e1d3b 42%,
+    #6e1028 84%,
+    #4c0a1d 100%
+  );
+  box-shadow:
+    inset 0 2px 0 rgba(255, 198, 206, 0.44),
+    inset 0 -2px 0 rgba(36, 6, 18, 0.58),
+    0 3px 0 #2b163e;
+}
+
+/* Twin vertical burnished-brass boiler straps */
+.dlb-boiler-strap {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 6px;
+  background: linear-gradient(
+    90deg,
+    #8c520d 0%,
+    #ffe696 36%,
+    #e6a829 66%,
+    #784309 100%
+  );
+  border-left: 1.2px solid #2b163e;
+  border-right: 1.2px solid #2b163e;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.dlb-boiler-strap.strap-left {
+  left: 56px;
+}
+
+.dlb-boiler-strap.strap-right {
+  right: 46px;
+}
+
+/* Glass Gauge Tube (24px tall) */
+.dlb-gauge-tube {
+  position: relative;
+  z-index: 3;
+  width: 100%;
+  height: 24px;
+  border-radius: 12px;
+  border: 2px solid #2b163e;
+  background: linear-gradient(180deg, #160c26 0%, #24163b 65%, #1a0f2c 100%);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow:
+    inset 0 2px 4px rgba(8, 3, 18, 0.85),
+    0 0 0 1.2px rgba(255, 214, 118, 0.52);
+  transition: box-shadow 0.24s ease;
+}
+
+/* Crystal cyan inner border shimmer when block > 0 */
+.dlb-root.is-shielded .dlb-gauge-tube {
+  box-shadow:
+    inset 0 0 0 1.8px #86f7ff,
+    inset 0 2px 5px rgba(8, 34, 62, 0.72),
+    0 0 9px rgba(84, 232, 255, 0.72);
+}
+
+/* Golden pulse border when overcharge is active */
+.dlb-root.is-overcharge .dlb-gauge-tube {
+  box-shadow:
+    inset 0 0 0 1.8px #ffe478,
+    inset 0 2px 5px rgba(34, 12, 62, 0.72),
+    0 0 10px rgba(255, 207, 86, 0.84);
+  animation: dlbTubeGoldPulse 1.55s ease-in-out infinite;
+}
+
+/* Both shield + overcharge active simultaneously */
+.dlb-root.is-shielded.is-overcharge .dlb-gauge-tube {
+  box-shadow:
+    inset 0 0 0 1.8px #86f7ff,
+    0 0 0 1.6px #ffe070,
+    0 0 11px rgba(255, 214, 92, 0.8);
+}
+
+/* Delayed White/Gold Damage-Drain Ghost Bar */
+.dlb-gauge-ghost {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, #fffef4 0%, #ffe388 52%, #e89e24 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Live Liquid Stability Fill */
+.dlb-gauge-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 2;
+  overflow: hidden;
+  transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), background 0.28s ease;
+}
+
+.dlb-gauge-fill.tier-healthy {
+  background: linear-gradient(180deg, #6bf5c2 0%, #42e6a8 36%, #1ba87e 100%);
+}
+
+.dlb-gauge-fill.tier-caution {
+  background: linear-gradient(180deg, #ffe788 0%, #ffd452 38%, #e0861b 100%);
+}
+
+.dlb-gauge-fill.tier-critical {
+  background: linear-gradient(180deg, #ff889a 0%, #ff5c72 38%, #c41d3c 100%);
+}
+
+/* Flowing diagonal glossy bubbles & sheen inside the liquid */
+.dlb-liquid-bubbles {
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(
+      -52deg,
+      rgba(255, 255, 255, 0.22) 0px,
+      rgba(255, 255, 255, 0.22) 6px,
+      rgba(255, 255, 255, 0) 6px,
+      rgba(255, 255, 255, 0) 15px
+    ),
+    radial-gradient(circle 2px at 14px 14px, rgba(255, 255, 255, 0.62) 60%, transparent 100%),
+    radial-gradient(circle 1.5px at 34px 8px, rgba(255, 255, 255, 0.56) 60%, transparent 100%),
+    radial-gradient(circle 1.8px at 56px 15px, rgba(255, 255, 255, 0.52) 60%, transparent 100%);
+  background-size: 42px 24px, 72px 24px, 72px 24px, 72px 24px;
+  animation: dlbLiquidFlow 2.6s linear infinite;
+}
+
+.dlb-liquid-meniscus {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.18));
+}
+
+/* Subtle brass pressure tick marks at 25%, 50%, 75% */
+.dlb-tick {
+  position: absolute;
+  bottom: 0;
+  width: 1.5px;
+  height: 5px;
+  z-index: 4;
+  background: rgba(255, 224, 134, 0.72);
+  box-shadow: 0 0 1px #1f1630;
+  pointer-events: none;
+}
+
+.dlb-tick.tick-25 {
+  left: 25%;
+}
+
+.dlb-tick.tick-50 {
+  left: 50%;
+  height: 7px;
+  background: rgba(255, 232, 154, 0.88);
+}
+
+.dlb-tick.tick-75 {
+  left: 75%;
+}
+
+/* Curved glass tube highlight */
+.dlb-glass-gloss {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 2px;
+  height: 6px;
+  border-radius: 999px;
+  z-index: 5;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.52) 0%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  pointer-events: none;
+}
+
+/* High-contrast stability readout text (4.5:1+ over every tier and dark track) */
+.dlb-gauge-text {
+  position: relative;
+  z-index: 6;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  padding: 0 6px;
+  color: #ffffff;
+  font-size: 10.6px;
+  line-height: 1;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  text-shadow:
+    0 1.4px 0 #1b0f2e,
+    0 -1.1px 0 #1b0f2e,
+    1.4px 0 0 #1b0f2e,
+    -1.4px 0 0 #1b0f2e,
+    1px 1.2px 0 #1b0f2e,
+    -1px 1.2px 0 #1b0f2e,
+    0 2px 4px rgba(12, 4, 24, 0.92);
+}
+
+.dlb-gauge-label {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 9.8px;
+}
+
+.dlb-gauge-nums {
+  font-family: var(--font-mono);
+  font-weight: 800;
+  font-size: 10.6px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==================== 5. FRONT NOSE, NAMEPLATE & WHEELS ==================== */
+
+.dlb-front-nose {
+  position: absolute;
+  right: 0;
+  top: 20px;
+  width: 34px;
+  height: 59px;
+  z-index: 5;
+  overflow: visible;
+}
+
+.dlb-headlamp-jewel {
+  filter: drop-shadow(0 0 4px rgba(255, 218, 92, 0.85));
+  animation: dlbLampPulse 2.2s ease-in-out infinite;
+}
+
+.dlb-root.is-overcharge .dlb-headlamp-jewel {
+  filter: drop-shadow(0 0 6px rgba(224, 152, 255, 0.95));
+  animation-duration: 1.1s;
+}
+
+.dlb-root.is-defeat .dlb-headlamp-jewel {
+  filter: none;
+  animation: none;
+}
+
+/* Engraved Brass Nameplate: DEDOT EXPRESS */
+.dlb-nameplate {
+  position: absolute;
+  left: 34px;
+  top: 54px;
+  width: 138px;
+  height: 11px;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 5px;
+  border-radius: 3px;
+  border: 1.3px solid #f2bf42;
+  background: linear-gradient(180deg, #321747 0%, #1c0c2c 100%);
+  box-shadow:
+    0 0 0 1.2px #2b163e,
+    0 1.5px 2px rgba(12, 5, 24, 0.65);
+}
+
+.dlb-plate-rivet {
+  width: 2.6px;
+  height: 2.6px;
+  border-radius: 50%;
+  background: #ffe99c;
+  box-shadow: 0 0 0 0.7px #2b163e;
+  flex-shrink: 0;
+}
+
+.dlb-plate-text {
+  font-family: var(--font-mono);
+  font-size: 7.4px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 1;
+  color: #ffea9e;
+  text-shadow: 0 1px 0 #140720;
+}
+
+/* 3 Spoked Brass Wheels + Animated Horizontal Connecting Side-Rod */
+.dlb-undercarriage {
+  position: absolute;
+  left: 16px;
+  bottom: 3px;
+  width: 176px;
+  height: 24px;
+  z-index: 5;
+  overflow: visible;
+}
+
+.dlb-wheel-rotor {
+  transform-box: view-box;
+  animation: dlbWheelSpin 2.6s linear infinite;
+}
+
+.dlb-side-rod-orbit {
+  animation: dlbSideRodOrbit 2.6s linear infinite;
+}
+
+.dlb-root.dlb-wheels-fast .dlb-wheel-rotor,
+.dlb-root.dlb-wheels-fast .dlb-side-rod-orbit {
+  animation-duration: 0.92s;
+}
+
+.dlb-root.dlb-wheels-victory .dlb-wheel-rotor,
+.dlb-root.dlb-wheels-victory .dlb-side-rod-orbit {
+  animation-duration: 1.35s;
+}
+
+.dlb-root.dlb-wheels-halted .dlb-wheel-rotor,
+.dlb-root.dlb-wheels-halted .dlb-side-rod-orbit {
+  animation-play-state: paused;
+}
+
+/* ==================== 6. ROYAL OVERCHARGE CREST (2x PANAH BINTANG) ==================== */
+
+.doc-overcharge-crest {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  user-select: none;
+  filter: drop-shadow(0 4px 10px rgba(24, 9, 48, 0.65));
+  animation:
+    docCrestPop 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both,
+    docCrestFloat 2.4s ease-in-out 0.34s infinite;
+}
+
+.doc-wing {
+  flex-shrink: 0;
+  z-index: 2;
+  filter: drop-shadow(0 0 6px rgba(255, 214, 88, 0.56));
+}
+
+.doc-wing.is-left {
+  margin-right: -8px;
+  transform-origin: 100% 55%;
+  animation: docWingFlutterLeft 2.4s ease-in-out infinite;
+}
+
+.doc-wing.is-right {
+  margin-left: -7px;
+  transform-origin: 0% 55%;
+  animation: docWingFlutterRight 2.4s ease-in-out infinite;
+}
+
+.doc-star-medallion {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  margin-right: -10px;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 0 9px rgba(255, 218, 94, 0.88));
+}
+
+.doc-star-svg {
+  position: absolute;
+  inset: 0;
+  width: 34px;
+  height: 34px;
+  animation: docStarPulse 2s ease-in-out infinite;
+}
+
+.doc-star-mult {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+  color: #241038;
+  letter-spacing: -0.02em;
+  text-shadow: 0 1px 0 rgba(255, 252, 232, 0.9);
+}
+
+.doc-enamel-banner {
+  position: relative;
+  z-index: 3;
+  height: 27px;
+  padding: 0 13px 0 16px;
+  border-radius: 9px;
+  border: 2px solid #2b163e;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: linear-gradient(180deg, #8648e2 0%, #5a25ad 52%, #391278 100%);
+  box-shadow:
+    inset 0 0 0 1.8px #ffd458,
+    inset 0 3px 0 rgba(255, 255, 255, 0.24),
+    0 2.5px 0 #2b163e,
+    0 0 14px rgba(176, 108, 255, 0.62);
+}
+
+/* Animated diagonal starlight gleam sweep across the enamel banner */
+.doc-enamel-banner::after {
+  content: '';
+  position: absolute;
+  top: -8px;
+  bottom: -8px;
+  left: -46%;
+  width: 38%;
+  transform: skewX(-24deg);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 246, 194, 0.65) 50%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: docBannerGleam 2.7s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.doc-banner-rivet {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffe89e;
+  box-shadow: 0 0 0 0.8px #2b163e;
+  z-index: 4;
+}
+
+.doc-banner-rivet.is-tl {
+  top: 3.5px;
+  left: 6px;
+}
+
+.doc-banner-rivet.is-tr {
+  top: 3.5px;
+  right: 4.5px;
+}
+
+.doc-banner-rivet.is-bl {
+  bottom: 3.5px;
+  left: 6px;
+}
+
+.doc-banner-rivet.is-br {
+  bottom: 3.5px;
+  right: 4.5px;
+}
+
+.doc-banner-text {
+  position: relative;
+  z-index: 5;
+  font-family: var(--font-display);
+  font-size: 11.4px;
+  font-weight: 800;
+  letter-spacing: 0.045em;
+  line-height: 1;
+  color: #fffdf4;
+  white-space: nowrap;
+  text-shadow:
+    0 1.4px 0 #230d3c,
+    0 -1px 0 #230d3c,
+    1.2px 0 0 #230d3c,
+    -1.2px 0 0 #230d3c,
+    0 0 8px rgba(255, 224, 128, 0.52);
+}
+
+/* ==================== 7. KEYFRAMES ==================== */
+
+@keyframes dlbCabHurtRecoil {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  16% {
+    transform: translate3d(-6px, 2px, 0) rotate(-7deg) scale(0.94, 1.05);
+  }
+  36% {
+    transform: translate3d(5px, -2px, 0) rotate(5deg) scale(1.04, 0.96);
+  }
+  58% {
+    transform: translate3d(-3px, 1px, 0) rotate(-3deg) scale(0.98, 1.02);
+  }
+  80% {
+    transform: translate3d(2px, 0, 0) rotate(1.5deg) scale(1.01, 0.99);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+}
+
+@keyframes dlbCrownBob {
+  0%,
+  100% {
+    transform: translateX(-50%) translateY(0) rotate(-3deg);
+  }
+  50% {
+    transform: translateX(-50%) translateY(-1.8px) rotate(-1deg);
+  }
+}
+
+@keyframes dlbCrownCelebrate {
+  0%,
+  100% {
+    transform: translateX(-50%) translateY(0) rotate(-5deg) scale(1);
+  }
+  50% {
+    transform: translateX(-50%) translateY(-4px) rotate(4deg) scale(1.08);
+  }
+}
+
+@keyframes dlbAuraPulse {
+  0%,
+  100% {
+    transform: scale(0.98);
+    opacity: 0.84;
+  }
+  50% {
+    transform: scale(1.05);
+    opacity: 1;
+  }
+}
+
+@keyframes dlbAlarmPulse {
+  0%,
+  100% {
+    transform: scale(0.97);
+    opacity: 0.64;
+  }
+  50% {
+    transform: scale(1.07);
+    opacity: 1;
+  }
+}
+
+@keyframes dlbMoodNudge {
+  0%,
+  100% {
+    transform: translateX(-50%) scale(1);
+  }
+  50% {
+    transform: translateX(-50%) scale(1.06);
+  }
+}
+
+@keyframes dlbShieldPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(5px) scale(0.76);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes dlbSteamFloat {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.45);
+  }
+  18% {
+    opacity: 0.94;
+    transform: translate3d(-2px, -6px, 0) scale(0.85);
+  }
+  65% {
+    opacity: 0.62;
+    transform: translate3d(-9px, -18px, 0) scale(1.3);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-16px, -28px, 0) scale(1.75);
+  }
+}
+
+@keyframes dlbSmokeSputter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.42);
+  }
+  20% {
+    opacity: 0.92;
+    transform: translate3d(2px, -5px, 0) scale(0.88);
+  }
+  50% {
+    opacity: 0.78;
+    transform: translate3d(-4px, -12px, 0) scale(1.18);
+  }
+  78% {
+    opacity: 0.44;
+    transform: translate3d(-1px, -19px, 0) scale(1.42);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-7px, -25px, 0) scale(1.65);
+  }
+}
+
+@keyframes dlbTubeGoldPulse {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 0 0 1.8px #ffe478,
+      inset 0 2px 5px rgba(34, 12, 62, 0.72),
+      0 0 8px rgba(255, 207, 86, 0.65);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 2px #fff2a8,
+      inset 0 2px 5px rgba(34, 12, 62, 0.72),
+      0 0 14px rgba(255, 214, 92, 0.96);
+  }
+}
+
+@keyframes dlbLiquidFlow {
+  0% {
+    background-position: 0 0, 0 0, 0 0, 0 0;
+  }
+  100% {
+    background-position: 42px 0, 72px 0, 72px 0, 72px 0;
+  }
+}
+
+@keyframes dlbLampPulse {
+  0%,
+  100% {
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@keyframes dlbWheelSpin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Circular crankpin orbit (radius 4.0px) synced to wheel crankpin at cx + 4 */
+@keyframes dlbSideRodOrbit {
+  0% {
+    transform: translate3d(0px, 0px, 0);
+  }
+  12.5% {
+    transform: translate3d(-1.17px, 2.83px, 0);
+  }
+  25% {
+    transform: translate3d(-4px, 4px, 0);
+  }
+  37.5% {
+    transform: translate3d(-6.83px, 2.83px, 0);
+  }
+  50% {
+    transform: translate3d(-8px, 0px, 0);
+  }
+  62.5% {
+    transform: translate3d(-6.83px, -2.83px, 0);
+  }
+  75% {
+    transform: translate3d(-4px, -4px, 0);
+  }
+  87.5% {
+    transform: translate3d(-1.17px, -2.83px, 0);
+  }
+  100% {
+    transform: translate3d(0px, 0px, 0);
+  }
+}
+
+@keyframes docCrestPop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.74);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes docCrestFloat {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+@keyframes docWingFlutterLeft {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-5deg);
+  }
+}
+
+@keyframes docWingFlutterRight {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes docStarPulse {
+  0%,
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.06) rotate(8deg);
+  }
+}
+
+@keyframes docBannerGleam {
+  0%,
+  28% {
+    left: -48%;
+    opacity: 0;
+  }
+  36% {
+    opacity: 1;
+  }
+  68% {
+    left: 122%;
+    opacity: 1;
+  }
+  72%,
+  100% {
+    left: 122%;
+    opacity: 0;
+  }
+}
+
+/* ==================== 8. REDUCED MOTION ACCESSIBILITY ==================== */
+
+body.reduce-motion .dlb-cab-medallion,
+body.reduce-motion .dlb-mini-crown,
+body.reduce-motion .dlb-cab-halo,
+body.reduce-motion .dlb-mood-ribbon,
+body.reduce-motion .dlb-shield-clasp,
+body.reduce-motion .dlb-steam-ring,
+body.reduce-motion .dlb-gauge-tube,
+body.reduce-motion .dlb-liquid-bubbles,
+body.reduce-motion .dlb-headlamp-jewel,
+body.reduce-motion .dlb-wheel-rotor,
+body.reduce-motion .dlb-side-rod-orbit,
+body.reduce-motion .doc-overcharge-crest,
+body.reduce-motion .doc-wing,
+body.reduce-motion .doc-star-svg,
+body.reduce-motion .doc-enamel-banner::after,
+.dlb-root.is-reduce-motion .dlb-cab-medallion,
+.dlb-root.is-reduce-motion .dlb-mini-crown,
+.dlb-root.is-reduce-motion .dlb-cab-halo,
+.dlb-root.is-reduce-motion .dlb-mood-ribbon,
+.dlb-root.is-reduce-motion .dlb-shield-clasp,
+.dlb-root.is-reduce-motion .dlb-steam-ring,
+.dlb-root.is-reduce-motion .dlb-gauge-tube,
+.dlb-root.is-reduce-motion .dlb-liquid-bubbles,
+.dlb-root.is-reduce-motion .dlb-headlamp-jewel,
+.dlb-root.is-reduce-motion .dlb-wheel-rotor,
+.dlb-root.is-reduce-motion .dlb-side-rod-orbit,
+.doc-overcharge-crest.is-reduce-motion,
+.doc-overcharge-crest.is-reduce-motion .doc-wing,
+.doc-overcharge-crest.is-reduce-motion .doc-star-svg,
+.doc-overcharge-crest.is-reduce-motion .doc-enamel-banner::after {
+  animation: none !important;
+}
+
+body.reduce-motion .dlb-gauge-ghost,
+body.reduce-motion .dlb-gauge-fill,
+.dlb-root.is-reduce-motion .dlb-gauge-ghost,
+.dlb-root.is-reduce-motion .dlb-gauge-fill {
+  transition: none !important;
+}
+
+body.reduce-motion .dlb-steam-ring.ring-1,
+.dlb-root.is-reduce-motion .dlb-steam-ring.ring-1 {
+  opacity: 0.72;
+  transform: translate3d(-4px, -11px, 0) scale(0.95);
+}
+
+body.reduce-motion .dlb-steam-ring.ring-2,
+body.reduce-motion .dlb-steam-ring.ring-3,
+.dlb-root.is-reduce-motion .dlb-steam-ring.ring-2,
+.dlb-root.is-reduce-motion .dlb-steam-ring.ring-3 {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dlb-cab-medallion,
+  .dlb-mini-crown,
+  .dlb-cab-halo,
+  .dlb-mood-ribbon,
+  .dlb-shield-clasp,
+  .dlb-steam-ring,
+  .dlb-gauge-tube,
+  .dlb-liquid-bubbles,
+  .dlb-headlamp-jewel,
+  .dlb-wheel-rotor,
+  .dlb-side-rod-orbit,
+  .doc-overcharge-crest,
+  .doc-wing,
+  .doc-star-svg,
+  .doc-enamel-banner::after {
+    animation: none !important;
+  }
+
+  .dlb-gauge-ghost,
+  .dlb-gauge-fill {
+    transition: none !important;
+  }
+
+  .dlb-steam-ring.ring-1 {
+    opacity: 0.72;
+    transform: translate3d(-4px, -11px, 0) scale(0.95);
+  }
+
+  .dlb-steam-ring.ring-2,
+  .dlb-steam-ring.ring-3 {
+    opacity: 0;
+  }
+}

@@ -1,5 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { soundEngine } from '../audio/SoundEngine.ts';
+import { getArenaMeta } from '../scene/arenas/ArenaCommon.ts';
+import type { NightmaryAnimKind } from '../scene/NightmaryEntities.ts';
 import type { HudDomRefs } from '../scene/StageController.ts';
 import type {
   CardData,
@@ -8,6 +10,8 @@ import type {
   HintCardRecommendation,
 } from '../types/game.ts';
 import { CardHand } from './CardHand.tsx';
+import { DedotLocomotiveHealthBar, DedotOverchargeCrest } from './DedotLocomotiveHealthBar.tsx';
+import { EnemyBespokeHealthBar } from './EnemyBespokeHealthBar.tsx';
 import { MathInline } from './MathNotation.tsx';
 import {
   IconAlchemyFlask,
@@ -34,6 +38,8 @@ interface CombatOverlayProps {
   floatingLabels: FloatingLabelItem[];
   busy: boolean;
   muted: boolean;
+  heroAnim?: NightmaryAnimKind;
+  heroHitTick?: number;
   highlightedIndices: number[];
   hoveredCard?: CardData | null;
   nudgeRecommendation?: HintCardRecommendation | null;
@@ -57,14 +63,6 @@ interface CombatOverlayProps {
   onToggleMute: () => void;
 }
 
-const ROOM_LABELS: Record<number, string> = {
-  1: 'Kamar Tidur & Benteng Selimut',
-  2: 'Ruang TV Statis',
-  3: 'Loteng Musik Bulan Purnama',
-  4: 'Kamar Mandi Gelembung',
-  5: 'Istana Bantal Tengah Malam',
-};
-
 const VICTORY_CONFETTI = [
   { mx: '10%', my: '18%', mdur: '3.4s', mdelay: '0s', size: 22 },
   { mx: '20%', my: '68%', mdur: '4.1s', mdelay: '0.6s', size: 18 },
@@ -77,10 +75,8 @@ const VICTORY_CONFETTI = [
 ];
 
 function getRoomLabel(combat: CombatPayload): string {
-  if (combat.enemy.is_boss) return ROOM_LABELS[5];
-  const m = /(\d+)\s*\//.exec(combat.stage_label || '');
-  const idx = m ? Number(m[1]) : 1;
-  return ROOM_LABELS[idx] ?? ROOM_LABELS[1];
+  const meta = getArenaMeta(combat.enemy.enemy_id);
+  return `${meta.roomTitle} · ${meta.regionName}`;
 }
 
 function fmtNum(val: number | null | undefined, prec = 4): string {
@@ -95,6 +91,8 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
   floatingLabels,
   busy,
   muted,
+  heroAnim = 'idle',
+  heroHitTick = 0,
   highlightedIndices,
   hoveredCard = null,
   nudgeRecommendation = null,
@@ -134,9 +132,6 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
     };
   }, [onBindHudRefs, combat.is_victory, combat.next_attack_multiplier]);
 
-  const hpRatio = Math.max(0, Math.min(1, combat.player_stability / Math.max(1, combat.max_stability)));
-  const hpFill = hpRatio > 0.5 ? '#42d6a4' : hpRatio > 0.25 ? '#ffcf56' : '#ef476f';
-
   const errVal = combat.current_error;
   let errRatio = 1.0;
   if (combat.is_victory) {
@@ -163,7 +158,9 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
           <span className="nursery-stage-tag">{combat.stage_label}</span>
           <strong>{combat.enemy.name}</strong>
           <span className="pill-sep">·</span>
-          <span className="room-badge-txt">{getRoomLabel(combat)}</span>
+          <span className="room-badge-txt" title={getRoomLabel(combat)}>
+            {getRoomLabel(combat)}
+          </span>
           <span className="pill-sep">·</span>
           <span className="pill-metric">
             Giliran <b>{combat.turn_number}</b> · Iter <b>{combat.iteration_count}</b> · Galat{' '}
@@ -342,42 +339,29 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
         )}
       </div>
 
-      {/* === LENCANA 2× & BAR STABILITY DEDOT === */}
+      {/* === LENCANA 2× ROYAL CREST & BAR LOKOMOTIF + POTRET EKSPRESIF DEDOT === */}
       <div
         ref={heroHeadRef}
         className="projected-anchor-zero"
         style={{ display: combat.next_attack_multiplier > 1 ? 'block' : 'none' }}
       >
-        <div className="toy-overcharge-badge">
-          <IconSparkleStar size={13} />
-          <span>2× PANAH BINTANG</span>
-        </div>
+        <DedotOverchargeCrest active={combat.next_attack_multiplier > 1} />
       </div>
 
-      <div ref={heroFeetRef} className="projected-anchor-zero projected-pedestal-bar">
-        <div className="stitched-hud-card">
-          <div className="toy-gauge">
-            <div className="toy-gauge-fill" style={{ width: `${hpRatio * 100}%`, background: hpFill }} />
-            <span className="toy-gauge-text">
-              STABILITY {combat.player_stability}/{combat.max_stability}
-            </span>
-          </div>
-          <div className="pedestal-subrow">
-            <span className="pedestal-name">
-              <IconCrownRoyal size={14} />
-              <span>Dedot</span>
-            </span>
-            {combat.block > 0 && (
-              <span className="pedestal-shield-pill">
-                <IconSparkleStar size={13} />
-                <span>+{combat.block.toFixed(1)}</span>
-              </span>
-            )}
-          </div>
-        </div>
+      <div ref={heroFeetRef} className="projected-anchor-zero">
+        <DedotLocomotiveHealthBar
+          stability={combat.player_stability}
+          maxStability={combat.max_stability}
+          block={combat.block}
+          overcharge={combat.next_attack_multiplier > 1}
+          heroAnim={heroAnim}
+          heroHitTick={heroHitTick}
+          isVictory={combat.is_victory}
+          isDefeat={combat.is_defeat}
+        />
       </div>
 
-      {/* === LENCANA INTENT & BAR GALAT MAINAN MUSUH === */}
+      {/* === LENCANA INTENT & BAR GALAT UNIK PER MUSUH (11 DESAIN BERBEDA) === */}
       <div
         ref={enemyHeadRef}
         className="projected-anchor-zero"
@@ -392,47 +376,16 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
         </div>
       </div>
 
-      <div ref={enemyFeetRef} className="projected-anchor-zero projected-pedestal-bar">
-        <div className="stitched-hud-card">
-          <div className="toy-gauge">
-            <div
-              className="toy-gauge-fill"
-              style={{
-                width: `${errRatio * 100}%`,
-                background: combat.is_victory ? '#42d6a4' : '#e5455c',
-              }}
-            />
-            <span className="toy-gauge-text">
-              {combat.is_victory ? (
-                <>
-                  <IconSparkleStar size={13} />
-                  <span>LEBUR · KONVERGEN</span>
-                  <IconSparkleStar size={13} />
-                </>
-              ) : (
-                `GALAT ${fmtNum(combat.current_error, 3)}`
-              )}
-            </span>
-          </div>
-          <div className="pedestal-subrow">
-            <span className="pedestal-name">
-              {combat.enemy.is_boss ? (
-                <>
-                  <IconCrownRoyal size={14} />
-                  <span>KONDUKTOR ASTRO-POM</span>
-                </>
-              ) : (
-                `Target < ${combat.epsilon}`
-              )}
-            </span>
-            {combat.active_shield > 0 && (
-              <span className="pedestal-ward-pill">
-                <IconMusicNote size={13} />
-                <span>Perisai {combat.active_shield.toFixed(0)}</span>
-              </span>
-            )}
-          </div>
-        </div>
+      <div ref={enemyFeetRef} className="projected-anchor-zero">
+        <EnemyBespokeHealthBar
+          enemy={combat.enemy}
+          currentError={combat.current_error}
+          epsilon={combat.epsilon}
+          errRatio={errRatio}
+          activeShield={combat.active_shield}
+          isVictory={combat.is_victory}
+          errorLabel={fmtNum(combat.current_error, 3)}
+        />
       </div>
 
       {/* === POPUP DAMPAK === */}

@@ -261,6 +261,7 @@ export interface GameSnapshot {
   active_save?: SaveSlotSummary | null;
   saves?: SaveSlotSummary[];
   cloud_fog_enabled?: boolean;
+  debug_unlock_all?: boolean;
   event?: CombatActionEvent;
 }
 

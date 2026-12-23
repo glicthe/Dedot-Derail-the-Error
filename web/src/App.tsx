@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { gameApi } from './api/client.ts';
 import { soundEngine } from './audio/SoundEngine.ts';
 import { gameFeel } from './scene/GameFeel.ts';
+import type { NightmaryAnimKind } from './scene/NightmaryEntities.ts';
 import {
   StageController,
   type HudDomRefs,
@@ -62,6 +63,15 @@ export const App: React.FC = () => {
   const [endTurnNudgeSuppressedCycle, setEndTurnNudgeSuppressedCycle] = useState<string | null>(null);
   const [outcomeModalReady, setOutcomeModalReady] = useState(false);
   const [cardActivityTick, setCardActivityTick] = useState(0);
+  const [heroAnim, setHeroAnim] = useState<NightmaryAnimKind>('idle');
+  const [heroHitTick, setHeroHitTick] = useState(0);
+  const [debugUnlockAll, setDebugUnlockAll] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('dedot_dbg_unlock') === '1';
+    } catch {
+      return false;
+    }
+  });
   const snapshotRef = useRef<GameSnapshot | null>(null);
   const nudgeCycleKeyRef = useRef<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
@@ -86,7 +96,7 @@ export const App: React.FC = () => {
       const reduceMotion = gameFeel.getSettings().reduceMotion;
       const delayMs =
         kind === 'victory'
-          ? (reduceMotion ? 550 : 2750)
+          ? (reduceMotion ? 600 : 3200)
           : (reduceMotion ? 450 : 1600);
       outcomeTimerRef.current = window.setTimeout(() => {
         setOutcomeModalReady(true);
@@ -140,8 +150,13 @@ export const App: React.FC = () => {
     const host = stageHostRef.current;
     if (!host) return;
     const ctrl = new StageController(host, handleImpactPopup);
+    ctrl.setHeroStateListener((anim, hitTick) => {
+      setHeroAnim(anim);
+      setHeroHitTick(hitTick);
+    });
     stageCtrlRef.current = ctrl;
     return () => {
+      ctrl.setHeroStateListener(undefined);
       ctrl.dispose();
       stageCtrlRef.current = null;
     };
@@ -181,13 +196,43 @@ export const App: React.FC = () => {
     }
   }, [commitSnapshot]);
 
+  const handleToggleDebugUnlockAll = useCallback(
+    async (enabled: boolean) => {
+      setDebugUnlockAll(enabled);
+      try {
+        window.localStorage.setItem('dedot_dbg_unlock', enabled ? '1' : '0');
+      } catch {
+        // abaikan jika localStorage dibatasi
+      }
+      try {
+        const snap = await gameApi.setDebugUnlockAll(enabled);
+        commitSnapshot(snap);
+      } catch (err: unknown) {
+        setErrorBanner(err instanceof Error ? err.message : 'Gagal memperbarui status.');
+      }
+    },
+    [commitSnapshot],
+  );
+
   useEffect(() => {
     let active = true;
-    gameApi
-      .getState()
+    const savedDebug = (() => {
+      try {
+        return window.localStorage.getItem('dedot_dbg_unlock') === '1';
+      } catch {
+        return false;
+      }
+    })();
+    const initPromise = savedDebug
+      ? gameApi.setDebugUnlockAll(true)
+      : gameApi.getState();
+    initPromise
       .then((snap) => {
         if (!active) return;
         commitSnapshot(snap);
+        if (typeof snap.debug_unlock_all === 'boolean') {
+          setDebugUnlockAll(snap.debug_unlock_all);
+        }
         if (snap.combat) {
           stageCtrlRef.current?.syncCombat(snap.combat);
         }
@@ -884,6 +929,8 @@ export const App: React.FC = () => {
           floatingLabels={floatingLabels}
           busy={busy}
           muted={muted}
+          heroAnim={heroAnim}
+          heroHitTick={heroHitTick}
           highlightedIndices={highlightedIndices}
           hoveredCard={hoveredCard}
           nudgeRecommendation={nudgeRecommendation}
@@ -974,7 +1021,13 @@ export const App: React.FC = () => {
         />
       )}
 
-      {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
+      {showSettings && (
+        <SettingsModal
+          debugUnlockAll={debugUnlockAll}
+          onToggleDebugUnlockAll={(enabled) => void handleToggleDebugUnlockAll(enabled)}
+          onClose={() => setShowSettings(false)}
+        />
+      )}
 
       {/* Modal Konfirmasi Ulang Pertarungan (Item #3) */}
       {showCombatResetConfirm && screen === 'COMBAT' && (

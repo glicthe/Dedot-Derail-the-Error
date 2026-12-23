@@ -72,4 +72,9 @@ export const gameApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+  setDebugUnlockAll: (enabled: boolean) =>
+    requestJson<GameSnapshot>('/api/debug/unlock-all', {
+      method: 'POST',
+      body: JSON.stringify({ enabled }),
+    }),
 };

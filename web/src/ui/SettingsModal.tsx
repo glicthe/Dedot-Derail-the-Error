@@ -6,6 +6,8 @@ import './settings-musicbox.css';
 
 interface SettingsModalProps {
   onClose: () => void;
+  debugUnlockAll?: boolean;
+  onToggleDebugUnlockAll?: (enabled: boolean) => void;
 }
 
 type MusicBoxPhase = 'hinge-open' | 'open' | 'hinge-close';
@@ -298,7 +300,11 @@ const VU_BAR_SPECS = [
   { id: 'v5', weight: 0.64, duration: '0.77s', delay: '0.22s' },
 ];
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose }) => {
+export const SettingsModal: React.FC<SettingsModalProps> = ({
+  onClose,
+  debugUnlockAll = false,
+  onToggleDebugUnlockAll,
+}) => {
   const uid = useId().replace(/:/g, '');
   const [audio, setAudio] = useState<AudioMixerSettings>(() => soundEngine.getSettings());
   const [access, setAccess] = useState<AccessibilitySettings>(() => gameFeel.getSettings());
@@ -721,9 +727,37 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose }) => {
 
         {/* FOOTER AKSI TERKUNCI DI BAWAH (PINNED) */}
         <footer className="mb-footer">
-          <span className="mb-footer-note">
-            Perubahan disimpan otomatis · Tekan <kbd className="mb-kbd">Esc</kbd> untuk menutup
-          </span>
+          <div className="mb-footer-left">
+            {onToggleDebugUnlockAll && (
+              <button
+                type="button"
+                role="switch"
+                aria-checked={debugUnlockAll}
+                aria-label="Toggle"
+                className={`mb-secret-switch ${debugUnlockAll ? 'is-on' : ''}`}
+                onClick={() => {
+                  soundEngine.playClick();
+                  onToggleDebugUnlockAll(!debugUnlockAll);
+                }}
+              >
+                <svg width={13} height={13} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                  <circle cx="7.2" cy="10" r="4" stroke="currentColor" strokeWidth="2.1" />
+                  <path
+                    d="M11 10 H18 M15.2 10 V13.2 M17.6 10 V12.4"
+                    stroke="currentColor"
+                    strokeWidth="2.1"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                <span className="mb-secret-track" aria-hidden="true">
+                  <span className="mb-secret-knob" />
+                </span>
+              </button>
+            )}
+            <span className="mb-footer-note">
+              Perubahan disimpan otomatis · Tekan <kbd className="mb-kbd">Esc</kbd> untuk menutup
+            </span>
+          </div>
           <button
             type="button"
             className="mb-btn-save"

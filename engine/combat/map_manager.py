@@ -188,6 +188,7 @@ class StageMapManager:
         self.visited_path: list[str] = []
         self.player_stability: int = max_stability
         self.is_run_victory: bool = False
+        self.debug_unlock_all: bool = False
 
     def reset_run(self) -> None:
         """Mengulang peta ekspedisi dari Tahap 1 dengan Stability penuh."""
@@ -214,6 +215,12 @@ class StageMapManager:
 
     def get_selectable_node_ids(self) -> list[str]:
         """Mengembalikan daftar ID node yang dapat dipilih pemain saat ini."""
+        if self.debug_unlock_all:
+            return [
+                n.node_id
+                for stage in range(1, self.total_stages + 1)
+                for n in self.nodes_by_stage(stage)
+            ]
         if self.is_run_victory:
             return []
         # Jika pemain sudah memilih dan memasuki sebuah node pada tahap ini,
@@ -237,6 +244,8 @@ class StageMapManager:
 
     def is_node_skipped(self, node_id: str) -> bool:
         """Memeriksa apakah node pada tahap yang sama atau terlewati dikunci oleh pilihan lain."""
+        if self.debug_unlock_all:
+            return False
         node = self.nodes.get(node_id)
         if node is None:
             return False
@@ -250,16 +259,17 @@ class StageMapManager:
         """Memilih node yang terbuka, menetapkannya aktif, dan mengembalikan Enemy-nya."""
         if node_id not in self.nodes:
             raise ValueError(f"Node '{node_id}' tidak valid.")
-        if self.active_node_id is not None and self.active_node_id != node_id:
-            active_node = self.nodes.get(self.active_node_id)
-            target_node = self.nodes[node_id]
-            if active_node is not None and target_node.stage == active_node.stage:
-                raise ValueError(
-                    f"Anda sudah memilih node '{self.active_node_id}' pada tahap ini; "
-                    "selesaikan pertarungan tersebut terlebih dahulu."
-                )
-        if not self.is_node_selectable(node_id):
-            raise ValueError(f"Node '{node_id}' masih terkunci atau sudah terlewati.")
+        if not self.debug_unlock_all:
+            if self.active_node_id is not None and self.active_node_id != node_id:
+                active_node = self.nodes.get(self.active_node_id)
+                target_node = self.nodes[node_id]
+                if active_node is not None and target_node.stage == active_node.stage:
+                    raise ValueError(
+                        f"Anda sudah memilih node '{self.active_node_id}' pada tahap ini; "
+                        "selesaikan pertarungan tersebut terlebih dahulu."
+                    )
+            if not self.is_node_selectable(node_id):
+                raise ValueError(f"Node '{node_id}' masih terkunci atau sudah terlewati.")
         self.active_node_id = node_id
         node = self.nodes[node_id]
         return get_enemy_by_id(node.enemy_id)

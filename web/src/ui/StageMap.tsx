@@ -584,10 +584,13 @@ export const StageMap: React.FC<StageMapProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const rendererRef = useRef<PapercraftMapRenderer | null>(null);
 
-  const activeStageNum = useMemo(
-    () => map.nodes.find((n) => n.selectable)?.stage ?? (map.is_run_victory ? 5 : 1),
-    [map.nodes, map.is_run_victory],
-  );
+  const activeStageNum = useMemo(() => {
+    const maxSel = map.nodes.reduce(
+      (mx, n) => (n.selectable ? Math.max(mx, n.stage) : mx),
+      0,
+    );
+    return maxSel || (map.is_run_victory ? 5 : 1);
+  }, [map.nodes, map.is_run_victory]);
   const parkedStationId = map.last_cleared_node_id ?? HOME_NODE_ID;
 
   const activeCombatNode = useMemo(
@@ -900,7 +903,9 @@ export const StageMap: React.FC<StageMapProps> = ({
   const hitTestStation = useCallback(
     (wx: number, wy: number): string | null => {
       const { map: m, cloudFog: fog } = stateRef.current;
-      const frontStage = m.nodes.find((n) => n.selectable)?.stage ?? (m.is_run_victory ? 5 : 1);
+      const frontStage =
+        m.nodes.reduce((mx, n) => (n.selectable ? Math.max(mx, n.stage) : mx), 0) ||
+        (m.is_run_victory ? 5 : 1);
 
       // Check Home Castle first (Istana Agung Dedot)
       const hs = WORLD_STATIONS[HOME_NODE_ID];
@@ -928,7 +933,9 @@ export const StageMap: React.FC<StageMapProps> = ({
   // Hit-test 5 plakat wilayah bertema bioma di sisi kiri kanvas peta (tidak bisa diklik jika tertutup Kabut Awan!)
   const hitTestBiomePlaque = useCallback((wx: number, wy: number): number | null => {
     const { map: m, cloudFog: fog } = stateRef.current;
-    const frontStage = m.nodes.find((n) => n.selectable)?.stage ?? (m.is_run_victory ? 5 : 1);
+    const frontStage =
+      m.nodes.reduce((mx, n) => (n.selectable ? Math.max(mx, n.stage) : mx), 0) ||
+      (m.is_run_victory ? 5 : 1);
     for (const pl of WORLD_BIOME_PLAQUES) {
       if (fog && pl.stage > frontStage) continue;
       const hw = pl.w * 0.5 + 16;

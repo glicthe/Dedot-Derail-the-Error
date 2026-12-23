@@ -438,6 +438,7 @@ class GameSession:
             "active_save": self.active_save_summary.to_dict() if self.active_save_summary else None,
             "saves": [slot.to_dict() for slot in self.save_repo.list_slots()],
             "cloud_fog_enabled": self.cloud_fog_enabled,
+            "debug_unlock_all": self.map_manager.debug_unlock_all,
         }
         if extra_event is not None:
             payload["event"] = _sanitize_json(extra_event)
@@ -510,7 +511,7 @@ class GameSession:
                 )
                 self.active_save_summary = fresh.summary
                 self.notification = (
-                    f"Save {sid} sebelumnya kalah — ekspedisi dimulai ulang dari Wilayah W1 (Roguelike)."
+                    f"Save {sid} sebelumnya kalah, ekspedisi dimulai ulang dari Wilayah W1 (Roguelike)."
                 )
                 return self.get_full_snapshot(
                     {
@@ -619,6 +620,13 @@ class GameSession:
                 }
             )
 
+    def set_debug_unlock_all(self, enabled: bool) -> dict[str, Any]:
+        with self._lock:
+            self.map_manager.debug_unlock_all = bool(enabled)
+            return self.get_full_snapshot(
+                {"type": "debug_unlock", "enabled": self.map_manager.debug_unlock_all}
+            )
+
     def select_node(self, node_id: str) -> dict[str, Any]:
         with self._lock:
             resuming = (
@@ -632,7 +640,8 @@ class GameSession:
 
             enemy = self.map_manager.select_node(node_id)
             self._start_enemy_combat(enemy, initial_stability=self.map_manager.player_stability)
-            self._autosave_locked()
+            if not self.map_manager.debug_unlock_all:
+                self._autosave_locked()
             return self.get_full_snapshot({"type": "start_combat", "enemy_id": enemy.enemy_id})
 
     def _start_enemy_combat(self, enemy: Enemy, initial_stability: int | None = None) -> None:
@@ -918,6 +927,10 @@ def create_server(
                     return
                 if path == "/api/lab/apply":
                     self._send_json(session.apply_lab_config(body))
+                    return
+                if path == "/api/debug/unlock-all":
+                    enabled = bool(body.get("enabled", False))
+                    self._send_json(session.set_debug_unlock_all(enabled))
                     return
                 self._send_json({"error": f"Endpoint tidak ditemukan: {path}"}, status=HTTPStatus.NOT_FOUND)
             except SaveSlotNotFoundError as exc:

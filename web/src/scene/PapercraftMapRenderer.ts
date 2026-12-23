@@ -904,7 +904,8 @@ export class PapercraftMapRenderer {
     }
 
     const activeStage =
-      map.nodes.find((n) => n.selectable)?.stage ?? (map.is_run_victory ? 6 : 1);
+      map.nodes.reduce((mx, n) => (n.selectable ? Math.max(mx, n.stage) : mx), 0) ||
+      (map.is_run_victory ? 6 : 1);
     const parkedStationId = map.last_cleared_node_id ?? HOME_NODE_ID;
 
     // Resolve active golden routes & exact emerald cleared path!
