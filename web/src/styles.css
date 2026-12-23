@@ -1,5 +1,7 @@
+@import './ui/storybook-controls.css';
+
 /* ==========================================================================
-   SLAY THE ERROR: NIGHTMARY TOYBOX — 2.5D Bedtime Soulslike & Stitched Patch UI
+   SLAY THE ERROR: NIGHTMARY TOYBOX - 2.5D Bedtime Soulslike & Stitched Patch UI
    Inspired by Nightmary Rhymes (ActualFoo):
    - Stitched cloth-patch buttons & badges (`dashed` inner thread + sewn 4-hole button)
    - Deep plum velvet HUD plaques (`#251c35`) with warm fairy-light gold (`#ffcf56`)
@@ -386,6 +388,7 @@ input:focus-visible {
 .credits-playbill-frame {
   position: relative;
   width: min(566px, 93vw);
+  max-height: calc(100vh - 96px);
   margin-top: 38px;
   padding: 52px 22px 24px;
   border-radius: 30px;
@@ -491,7 +494,11 @@ input:focus-visible {
 /* Latar Dalam Perkamen Krim Jahit dengan Pendar Hangat & Tekstur Garis Buku Dongeng */
 .credits-parchment-well {
   width: 100%;
-  padding: 10px 20px 26px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 14px 20px 24px;
   border-radius: 20px;
   border: 3.4px solid #2b163e;
   background:
@@ -860,7 +867,7 @@ input:focus-visible {
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-/* BAGIAN ATAS EMBLEM: Awan Krim Jahit "Dedot" (226px viewBox — ZERO kliping mahkota!) */
+/* BAGIAN ATAS EMBLEM: Awan Krim Jahit "Dedot" (226px viewBox, ZERO kliping mahkota!) */
 .dedot-cloud-crest {
   position: relative;
   z-index: 6;
@@ -3725,7 +3732,7 @@ input:focus-visible {
   color: var(--crimson-dk);
 }
 
-/* ==================== PETA PULAU PAPERCRAFT — KONTROL & INSPEKTOR ==================== */
+/* ==================== PETA PULAU PAPERCRAFT: KONTROL & INSPEKTOR ==================== */
 
 .craft-svg-icon {
   display: inline-block;
@@ -5224,8 +5231,10 @@ input:focus-visible {
 .storybook-modal {
   pointer-events: auto;
   width: min(720px, 94vw);
-  max-height: 88vh;
-  overflow-y: auto;
+  max-height: min(88vh, 760px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden !important;
   padding: 24px 26px;
   background: var(--cream);
   border: 3.8px solid var(--ink);
@@ -5244,6 +5253,7 @@ input:focus-visible {
 .outcome-storybook.is-defeat h2 { color: var(--crimson-dk); }
 
 .storybook-modal-header {
+  flex-shrink: 0;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;

@@ -1,0 +1,1542 @@
+/* ==========================================================================
+   COMBAT OVERHAUL · Dedot: Derail the Error
+   1. Luxury Main-Menu-Grade Combat Topbar Buttons (7 distinct sculpted designs)
+   2. Unmissable Persistent Hint Nudge + Anti-Clipping Rising Glowing Card
+   3. End-Turn [E] Glowing Nudge Bubble & Animated Button Pulse
+   4. Title-Screen-Style Royal VICTORY! Crest & Dramatic Twilight GAME OVER Screen
+   ========================================================================== */
+
+/* ==================== 1. LUXURY COMBAT TOPBAR BUTTONS ==================== */
+
+.nursery-topbar {
+  z-index: 32;
+  align-items: center;
+}
+
+.nursery-nav-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: nowrap;
+}
+
+.lux-nav-btn {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 3px 10px 3px 4px;
+  border: 2.4px solid #2b163e;
+  border-radius: 14px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  cursor: pointer;
+  overflow: visible;
+  box-shadow:
+    0 3.5px 0 #2b163e,
+    0 8px 16px rgba(14, 7, 28, 0.36);
+  transition:
+    transform 0.2s cubic-bezier(0.34, 1.85, 0.64, 1),
+    box-shadow 0.2s ease,
+    filter 0.16s ease;
+}
+
+.lux-nav-btn::before {
+  content: '';
+  position: absolute;
+  inset: -8px -10px;
+  border-radius: 22px;
+  z-index: -1;
+  opacity: 0;
+  transform: scale(0.86);
+  pointer-events: none;
+  transition: opacity 0.22s ease, transform 0.26s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.lux-nav-btn::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 10px;
+  border: 1.2px dashed rgba(255, 255, 255, 0.38);
+  pointer-events: none;
+}
+
+.lux-nav-btn:hover {
+  z-index: 10;
+  transform: translateY(-3px) scale(1.045);
+  filter: brightness(1.05);
+  box-shadow:
+    0 6px 0 #2b163e,
+    0 14px 22px rgba(14, 7, 28, 0.44);
+}
+
+.lux-nav-btn:hover::before {
+  opacity: 1;
+  transform: scale(1.05);
+}
+
+.lux-nav-btn:active {
+  transform: translateY(2px) scale(0.96);
+  box-shadow: 0 1.5px 0 #2b163e;
+}
+
+.lux-nav-medal {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid #2b163e;
+  flex-shrink: 0;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.58),
+    0 1.5px 0 #2b163e;
+  transition: transform 0.32s cubic-bezier(0.34, 1.85, 0.64, 1);
+}
+
+.lux-nav-btn:hover .lux-nav-medal {
+  transform: rotate(-12deg) scale(1.1);
+}
+
+.lux-nav-label {
+  white-space: nowrap;
+}
+
+.lux-nav-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 5px;
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 9.6px;
+  font-weight: 800;
+  line-height: 1;
+  border: 1.4px solid rgba(43, 22, 62, 0.55);
+}
+
+/* 1. Akademik [F1]: Warm Parchment & Crimson Bookmark Scroll */
+.lux-nav-btn.nav-scroll-crimson {
+  background: linear-gradient(180deg, #fffdf4 0%, #fae7bc 100%);
+  color: #5c1224;
+  border-left: 6px solid #d62d47;
+  border-radius: 8px 14px 14px 8px;
+}
+
+.lux-nav-btn.nav-scroll-crimson::before {
+  background: radial-gradient(ellipse at center, rgba(255, 214, 108, 0.9) 0%, rgba(235, 62, 92, 0.65) 55%, transparent 80%);
+}
+
+.lux-nav-btn.nav-scroll-crimson::after {
+  border-color: rgba(186, 48, 72, 0.34);
+  border-radius: 4px 10px 10px 4px;
+}
+
+.lux-nav-btn.nav-scroll-crimson .lux-nav-medal {
+  background: radial-gradient(circle at 32% 28%, #fff7c2, #ffcf56 68%, #db921c);
+}
+
+.lux-nav-btn.nav-scroll-crimson .lux-nav-key {
+  background: #d62d47;
+  color: #fff9eb;
+  border-color: #2b163e;
+}
+
+/* 2. Lab [L]: Deep Cobalt-Cyan Glass Vial */
+.lux-nav-btn.nav-flask-cobalt {
+  background: linear-gradient(135deg, #2ca5df 0%, #1d6eb0 58%, #154d84 100%);
+  color: #ffffff;
+  border-radius: 18px;
+  text-shadow: 0 1.5px 0 rgba(16, 30, 58, 0.72);
+}
+
+.lux-nav-btn.nav-flask-cobalt::before {
+  background: radial-gradient(ellipse at center, rgba(108, 248, 240, 0.92) 0%, rgba(38, 152, 226, 0.72) 55%, transparent 80%);
+}
+
+.lux-nav-btn.nav-flask-cobalt::after {
+  border-radius: 14px;
+  border-color: rgba(164, 244, 255, 0.45);
+}
+
+.lux-nav-btn.nav-flask-cobalt .lux-nav-medal {
+  background: radial-gradient(circle at 32% 28%, #ffffff, #aef4ff 62%, #44cbe8);
+}
+
+.lux-nav-btn.nav-flask-cobalt .lux-nav-key {
+  background: rgba(12, 34, 62, 0.6);
+  color: #9bf7ff;
+  border-color: rgba(164, 244, 255, 0.55);
+}
+
+/* 3. Simpan: Emerald Stitched Leather Journal */
+.lux-nav-btn.nav-journal-emerald {
+  background: linear-gradient(180deg, #3bd699 0%, #1d9667 58%, #136e4b 100%);
+  color: #ffffff;
+  border-left: 6px solid #0d5036;
+  border-radius: 8px 15px 15px 8px;
+  padding-right: 12px;
+  text-shadow: 0 1.5px 0 rgba(12, 54, 38, 0.75);
+}
+
+.lux-nav-btn.nav-journal-emerald::before {
+  background: radial-gradient(ellipse at center, rgba(124, 255, 198, 0.92) 0%, rgba(28, 168, 112, 0.7) 55%, transparent 80%);
+}
+
+.lux-nav-btn.nav-journal-emerald::after {
+  border-color: rgba(255, 232, 148, 0.52);
+  border-radius: 4px 11px 11px 4px;
+}
+
+.lux-nav-btn.nav-journal-emerald .lux-nav-medal {
+  background: radial-gradient(circle at 32% 28%, #fff8d4, #ffcf56 68%, #cc8a1a);
+}
+
+/* 4. Ulang [R]: Warm Amber-Copper Clockwork Key */
+.lux-nav-btn.nav-rewind-amber {
+  background: linear-gradient(180deg, #ffd166 0%, #eb9328 58%, #c76214 100%);
+  color: #2b163e;
+  border-radius: 14px;
+}
+
+.lux-nav-btn.nav-rewind-amber::before {
+  background: radial-gradient(ellipse at center, rgba(255, 224, 112, 0.94) 0%, rgba(232, 128, 32, 0.72) 55%, transparent 80%);
+}
+
+.lux-nav-btn.nav-rewind-amber::after {
+  border-color: rgba(255, 248, 222, 0.52);
+}
+
+.lux-nav-btn.nav-rewind-amber .lux-nav-medal {
+  background: radial-gradient(circle at 34% 28%, #fffef5, #f5e0b8);
+}
+
+.lux-nav-btn.nav-rewind-amber .lux-spin-rewind {
+  transition: transform 0.48s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.lux-nav-btn.nav-rewind-amber:hover .lux-nav-medal {
+  transform: scale(1.1);
+}
+
+.lux-nav-btn.nav-rewind-amber:hover .lux-spin-rewind {
+  transform: rotate(-180deg);
+}
+
+.lux-nav-btn.nav-rewind-amber .lux-nav-key {
+  background: #fff9e6;
+  color: #7d3606;
+  border-color: #2b163e;
+}
+
+/* 5. Peta [M]: Royal Violet-Gold Folded Map */
+.lux-nav-btn.nav-map-violet {
+  background: linear-gradient(180deg, #8657db 0%, #5c32ad 58%, #3f1d82 100%);
+  color: #fff9ec;
+  border-radius: 13px;
+  text-shadow: 0 1.5px 0 rgba(28, 12, 58, 0.75);
+}
+
+.lux-nav-btn.nav-map-violet::before {
+  background: radial-gradient(ellipse at center, rgba(224, 174, 255, 0.94) 0%, rgba(126, 72, 218, 0.74) 55%, transparent 80%);
+}
+
+.lux-nav-btn.nav-map-violet::after {
+  border-color: rgba(255, 216, 110, 0.5);
+}
+
+.lux-nav-btn.nav-map-violet .lux-nav-medal {
+  background: radial-gradient(circle at 34% 28%, #fffdf4, #ffe399 68%, #d99722);
+}
+
+.lux-nav-btn.nav-map-violet .lux-nav-key {
+  background: #ffcf56;
+  color: #2b163e;
+  border-color: #2b163e;
+}
+
+/* 6. Pengaturan: Golden Twin-Gears Square-Round Charm */
+.lux-nav-btn.nav-charm-gears {
+  width: 38px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #fffdf4 0%, #ffe399 68%, #f0bb46 100%);
+  color: #2b163e;
+}
+
+.lux-nav-btn.nav-charm-gears::before {
+  background: radial-gradient(ellipse at center, rgba(255, 224, 118, 0.94) 0%, rgba(235, 162, 36, 0.7) 55%, transparent 80%);
+}
+
+.lux-nav-btn.nav-charm-gears .lux-spin-gears {
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.lux-nav-btn.nav-charm-gears:hover .lux-spin-gears {
+  transform: rotate(90deg) scale(1.14);
+}
+
+/* 7. Audio / Musik: Sunlit Honey-Gold Music Note Charm (matching Title Screen!) */
+.lux-nav-btn.nav-charm-music {
+  width: 38px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+
+.lux-nav-btn.nav-charm-music::after {
+  border-radius: 50%;
+}
+
+.lux-nav-btn.nav-charm-music.is-playing {
+  background: radial-gradient(circle at 34% 28%, #fffef4 0%, #ffe48a 58%, #eba826 100%);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.6),
+    0 3.5px 0 #2b163e,
+    0 0 14px rgba(255, 212, 84, 0.45);
+}
+
+.lux-nav-btn.nav-charm-music.is-playing::before {
+  background: radial-gradient(circle at center, rgba(255, 232, 130, 0.96) 0%, rgba(242, 170, 38, 0.72) 55%, transparent 80%);
+}
+
+.lux-nav-btn.nav-charm-music.is-muted {
+  background: linear-gradient(180deg, #eee8f7 0%, #c8bcdb 100%);
+}
+
+.lux-nav-btn.nav-charm-music.is-muted::before {
+  background: radial-gradient(circle at center, rgba(214, 198, 242, 0.85) 0%, rgba(140, 120, 176, 0.55) 55%, transparent 80%);
+}
+
+.lux-nav-btn.nav-charm-music svg {
+  transition: transform 0.3s cubic-bezier(0.34, 1.85, 0.64, 1);
+}
+
+.lux-nav-btn.nav-charm-music:hover svg {
+  transform: rotate(-14deg) scale(1.16);
+}
+
+/* Inline SVG alignment inside HUD badges */
+.hud-inline-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.toy-overcharge-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.toy-gauge-text {
+  gap: 5px;
+}
+
+.pedestal-name,
+.pedestal-shield-pill,
+.pedestal-ward-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* ==================== 2. ANTI-CLIPPING RISING GLOWING CARD & HINT NUDGE ==================== */
+
+.storybook-book-shell,
+.book-cover-frame,
+.book-spread,
+.book-page-slot {
+  overflow: visible !important;
+}
+
+.book-bookmark-strip {
+  padding-top: 8px;
+}
+
+.book-page-slot.has-elevated-card,
+.book-page-slot:has(.is-nudged-card),
+.book-page-slot:has(.is-hinted) {
+  z-index: 25;
+}
+
+.book-page-slot:has(.is-hovered),
+.book-page-slot:has(.is-ripping-left),
+.book-page-slot:has(.is-ripping-right) {
+  z-index: 95;
+}
+
+.book-page-card.is-nudged-card,
+.book-page-card.is-hinted {
+  z-index: 25;
+  border-color: #2b163e;
+  animation: recommendedCardGlow 1.7s ease-in-out infinite;
+}
+
+.book-page-card.is-nudged-card::after,
+.book-page-card.is-hinted::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 15px;
+  border: 2.4px solid rgba(255, 224, 102, 0.92);
+  box-shadow: 0 0 18px rgba(82, 232, 255, 0.72);
+  pointer-events: none;
+  animation: recommendedRingPulse 1.7s ease-in-out infinite;
+}
+
+@keyframes recommendedCardGlow {
+  0%, 100% {
+    box-shadow:
+      inset 0 0 0 2.5px #ffffff,
+      inset 0 0 0 5px #ffcf56,
+      0 0 0 3.5px #ffcf56,
+      0 8px 0 #140c24,
+      0 0 28px rgba(255, 207, 86, 0.95),
+      0 0 46px rgba(72, 226, 255, 0.62);
+  }
+  50% {
+    box-shadow:
+      inset 0 0 0 2.5px #ffffff,
+      inset 0 0 0 5px #5ce6ff,
+      0 0 0 4.5px #ffe98a,
+      0 10px 0 #140c24,
+      0 0 36px rgba(82, 236, 255, 0.95),
+      0 0 56px rgba(255, 212, 74, 0.88);
+  }
+}
+
+@keyframes recommendedRingPulse {
+  0%, 100% {
+    opacity: 0.78;
+    transform: scale(1);
+    border-color: rgba(255, 222, 92, 0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.022);
+    border-color: rgba(98, 240, 255, 0.98);
+  }
+}
+
+/* Floating Golden SARAN Pill Perched Cleanly on Top Edge of Recommended Card */
+.card-saran-pill {
+  position: absolute;
+  top: -15px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 32;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2.5px 9px 2.5px 7px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff6bc 0%, #ffc838 100%);
+  color: #2b163e;
+  border: 2.2px solid #2b163e;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow:
+    0 2.5px 0 #2b163e,
+    0 0 14px rgba(255, 214, 82, 0.95);
+  animation: saranPillBob 1.5s ease-in-out infinite;
+}
+
+@keyframes saranPillBob {
+  0%, 100% {
+    transform: translateX(-50%) translateY(0);
+  }
+  50% {
+    transform: translateX(-50%) translateY(-3px);
+  }
+}
+
+/* Upgraded Eye-Catching Persistent Hint Nudge Bubble */
+.storybook-book-shell .hint-nudge-bubble {
+  bottom: calc(100% + 18px);
+  width: 312px;
+  max-width: calc(100% - 4px);
+  border-radius: 17px;
+  background: linear-gradient(180deg, #fffef7 0%, #fff2c2 58%, #ffe285 100%);
+  border: 3px solid #2b163e;
+  z-index: 55;
+  box-shadow:
+    inset 0 0 0 2.5px rgba(255, 255, 255, 0.85),
+    0 5px 0 #140c24,
+    0 0 0 4px rgba(255, 214, 84, 0.55),
+    0 0 28px rgba(255, 206, 76, 0.82),
+    0 16px 30px rgba(8, 4, 18, 0.58);
+  animation:
+    hintNudgePopIn 0.28s cubic-bezier(0.22, 1.4, 0.36, 1) forwards,
+    hintNudgeGlowBob 2.1s ease-in-out 0.3s infinite;
+}
+
+@keyframes hintNudgeGlowBob {
+  0%, 100% {
+    transform: translateY(0);
+    box-shadow:
+      inset 0 0 0 2.5px rgba(255, 255, 255, 0.85),
+      0 5px 0 #140c24,
+      0 0 0 3.5px rgba(255, 214, 84, 0.58),
+      0 0 24px rgba(255, 206, 76, 0.78),
+      0 14px 28px rgba(8, 4, 18, 0.55);
+  }
+  50% {
+    transform: translateY(-5px);
+    box-shadow:
+      inset 0 0 0 2.5px rgba(255, 255, 255, 0.95),
+      0 7px 0 #140c24,
+      0 0 0 5.5px rgba(92, 236, 255, 0.75),
+      0 0 36px rgba(255, 214, 74, 0.96),
+      0 18px 34px rgba(8, 4, 18, 0.62);
+  }
+}
+
+.hint-nudge-bubble::before {
+  inset: 4.5px;
+  border-radius: 12px;
+  border: 1.6px dashed rgba(176, 108, 12, 0.45);
+}
+
+.hint-nudge-pointer {
+  bottom: -10px;
+  width: 15px;
+  height: 15px;
+  background: #ffe285;
+  border-right: 3px solid #2b163e;
+  border-bottom: 3px solid #2b163e;
+}
+
+.hint-nudge-body {
+  gap: 3px;
+  padding: 10px 30px 10px 13px;
+}
+
+.hint-nudge-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #164ea6;
+}
+
+.hint-nudge-copy {
+  font-family: var(--font-display);
+  font-size: 12.6px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #2b163e;
+}
+
+.hint-nudge-copy strong {
+  color: #b81d38;
+}
+
+.storybook-book-shell .hint-nudge-reason {
+  font-family: var(--font-body);
+  font-size: 11.4px;
+  font-weight: 700;
+  line-height: 1.32;
+  color: #42305c;
+  white-space: normal !important;
+  text-overflow: clip;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hint-nudge-close {
+  width: 22px;
+  height: 22px;
+  top: 7px;
+  right: 7px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+/* ==================== 3. END-TURN [E] NUDGE BUBBLE & PULSING BUTTON ==================== */
+
+.combat-right-actions {
+  overflow: visible;
+}
+
+.combat-right-actions.has-endturn-nudge {
+  z-index: 42;
+}
+
+.btn-squishy-endturn.is-endturn-nudged {
+  animation: endTurnInvitePulse 1.45s ease-in-out infinite;
+}
+
+.btn-squishy-endturn.is-endturn-nudged:hover:not(:disabled) {
+  animation: none;
+  transform: translateY(-4px) scale(1.08);
+  filter: brightness(1.08);
+  box-shadow:
+    inset 0 0 0 5px rgba(142, 255, 212, 0.95),
+    0 9px 0 #140c24,
+    0 0 0 6px rgba(255, 214, 84, 0.98),
+    0 0 42px rgba(66, 224, 158, 1);
+}
+
+.btn-squishy-endturn.is-endturn-nudged:active:not(:disabled) {
+  animation: none;
+  transform: translateY(4px) scale(0.97);
+}
+
+@keyframes endTurnInvitePulse {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    box-shadow:
+      inset 0 0 0 5px rgba(255, 222, 108, 0.72),
+      0 6px 0 #140c24,
+      0 0 0 4px rgba(66, 224, 158, 0.78),
+      0 0 28px rgba(255, 214, 84, 0.92),
+      0 14px 28px rgba(8, 4, 18, 0.6);
+  }
+  50% {
+    transform: translateY(-5px) scale(1.07);
+    box-shadow:
+      inset 0 0 0 5px rgba(142, 255, 212, 0.92),
+      0 9px 0 #140c24,
+      0 0 0 7px rgba(255, 214, 84, 0.95),
+      0 0 42px rgba(66, 224, 158, 0.98),
+      0 18px 34px rgba(8, 4, 18, 0.68);
+  }
+}
+
+.endturn-nudge-bubble {
+  position: absolute;
+  bottom: calc(100% + 16px);
+  right: -6px;
+  width: 258px;
+  border-radius: 17px;
+  background: linear-gradient(180deg, #f3fff9 0%, #d8fcea 52%, #fff0b8 100%);
+  border: 3px solid #2b163e;
+  z-index: 56;
+  transform-origin: bottom right;
+  box-shadow:
+    inset 0 0 0 2.5px rgba(255, 255, 255, 0.88),
+    0 5px 0 #140c24,
+    0 0 0 4px rgba(66, 224, 158, 0.6),
+    0 0 28px rgba(255, 214, 84, 0.85),
+    0 16px 28px rgba(8, 4, 18, 0.56);
+  animation:
+    hintNudgePopIn 0.28s cubic-bezier(0.22, 1.4, 0.36, 1) forwards,
+    endTurnBubbleBob 2s ease-in-out 0.3s infinite;
+}
+
+.endturn-nudge-bubble::before {
+  content: '';
+  position: absolute;
+  inset: 4.5px;
+  border-radius: 12px;
+  border: 1.6px dashed rgba(20, 122, 86, 0.42);
+  pointer-events: none;
+}
+
+@keyframes endTurnBubbleBob {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+.endturn-nudge-pointer {
+  position: absolute;
+  bottom: -10px;
+  right: 42px;
+  width: 15px;
+  height: 15px;
+  background: #fff0b8;
+  border-right: 3px solid #2b163e;
+  border-bottom: 3px solid #2b163e;
+  border-radius: 0 0 3px 0;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.endturn-nudge-body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  width: 100%;
+  padding: 10px 30px 10px 13px;
+  border: none;
+  background: transparent;
+  color: #2b163e;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 15px;
+  transition: filter 0.14s ease;
+}
+
+.endturn-nudge-body:hover:not(:disabled) {
+  filter: brightness(1.03);
+}
+
+.endturn-nudge-body:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+.endturn-nudge-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #0f704e;
+}
+
+.endturn-nudge-title {
+  font-family: var(--font-display);
+  font-size: 12.8px;
+  font-weight: 800;
+  line-height: 1.24;
+  color: #2b163e;
+}
+
+.endturn-nudge-sub {
+  font-family: var(--font-body);
+  font-size: 11.2px;
+  font-weight: 700;
+  line-height: 1.26;
+  color: #29594b;
+}
+
+.endturn-nudge-close {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1.8px solid #2b163e;
+  background: #fff9e8;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  z-index: 2;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.endturn-nudge-close:hover {
+  background: #ffd5dc;
+  transform: scale(1.1);
+}
+
+/* ==================== 4. ROYAL VICTORY & DRAMATIC GAME OVER SCREENS ==================== */
+
+.outcome-backdrop-victory {
+  background: radial-gradient(circle at 50% 42%, rgba(74, 46, 128, 0.72) 0%, rgba(18, 10, 38, 0.84) 72%);
+  overflow: hidden;
+}
+
+.outcome-backdrop-defeat {
+  background: radial-gradient(circle at 50% 38%, rgba(74, 22, 46, 0.78) 0%, rgba(13, 7, 24, 0.9) 75%);
+  overflow: hidden;
+}
+
+/* Radiant Sunburst Beams behind Victory Crest */
+.victory-sunburst-rays {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 140vmax;
+  height: 140vmax;
+  margin-left: -70vmax;
+  margin-top: -70vmax;
+  background: repeating-conic-gradient(
+    from 0deg,
+    rgba(255, 224, 118, 0.13) 0deg 10deg,
+    rgba(255, 224, 118, 0) 10deg 24deg
+  );
+  pointer-events: none;
+  z-index: 0;
+  animation: victorySunburstSpin 42s linear infinite;
+}
+
+@keyframes victorySunburstSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Floating Golden Confetti Sparkles */
+.victory-confetti-field {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+
+.victory-sparkle-mote {
+  position: absolute;
+  left: var(--mx, 50%);
+  top: var(--my, 50%);
+  opacity: 0;
+  animation: confettiFloatTwinkle var(--mdur, 3.6s) ease-in-out var(--mdelay, 0s) infinite;
+}
+
+@keyframes confettiFloatTwinkle {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.55) rotate(-18deg);
+  }
+  25% {
+    opacity: 0.96;
+  }
+  75% {
+    opacity: 0.92;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-28px) scale(1.1) rotate(22deg);
+  }
+}
+
+/* Moonlit Twilight Ambiance behind Game Over Crest */
+.defeat-moonlit-backdrop {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.defeat-moon-svg {
+  position: absolute;
+  top: clamp(22px, 6vh, 64px);
+  right: clamp(32px, 12vw, 180px);
+  width: clamp(92px, 11vw, 138px);
+  opacity: 0.34;
+  animation: moonDroopFloat 5.5s ease-in-out infinite;
+}
+
+@keyframes moonDroopFloat {
+  0%, 100% { transform: translateY(0) rotate(-6deg); }
+  50% { transform: translateY(8px) rotate(-2deg); }
+}
+
+/* Main Floating Outcome Stage */
+.outcome-royal-stage {
+  position: relative;
+  z-index: 5;
+  width: min(560px, 94vw);
+  max-height: 94vh;
+  overflow-y: auto;
+  overflow-x: visible;
+  padding: 6px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  scrollbar-width: none;
+  animation: outcomeStagePop 0.56s cubic-bezier(0.22, 1.38, 0.36, 1) both;
+}
+
+.outcome-royal-stage::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes outcomeStagePop {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ---- VICTORY CREST ASSEMBLY (Title-Screen Twin!) ---- */
+.outcome-crest-assembly {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  overflow: visible;
+}
+
+.victory-cloud-crest {
+  position: relative;
+  z-index: 6;
+  width: clamp(280px, 31vw, 372px);
+  aspect-ratio: 500 / 226;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  filter:
+    drop-shadow(0 0 22px rgba(255, 218, 96, 0.58))
+    drop-shadow(0 12px 22px rgba(34, 14, 58, 0.42));
+}
+
+.outcome-crest-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.victory-wordmark {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding-top: 34px;
+  padding-right: 12px;
+  font-family: var(--font-whimsy);
+  font-size: clamp(32px, 3.35vw, 43px);
+  line-height: 0.92;
+  letter-spacing: 0.02em;
+  color: #2b163e;
+  text-shadow:
+    0 4px 0 #ffdf80,
+    0 7px 0 rgba(43, 22, 62, 0.28);
+  pointer-events: none;
+}
+
+.outcome-ribbon-dock {
+  position: relative;
+  z-index: 8;
+  margin-top: -24px;
+  width: clamp(310px, 34vw, 412px);
+  aspect-ratio: 460 / 94;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+}
+
+.outcome-ribbon-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 8px 16px rgba(22, 8, 44, 0.48));
+}
+
+.outcome-ribbon-text-shadow {
+  font-family: var(--font-display);
+  font-size: 15.2px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  fill: #120624;
+  transform: translateY(2.2px);
+}
+
+.outcome-ribbon-text {
+  font-family: var(--font-display);
+  font-size: 15.2px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  fill: #fff7dc;
+}
+
+.outcome-ribbon-text.is-defeat {
+  font-size: 13.4px;
+  letter-spacing: 0.075em;
+  fill: #ffe6ea;
+}
+
+.outcome-ribbon-text-shadow.is-defeat {
+  font-size: 13.4px;
+  letter-spacing: 0.075em;
+  fill: #1d040d;
+}
+
+/* ---- GAME OVER CRACKED VELVET CREST ---- */
+.defeat-velvet-crest {
+  position: relative;
+  z-index: 6;
+  width: clamp(280px, 31vw, 372px);
+  aspect-ratio: 500 / 224;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: visible;
+  filter:
+    drop-shadow(0 0 22px rgba(214, 42, 74, 0.45))
+    drop-shadow(0 14px 24px rgba(14, 4, 24, 0.65));
+}
+
+.defeat-broken-crown-perch {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-7deg);
+  z-index: 9;
+  display: grid;
+  place-items: center;
+  width: 78px;
+  height: 62px;
+  filter: drop-shadow(0 5px 0 rgba(20, 6, 30, 0.65));
+  animation: brokenCrownSway 3.4s ease-in-out infinite;
+}
+
+@keyframes brokenCrownSway {
+  0%, 100% { transform: translateX(-50%) rotate(-8deg) translateY(0); }
+  50% { transform: translateX(-50%) rotate(-4deg) translateY(3px); }
+}
+
+.defeat-wordmark {
+  position: relative;
+  z-index: 4;
+  margin: 0;
+  padding-top: 32px;
+  font-family: var(--font-whimsy);
+  font-size: clamp(36px, 3.9vw, 48px);
+  line-height: 0.94;
+  letter-spacing: 0.03em;
+  color: #ffdf80;
+  -webkit-text-stroke: 2px #2b1026;
+  paint-order: stroke fill;
+  text-shadow:
+    0 4px 0 #a31b35,
+    0 7px 0 rgba(20, 6, 28, 0.72);
+  pointer-events: none;
+}
+
+/* ---- COMPACT STITCHED SUMMARY PLAQUE ---- */
+.outcome-summary-plaque {
+  width: min(492px, 92vw);
+  padding: 15px 20px 16px;
+  border-radius: 22px;
+  border: 3.4px solid #2b163e;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 11px;
+}
+
+.outcome-summary-plaque.is-victory {
+  background: linear-gradient(180deg, #fffdf7 0%, #f9eed4 100%);
+  box-shadow:
+    inset 0 0 0 4px #fffdf7,
+    inset 0 0 0 6.5px rgba(235, 178, 42, 0.45),
+    0 7px 0 #1b0e30,
+    0 18px 34px rgba(10, 5, 24, 0.52);
+}
+
+.outcome-summary-plaque.is-defeat {
+  background: linear-gradient(180deg, #fff8f4 0%, #f5e2e6 100%);
+  box-shadow:
+    inset 0 0 0 4px #fff8f4,
+    inset 0 0 0 6.5px rgba(196, 36, 66, 0.36),
+    0 7px 0 #1b081e,
+    0 18px 34px rgba(10, 4, 20, 0.62);
+}
+
+.outcome-plaque-copy {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  font-weight: 700;
+  color: #3d2c54;
+}
+
+.outcome-plaque-copy strong {
+  color: #2b163e;
+  font-weight: 800;
+}
+
+/* 3 Colorful Stat Medallions */
+.outcome-stat-medallions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.outcome-stat-medal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 8px 9px;
+  border-radius: 15px;
+  border: 2.4px solid #2b163e;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.7),
+    0 3px 0 #2b163e;
+}
+
+.outcome-stat-medal span {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.88;
+}
+
+.outcome-stat-medal strong {
+  font-family: var(--font-mono);
+  font-size: 15.5px;
+  font-weight: 800;
+}
+
+.outcome-stat-medal.medal-gold {
+  background: linear-gradient(180deg, #fff7d4 0%, #ffe08a 100%);
+  color: #5c3200;
+}
+
+.outcome-stat-medal.medal-cobalt {
+  background: linear-gradient(180deg, #e5f5ff 0%, #bae2ff 100%);
+  color: #124075;
+}
+
+.outcome-stat-medal.medal-emerald {
+  background: linear-gradient(180deg, #e4fcf2 0%, #aef2d6 100%);
+  color: #0e593e;
+}
+
+.outcome-stat-medal.medal-crimson {
+  background: linear-gradient(180deg, #ffe8ee 0%, #ffc4d1 100%);
+  color: #7d112a;
+}
+
+/* Emerald Stability Heal Badge */
+.outcome-heal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #e2fbf0 0%, #bef5dc 100%);
+  border: 2.2px solid #167a56;
+  color: #0e573c;
+  font-family: var(--font-display);
+  font-size: 12.6px;
+  font-weight: 700;
+  box-shadow: 0 2.5px 0 rgba(22, 122, 86, 0.45);
+}
+
+/* ---- LUXURY SCULPTED OUTCOME ACTION BUTTONS (ZERO PLAIN WHITE!) ---- */
+.outcome-luxury-actions {
+  width: min(492px, 92vw);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 11px;
+  margin-top: 2px;
+}
+
+.outcome-secondary-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.outcome-secondary-row.is-single {
+  grid-template-columns: 1fr;
+}
+
+.lux-outcome-btn {
+  position: relative;
+  z-index: 2;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  overflow: visible;
+  will-change: transform;
+  transition: transform 0.2s cubic-bezier(0.34, 1.85, 0.64, 1);
+}
+
+.lux-outcome-btn:hover:not(:disabled) {
+  z-index: 10;
+}
+
+.lux-outcome-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.lux-outcome-aura {
+  position: absolute;
+  inset: -14px -18px;
+  border-radius: 30px;
+  z-index: -1;
+  opacity: 0;
+  transform: scale(0.88);
+  pointer-events: none;
+  transition: opacity 0.24s ease, transform 0.28s cubic-bezier(0.22, 1.4, 0.36, 1);
+}
+
+.lux-outcome-btn:hover:not(:disabled) .lux-outcome-aura {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.aura-emerald-gold {
+  background: radial-gradient(ellipse at center, rgba(132, 255, 206, 0.92) 0%, rgba(28, 178, 118, 0.72) 52%, transparent 80%);
+}
+
+.aura-crimson-gold {
+  background: radial-gradient(ellipse at center, rgba(255, 206, 84, 0.94) 0%, rgba(226, 48, 78, 0.76) 52%, transparent 80%);
+}
+
+.aura-cobalt-sky {
+  background: radial-gradient(ellipse at center, rgba(118, 224, 255, 0.92) 0%, rgba(34, 126, 214, 0.72) 52%, transparent 80%);
+}
+
+.aura-amber-copper {
+  background: radial-gradient(ellipse at center, rgba(255, 218, 102, 0.94) 0%, rgba(218, 112, 32, 0.74) 52%, transparent 80%);
+}
+
+.aura-indigo-royal {
+  background: radial-gradient(ellipse at center, rgba(214, 166, 255, 0.92) 0%, rgba(112, 58, 202, 0.74) 52%, transparent 80%);
+}
+
+/* Primary Ticket Button (Emerald-Gold for Victory, Crimson-Gold for Game Over) */
+.lux-outcome-ticket {
+  width: 100%;
+  height: 64px;
+  display: flex;
+  align-items: stretch;
+}
+
+.lux-ticket-body {
+  position: relative;
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  filter: drop-shadow(0 5.5px 0 #2b163e);
+  transition: filter 0.24s ease;
+}
+
+.lux-ticket-stub {
+  position: relative;
+  width: 74px;
+  height: 100%;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: left center;
+  filter: drop-shadow(0 5.5px 0 #2b163e);
+  transition: transform 0.3s cubic-bezier(0.34, 1.85, 0.64, 1), filter 0.24s ease;
+}
+
+.lux-ticket-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.lux-ticket-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 0 12px 0 22px;
+}
+
+.lux-ticket-emblem {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #fff8c8, #ffcf56 64%, #cf8818);
+  border: 2.6px solid #2b163e;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2.5px 0 #2b163e;
+  transition: transform 0.34s cubic-bezier(0.34, 1.85, 0.64, 1);
+}
+
+.lux-ticket-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+  gap: 2px;
+}
+
+.lux-ticket-text strong {
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  text-shadow: 0 2px 0 rgba(22, 10, 38, 0.68);
+  line-height: 1.1;
+}
+
+.lux-ticket-text small {
+  font-size: 11.4px;
+  font-weight: 800;
+  color: #fff4d2;
+}
+
+.lux-ticket-stub-label {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding-right: 6px;
+  color: #2b163e;
+}
+
+.lux-ticket-stub-label b {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  letter-spacing: 0.08em;
+}
+
+.lux-outcome-ticket:hover:not(:disabled) {
+  animation: jellyJiggle 0.52s cubic-bezier(0.28, 0.84, 0.42, 1) both;
+}
+
+.lux-outcome-ticket:hover:not(:disabled) .lux-ticket-body {
+  filter:
+    drop-shadow(0 0 12px rgba(255, 224, 106, 0.9))
+    drop-shadow(0 8px 0 #2b163e);
+}
+
+.lux-outcome-ticket:hover:not(:disabled) .lux-ticket-stub {
+  transform: translateX(9px) rotate(8deg);
+  filter:
+    drop-shadow(0 0 12px rgba(255, 224, 106, 0.95))
+    drop-shadow(0 8px 0 #2b163e);
+}
+
+.lux-outcome-ticket:hover:not(:disabled) .lux-ticket-emblem {
+  transform: rotate(-16deg) scale(1.14);
+}
+
+.lux-outcome-ticket:active:not(:disabled) {
+  animation: none !important;
+  transform: scale(1.06, 0.88) translateY(3px) !important;
+}
+
+/* Sculpted Secondary Luxury Buttons (Cobalt Scroll, Amber Rewind, Royal Indigo Blueprint) */
+.lux-outcome-plate {
+  position: relative;
+  width: 100%;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px 0 9px;
+  border: 3px solid #2b163e;
+  border-radius: 16px;
+  font-family: var(--font-display);
+  font-size: 13.6px;
+  font-weight: 700;
+  color: #ffffff;
+  text-align: left;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.35),
+    0 5px 0 #2b163e,
+    0 12px 20px rgba(14, 7, 30, 0.36);
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.85, 0.64, 1),
+    box-shadow 0.2s ease,
+    filter 0.16s ease;
+}
+
+.lux-outcome-plate::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 11px;
+  border: 1.4px dashed rgba(255, 244, 210, 0.44);
+  pointer-events: none;
+}
+
+.lux-outcome-medal {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.3px solid #2b163e;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.6),
+    0 2px 0 #2b163e;
+  transition: transform 0.36s cubic-bezier(0.34, 1.85, 0.64, 1);
+}
+
+.lux-outcome-plate-copy {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.lux-outcome-plate-copy strong {
+  font-family: var(--font-display);
+  font-size: 13.8px;
+  text-shadow: 0 1.8px 0 rgba(20, 10, 38, 0.58);
+}
+
+.lux-outcome-plate-copy small {
+  font-family: var(--font-body);
+  font-size: 10.6px;
+  font-weight: 800;
+  opacity: 0.92;
+}
+
+.lux-btn-cobalt .lux-outcome-plate {
+  background: linear-gradient(135deg, #3299ea 0%, #1d6ac2 58%, #144a8e 100%);
+  border-left: 7px solid #ffcf56;
+  border-radius: 10px 16px 16px 10px;
+}
+
+.lux-btn-cobalt .lux-outcome-medal {
+  background: radial-gradient(circle at 34% 28%, #fffef4, #c9ecff 65%, #73c7ff);
+}
+
+.lux-btn-amber .lux-outcome-plate {
+  background: linear-gradient(135deg, #f8a83c 0%, #d9731e 58%, #a84910 100%);
+}
+
+.lux-btn-amber .lux-outcome-medal {
+  background: radial-gradient(circle at 34% 28%, #fffef4, #ffe799 68%, #f0b535);
+}
+
+.lux-btn-amber:hover:not(:disabled) .lux-outcome-medal svg {
+  transform: rotate(-180deg);
+}
+
+.lux-btn-amber .lux-outcome-medal svg {
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.lux-btn-indigo .lux-outcome-plate {
+  background: linear-gradient(135deg, #744ad1 0%, #4e289c 58%, #341670 100%);
+  border-left: 7px solid #ffcf56;
+  border-radius: 10px 16px 16px 10px;
+}
+
+.lux-btn-indigo .lux-outcome-medal {
+  background: radial-gradient(circle at 34% 28%, #fffef4, #ffe399 68%, #e2a224);
+}
+
+.lux-outcome-btn:hover:not(:disabled) .lux-outcome-plate {
+  transform: translateY(-3px) scale(1.03);
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.52),
+    0 8px 0 #2b163e,
+    0 18px 28px rgba(14, 7, 30, 0.48);
+}
+
+.lux-outcome-btn:hover:not(:disabled) .lux-outcome-medal {
+  transform: rotate(-10deg) scale(1.1);
+}
+
+.lux-outcome-btn:active:not(:disabled) .lux-outcome-plate {
+  transform: translateY(2px) scale(0.97);
+  box-shadow: 0 2px 0 #2b163e;
+}
+
+/* ==================== RESPONSIVE & REDUCED MOTION ==================== */
+
+@media (max-width: 1260px) {
+  .lux-nav-btn {
+    height: 34px;
+    padding: 2px 8px 2px 4px;
+    font-size: 11.2px;
+    gap: 5px;
+  }
+
+  .lux-nav-medal {
+    width: 24px;
+    height: 24px;
+  }
+
+  .lux-nav-btn.nav-charm-gears,
+  .lux-nav-btn.nav-charm-music {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+  }
+}
+
+@media (max-width: 1120px) {
+  .lux-nav-key {
+    display: none;
+  }
+
+  .hint-nudge-bubble {
+    width: 244px;
+  }
+
+  .endturn-nudge-bubble {
+    width: 232px;
+    right: -4px;
+  }
+
+  .endturn-nudge-pointer {
+    right: 34px;
+  }
+}
+
+@media (max-width: 560px) {
+  .outcome-secondary-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .victory-sunburst-rays,
+  .victory-sparkle-mote,
+  .defeat-moon-svg,
+  .defeat-broken-crown-perch,
+  .outcome-royal-stage,
+  .book-page-card.is-nudged-card,
+  .book-page-card.is-hinted,
+  .book-page-card.is-nudged-card::after,
+  .book-page-card.is-hinted::after,
+  .card-saran-pill,
+  .hint-nudge-bubble,
+  .endturn-nudge-bubble,
+  .btn-squishy-endturn.is-endturn-nudged {
+    animation: none !important;
+  }
+}

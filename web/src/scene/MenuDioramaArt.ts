@@ -1,17 +1,17 @@
 /**
  * Renderer Procedural Canvas2D Volumetrik untuk 11 Chibi Guardian Berbasis Bioma
- * — "Dedot: Derail the Error":
- *  1. Choo-Choo Grim     ('woodtrain')    — Mainan Kereta Kayu Jahat Bermuka
- *  2. Kapten Nutcracker  ('nutcracker')   — Tentara Kayu Nutcracker Berahang Engsel
- *  3. Aero-Lipat IX      ('paperplane')   — Pesawat Kertas Buku Matematika
- *  4. Kunci-Bot 99       ('windupbot')    — Robot Kaleng Putar Kunci Pegas
- *  5. Kaktus Boogie      ('boogiecactus') — Kaktus Goyang-Goyang Pot Terakota
- *  6. Frosty Globe       ('snowglobe')    — Bola Salju Kaca Manusia Salju Hidup
- *  7. Matryoshka Trio    ('matryoshka')   — Boneka Kayu Susun Rusia Trio
- *  8. Tangram Morf       ('tangram')      — Puzzle 7 Keping Pengubah Bentuk
- *  9. Kapal Otok-Otok    ('otokboat')     — Perahu Kaleng Etek-Etek Uap Nostalgia
- * 10. Kotak Melodi       ('musicbox')     — Kotak Musik Lavender & Balerina Putar
- * 11. KONDUKTOR ASTRO-POM ('astropom')    — Mechatron Proyektor Rasi Bintang Dinamis
+ * · "Dedot: Derail the Error":
+ *  1. Choo-Choo Grim     ('woodtrain')   : Mainan Kereta Kayu Jahat Bermuka
+ *  2. Kapten Nutcracker  ('nutcracker')  : Tentara Kayu Nutcracker Berahang Engsel
+ *  3. Aero-Lipat IX      ('paperplane')  : Pesawat Kertas Buku Matematika
+ *  4. Kunci-Bot 99       ('windupbot')   : Robot Kaleng Putar Kunci Pegas
+ *  5. Kaktus Boogie      ('boogiecactus'): Kaktus Goyang-Goyang Pot Terakota
+ *  6. Frosty Globe       ('snowglobe')   : Bola Salju Kaca Manusia Salju Hidup
+ *  7. Matryoshka Trio    ('matryoshka')  : Boneka Kayu Susun Rusia Trio
+ *  8. Tangram Morf       ('tangram')     : Puzzle 7 Keping Pengubah Bentuk
+ *  9. Kapal Otok-Otok    ('otokboat')    : Perahu Kaleng Etek-Etek Uap Nostalgia
+ * 10. Kotak Melodi       ('musicbox')    : Kotak Musik Lavender & Balerina Putar
+ * 11. KONDUKTOR ASTRO-POM ('astropom')   : Mechatron Proyektor Rasi Bintang Dinamis
  *
  * Renderer vektor Canvas2D tanpa shadowBlur/ctx.filter agar stabil 60 FPS.
  * crisp #191128 ink outlines (1.8-2.4px), volumetric gradients, & lively animations.
@@ -386,7 +386,7 @@ export function drawChibiGuardian(
 
   switch (lore.archetype) {
     // =========================================================================
-    // 1. CHOO-CHOO GRIM — Mainan Kereta Kayu Jahat Bermuka!
+    // 1. CHOO-CHOO GRIM: Mainan Kereta Kayu Jahat Bermuka!
     // =========================================================================
     case 'woodtrain': {
       // Cincin uap mini mengepul dari cerobong di kiri-atas
@@ -660,7 +660,7 @@ export function drawChibiGuardian(
     }
 
     // =========================================================================
-    // 2. KAPTEN NUTCRACKER — Tentara Kayu Nutcracker Berahang Engsel!
+    // 2. KAPTEN NUTCRACKER: Tentara Kayu Nutcracker Berahang Engsel!
     // =========================================================================
     case 'nutcracker': {
       // Tombak jangka kuningan berkilau di sisi kanan
@@ -902,7 +902,7 @@ export function drawChibiGuardian(
     }
 
     // =========================================================================
-    // 3. AERO-LIPAT IX — Pesawat Kertas Origami Buku Matematika!
+    // 3. AERO-LIPAT IX: Pesawat Kertas Origami Buku Matematika!
     // =========================================================================
     case 'paperplane': {
       // Garis pita angin bergelombang lembut di belakang
@@ -1105,7 +1105,7 @@ export function drawChibiGuardian(
     }
 
     // =========================================================================
-    // 4. KUNCI-BOT 99 — Robot Kaleng Putar Kunci Pegas Raksasa!
+    // 4. KUNCI-BOT 99: Robot Kaleng Putar Kunci Pegas Raksasa!
     // =========================================================================
     case 'windupbot': {
       // === KUNCI PUTAR KUPU-KUPU EMAS RAKSASA BERPUTAR DI PUNGGUNG/KANAN ===
@@ -1354,7 +1354,7 @@ export function drawChibiGuardian(
     }
 
     // =========================================================================
-    // 5. KAKTUS BOOGIE — Kaktus Goyang-Goyang Pot Terakota Sinusoidal!
+    // 5. KAKTUS BOOGIE: Kaktus Goyang-Goyang Pot Terakota Sinusoidal!
     // =========================================================================
     case 'boogiecactus': {
       const danceFreq = excited ? 7.5 : cleared ? 1.5 : 3.6;
@@ -1550,7 +1550,7 @@ export function drawChibiGuardian(
     }
 
     // =========================================================================
-    // 6. FROSTY GLOBE — Bola Salju Kaca dengan Manusia Salju Hidup & Salju!
+    // 6. FROSTY GLOBE: Bola Salju Kaca dengan Manusia Salju Hidup & Salju!
     // =========================================================================
     case 'snowglobe': {
       const shakeX = excited ? Math.sin(t * 20) * 2.0 : 0;
@@ -1795,7 +1795,7 @@ export function drawChibiGuardian(
     }
 
     // =========================================================================
-    // 7. MATRYOSHKA TRIO — Boneka Kayu Susun Rusia Trio!
+    // 7. MATRYOSHKA TRIO: Boneka Kayu Susun Rusia Trio!
     // =========================================================================
     case 'matryoshka': {
       const bounceL = Math.sin(t * (excited ? 7.2 : 3.4) + 1.1) * (excited ? 3.2 : 1.4);
@@ -1984,7 +1984,7 @@ export function drawChibiGuardian(
     }
 
     // =========================================================================
-    // 8. TANGRAM MORF — Puzzle 7 Keping Pengubah Bentuk (Fox/Bird/Cat/Rocket)!
+    // 8. TANGRAM MORF: Puzzle 7 Keping Pengubah Bentuk (Fox/Bird/Cat/Rocket)!
     // =========================================================================
     case 'tangram': {
       const morph = getTangramMorphState(t, excited);
@@ -2067,7 +2067,7 @@ export function drawChibiGuardian(
     }
 
     // =========================================================================
-    // 9. KAPAL OTOK-OTOK — Perahu Kaleng Etek-Etek Uap Nostalgia Indonesia!
+    // 9. KAPAL OTOK-OTOK: Perahu Kaleng Etek-Etek Uap Nostalgia Indonesia!
     // =========================================================================
     case 'otokboat': {
       // Cincin riak air laguna toska di bawah lambung (y: 14..22)
@@ -2259,7 +2259,7 @@ export function drawChibiGuardian(
     }
 
     // =========================================================================
-    // 10. KOTAK MELODI — Kotak Musik Lavender Berengsel & Balerina Putar!
+    // 10. KOTAK MELODI: Kotak Musik Lavender Berengsel & Balerina Putar!
     // =========================================================================
     case 'musicbox': {
       // Tutup cermin berengsel di belakang terbuka makin lebar saat excited!
@@ -2507,7 +2507,7 @@ export function drawChibiGuardian(
     }
 
     // =========================================================================
-    // 11. KONDUKTOR ASTRO-POM — FINAL BOSS Mechatron Proyektor Rasi Bintang!
+    // 11. KONDUKTOR ASTRO-POM: FINAL BOSS Mechatron Proyektor Rasi Bintang!
     // =========================================================================
     case 'astropom':
     default: {

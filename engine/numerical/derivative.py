@@ -170,7 +170,7 @@ def forward_difference(
     exact_derivative: Callable[[float], float] | float | None = None,
     epsilon: float = DEFAULT_EPSILON,
 ) -> NumericalResult:
-    """Beda Hingga Maju O(h) — mengintip kartu teratas Draw Pile dan Intent musuh."""
+    """Beda Hingga Maju O(h): mengintip kartu teratas Draw Pile dan Intent musuh."""
     return _compute_finite_difference(
         func=func,
         x=x,
@@ -192,7 +192,7 @@ def backward_difference(
     exact_derivative: Callable[[float], float] | float | None = None,
     epsilon: float = DEFAULT_EPSILON,
 ) -> NumericalResult:
-    """Beda Hingga Mundur O(h) — memicu kembali efek kartu terakhir di Discard Pile."""
+    """Beda Hingga Mundur O(h): memicu kembali efek kartu terakhir di Discard Pile."""
     return _compute_finite_difference(
         func=func,
         x=x,
@@ -214,7 +214,7 @@ def central_difference(
     exact_derivative: Callable[[float], float] | float | None = None,
     epsilon: float = DEFAULT_EPSILON,
 ) -> NumericalResult:
-    """Beda Hingga Terpusat O(h^2) — akurasi tertinggi, menggandakan efek Attack berikutnya."""
+    """Beda Hingga Terpusat O(h^2): akurasi tertinggi, menggandakan efek Attack berikutnya."""
     return _compute_finite_difference(
         func=func,
         x=x,

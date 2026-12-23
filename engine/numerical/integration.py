@@ -79,7 +79,7 @@ def rectangle_rule(
     exact_integral: float | None = None,
     epsilon: float = DEFAULT_EPSILON,
 ) -> NumericalResult:
-    """Aturan Persegi Panjang (Riemann) — murah, kasar, dan menyisipkan Truncation Error."""
+    """Aturan Persegi Panjang (Riemann): murah, kasar, dan menyisipkan Truncation Error."""
     method_name = f"Integrasi Persegi Panjang ({mode}, n={n})"
     formula_display = "I_rect = h * sum_{i=0..n-1} f(x_i)"
 
@@ -168,7 +168,7 @@ def trapezoid_rule(
     exact_integral: float | None = None,
     epsilon: float = DEFAULT_EPSILON,
 ) -> NumericalResult:
-    """Aturan Trapesium Komposit — akurasi menengah tanpa penalti kartu Status."""
+    """Aturan Trapesium Komposit: akurasi menengah tanpa penalti kartu Status."""
     method_name = f"Integrasi Trapesium (n={n})"
     formula_display = "I_trap = (h/2) * [f(x_0) + 2*sum(f(x_i)) + f(x_n)]"
 
@@ -240,7 +240,7 @@ def simpson_one_third(
     exact_integral: float | None = None,
     epsilon: float = DEFAULT_EPSILON,
 ) -> NumericalResult:
-    """Aturan Simpson 1/3 Komposit — hanya aktif jika jumlah partisi n genap."""
+    """Aturan Simpson 1/3 Komposit: hanya aktif jika jumlah partisi n genap."""
     method_name = f"Integrasi Simpson 1/3 (n={n})"
     formula_display = "I_simpson = (h/3) * [f(x_0) + 4*sum_ganjil + 2*sum_genap + f(x_n)]"
 

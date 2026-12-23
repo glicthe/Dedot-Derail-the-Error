@@ -467,7 +467,7 @@ def _build_how_it_works(
     if key == "bisection":
         if not ok or (res is not None and res.guard_triggered):
             return (
-                "Syarat Bisection f(a)·f(b) < 0 gagal karena kedua ujung bracket bertanda sama — "
+                "Syarat Bisection f(a)·f(b) < 0 gagal karena kedua ujung bracket bertanda sama, "
                 "akar belum terjepit di antara a dan b."
             )
         fa = _safe_float(res.metadata.get("f_a") if res else None)
@@ -475,7 +475,7 @@ def _build_how_it_works(
         sign_a = "+" if (fa is not None and fa >= 0.0) else "-"
         sign_b = "+" if (fb is not None and fb >= 0.0) else "-"
         return (
-            f"Karena f(a) ({sign_a}) dan f(b) ({sign_b}) berlawanan tanda, akar pasti di tengahnya — "
+            f"Karena f(a) ({sign_a}) dan f(b) ({sign_b}) berlawanan tanda, akar pasti di tengahnya; "
             "lebar interval dipangkas 50% secara aman."
         )
 
@@ -489,7 +489,7 @@ def _build_how_it_works(
         if state.active_shield > 0.0:
             return (
                 "Garis singgung menembak perpotongan sumbu-X, namun Perisai Gelombang masih menahan "
-                "serangan — pecahkan dulu dengan Fourier!"
+                "serangan; pecahkan dulu dengan Fourier!"
             )
         return (
             "Menarik garis singgung dari posisi sekarang hingga memotong sumbu-X untuk lompatan "
@@ -528,7 +528,7 @@ def _build_how_it_works(
 
     if key == "trapezoid_integration":
         return (
-            f"Menghubungkan titik kurva dengan {state.partition_n} trapesium miring — "
+            f"Menghubungkan titik kurva dengan {state.partition_n} trapesium miring; "
             "celah error jauh lebih kecil dari Persegi dan bebas kartu penalti!"
         )
 
@@ -536,10 +536,10 @@ def _build_how_it_works(
         if not ok or (res is not None and res.guard_triggered):
             return (
                 f"Partisi saat ini n={state.partition_n} GANJIL! Simpson 1/3 memasangkan 2 sub-interval "
-                "untuk 1 parabola — pakai Atur Partisi n dulu."
+                "untuk 1 parabola. Pakai Atur Partisi n dulu."
             )
         return (
-            f"Mengikat {state.partition_n // 2} pasang interval dengan lengkung parabola O(h⁴) — "
+            f"Mengikat {state.partition_n // 2} pasang interval dengan lengkung parabola O(h⁴), "
             "menghasilkan Blok presisi tinggi tanpa kartu penalti."
         )
 
@@ -568,7 +568,7 @@ def _build_how_it_works(
 
     if key == "central_diff":
         return (
-            "Mengukur kemiringan seimbang dari kiri & kanan [x-h, x+h] berakurasi O(h²) — "
+            "Mengukur kemiringan seimbang dari kiri & kanan [x-h, x+h] berakurasi O(h²), "
             "menggandakan efek kartu Serangan berikutnya menjadi 2×!"
         )
 
@@ -600,8 +600,8 @@ def _build_how_it_works(
             )
         if trapped:
             return (
-                "Lereng di lembah kanan mendekati nol, sehingga Gradient Descent mentok di Min Lokal — "
-                "gunakan Simulated Annealing untuk melompat ke lembah kiri!"
+                "Lereng di lembah kanan mendekati nol, sehingga Gradient Descent mentok di Min Lokal. "
+                "Gunakan Simulated Annealing untuk melompat ke lembah kiri!"
             )
         if enemy.enemy_type == EnemyType.OPTIMIZATION_BOSS and state.current_x > 0.0:
             return (
@@ -724,7 +724,7 @@ def simulate_card_preview(state: CombatState, hand_index: int) -> CardPreview:
     key = card.method_key
     if status == "insufficient_flops":
         impact_badge = f"Butuh {card.flops_cost} FLOPS"
-        headline = f"Energi tidak cukup (tersisa {state.flops} FLOPS) — pratinjau simulasi:"
+        headline = f"Energi tidak cukup (tersisa {state.flops} FLOPS) · pratinjau simulasi:"
     elif status == "guard":
         if key == "simpson_integration":
             impact_badge = f"n={state.partition_n} Ganjil!"
@@ -751,7 +751,7 @@ def simulate_card_preview(state: CombatState, hand_index: int) -> CardPreview:
             headline = f"+{block_gain:.1f} Blok (total {shadow.block:.1f}) + 1 Truncation Error"
         elif will_cover_intent:
             impact_badge = f"+{block_gain:.1f} Blok ✓"
-            headline = f"+{block_gain:.1f} Blok — cukup menahan serangan {intent_damage:.0f} dmg!"
+            headline = f"+{block_gain:.1f} Blok, cukup menahan serangan {intent_damage:.0f} dmg!"
         else:
             impact_badge = f"+{block_gain:.1f} Blok (Parsial)"
             headline = f"+{block_gain:.1f} Blok (total {shadow.block:.1f} / ancaman {intent_damage:.0f} dmg)"
@@ -781,7 +781,7 @@ def simulate_card_preview(state: CombatState, hand_index: int) -> CardPreview:
         headline = f"Partisi integrasi menjadi n={shadow.partition_n} ({parity})"
     elif attack_blocked_by_shield:
         impact_badge = "Tertahan Perisai"
-        headline = "Perisai Gelombang masih aktif — pecahkan dulu dengan Dekomposisi Fourier"
+        headline = "Perisai Gelombang masih aktif; pecahkan dulu dengan Dekomposisi Fourier"
     elif trapped:
         impact_badge = "Mentok Min Lokal"
         headline = "Terjebak di Min Lokal! Gunakan Simulated Annealing untuk melompat"
@@ -853,14 +853,14 @@ def build_concept_insight(
     if res is not None and res.guard_triggered:
         if key == "simpson_integration":
             return (
-                f"Kenapa tertahan? Karena partisi n={state.partition_n} ganjil — "
+                f"Kenapa tertahan? Karena partisi n={state.partition_n} ganjil: "
                 "Simpson 1/3 butuh pasangan 2 petak (n genap) untuk membentuk 1 parabola."
             )
         return res.guard_reason or "Guard numerik mencegah eksekusi yang melanggar syarat metode."
 
     if key == "bisection":
         return (
-            "Bisection: f(a) dan f(b) berlawanan tanda sehingga akar pasti terjepit di tengah — "
+            "Bisection: f(a) dan f(b) berlawanan tanda sehingga akar pasti terjepit di tengah; "
             "interval pencarian selalu menyusut 50% secara aman."
         )
     if key == "newton_raphson":
@@ -891,12 +891,12 @@ def build_concept_insight(
         )
     if key == "simpson_integration":
         return (
-            "Simpson 1/3 mencocokkan parabola ke setiap 2 petak (n genap) — akurasi O(h⁴) memberi Blok tinggi "
+            "Simpson 1/3 mencocokkan parabola ke setiap 2 petak (n genap); akurasi O(h⁴) memberi Blok tinggi "
             "tanpa penalti galat."
         )
     if key == "adjust_partition":
         parity = "genap (Simpson aktif!)" if state.partition_n % 2 == 0 else "ganjil"
-        return f"Partisi integrasi diatur menjadi n={state.partition_n} — sekarang berjumlah {parity}."
+        return f"Partisi integrasi diatur menjadi n={state.partition_n}, sekarang berjumlah {parity}."
     if key == "forward_diff":
         return (
             "Beda Maju O(h) menaksir lereng ke depan [x, x+h] sehingga membuka intipan kartu Draw & niat musuh."
@@ -907,7 +907,7 @@ def build_concept_insight(
         )
     if key == "central_diff":
         return (
-            "Beda Terpusat O(h²) mengukur kemiringan seimbang dari kiri & kanan — akurasi kuadratik menggandakan Serangan 2×!"
+            "Beda Terpusat O(h²) mengukur kemiringan seimbang dari kiri & kanan; akurasi kuadratik menggandakan Serangan 2×!"
         )
     if key == "euler_ode":
         if res is not None and isinstance(res.metadata.get("local_truncation_error"), (int, float)) and float(res.metadata["local_truncation_error"]) > 0.05:
@@ -922,11 +922,11 @@ def build_concept_insight(
     if key == "gradient_descent":
         if res is not None and res.metadata.get("trapped_in_local_minimum"):
             return (
-                "Terjebak Min Lokal! Lereng lembah kanan sudah ~0 sehingga Gradient Descent berhenti — lompat dengan Simulated Annealing."
+                "Terjebak Min Lokal! Lereng lembah kanan sudah ~0 sehingga Gradient Descent berhenti; lompat dengan Simulated Annealing."
             )
         if res is not None and res.metadata.get("overshot"):
             return (
-                "Overshoot! Langkah terlalu besar melewati dasar lembah — perkecil learning rate α terlebih dahulu."
+                "Overshoot! Langkah terlalu besar melewati dasar lembah; perkecil learning rate α terlebih dahulu."
             )
         return (
             f"Gradient Descent menuruni lereng berlawanan arah f'(x) dengan laju α={state.learning_rate:.3f}."

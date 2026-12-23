@@ -1,12 +1,12 @@
 /**
- * Peta Dunia Papercraft 2.5D Layar Penuh — "Dedot: Derail the Error"
+ * Peta Dunia Papercraft 2.5D Layar Penuh: "Dedot: Derail the Error"
  *
  * Fitur utama sesuai desain:
  *  - Satu benua papercraft 2.5D luas & bebas sekat kotak (ZERO pulau mengapung, ZERO rel kusut!)
  *  - Titik awal ekspedisi di **Istana Mainan Dedot** (Teluk Selatan)
  *  - Kamera close-up bisa di-drag & scroll-zoom mulus + tombol lompat cepat antar wilayah
  *  - Tombol **Kabut Awan** (pop-in / pop-out) untuk menutupi stage yang belum terbuka
- *  - Kartu info stasiun TIDAK langsung muncul — hanya **pop-in** saat node diklik & **pop-out** saat ditutup
+ *  - Kartu info stasiun TIDAK langsung muncul: hanya **pop-in** saat node diklik & **pop-out** saat ditutup
  *  - Kereta Ekspres Dedot diam di stasiun aktif (tidak loncat/memotong jalur), dan baru
  *    meluncur mulus MENGIKUTI REL saat pemain menekan "Berangkat ke Stasiun", lalu masuk
  *    transisi Tirai Uap Konduktor menuju layar Combat!
@@ -36,12 +36,18 @@ import type { MapNodeData, MapPayload } from '../types/game.ts';
 import {
   IconAlchemyFlask,
   IconArrowGo,
+  IconBiomeCanyon,
+  IconBiomeCrystal,
+  IconBiomeLagoon,
+  IconBiomeMeadow,
+  IconBiomeSnowMaple,
   IconCastle,
   IconCloseX,
-  IconCompassRewind,
+  IconCrownRoyal,
   IconGoldCloud,
   IconHomeDoor,
   IconLocateDedot,
+  IconRewindKey,
   IconSaveJournal,
   IconSparkleStar,
   IconStar,
@@ -56,7 +62,9 @@ import {
   IconZoomPlus,
   MapCompassRose,
 } from './MapCraftIcons.tsx';
+import { MathInline } from './MathNotation.tsx';
 import { ChibiShowcaseCanvas } from './StageMedallion.tsx';
+import './map-island.css';
 
 type TrainAwareMapRenderer = PapercraftMapRenderer & {
   getTrainWorldPos?: () => { x: number; y: number };
@@ -84,6 +92,480 @@ function clamp(v: number, lo: number, hi: number): number {
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
+
+function formatPopinModuleBadge(node: MapNodeData): string {
+  const prefix = node.node_type.toUpperCase();
+  const cleanedTag = node.module_tag
+    .replace(new RegExp(`^${prefix}\\s*[·:\\-]?\\s*`, 'i'), '')
+    .trim();
+  return cleanedTag ? `${prefix} · ${cleanedTag}` : prefix;
+}
+
+const MINI_TRAIN_STARS = [
+  { x: 18, y: 10, r: 1.35, phase: 0.4, speed: 2.3 },
+  { x: 43, y: 8, r: 1.05, phase: 1.8, speed: 3.1 },
+  { x: 69, y: 12, r: 1.45, phase: 2.9, speed: 2.0 },
+  { x: 96, y: 8, r: 1.1, phase: 4.1, speed: 2.8 },
+  { x: 118, y: 13, r: 1.35, phase: 5.2, speed: 2.5 },
+  { x: 134, y: 9, r: 1.0, phase: 1.1, speed: 3.4 },
+] as const;
+
+interface MiniSmokePuff {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  r: number;
+  age: number;
+  life: number;
+}
+
+/**
+ * Kapsul Miniatur Kereta Ekspres Dedot 148x40px untuk Dynamic Island:
+ * - Langit senja-malam kerajaan dengan 6 bintang berkedip (TANPA garis gelombang terlihat)
+ * - Lokomotif merah-emas + tender batu bara meluncur kiri -> kanan mengikuti gelombang sinus tak kasat mata
+ *   dengan kemiringan turunan presisi atan2(dy, dx), terjepit aman di dalam y=[10..30]
+ */
+const DynamicIslandMiniTrain: React.FC = () => {
+  const miniCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  useEffect(() => {
+    const canvas = miniCanvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const W = 148;
+    const H = 40;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+
+    const cy = 22.5;
+    const amp = 6.2;
+    const freq = 0.044;
+    const span = 184;
+    const ink = '#2b163e';
+
+    const puffs: MiniSmokePuff[] = [];
+    let rafId = 0;
+    let alive = true;
+    let lastNow = performance.now();
+    let elapsed = 0;
+    let smokeAccum = 0;
+    let prevLocoX = -999;
+
+    const evalWaveY = (x: number, phase: number): number =>
+      clamp(cy + Math.sin(x * freq + phase) * amp, 10, 30);
+
+    const evalWaveAngle = (x: number, phase: number): number => {
+      const dy = Math.cos(x * freq + phase) * amp * freq;
+      return Math.atan2(dy, 1);
+    };
+
+    const drawMiniWheel = (
+      c: CanvasRenderingContext2D,
+      wx: number,
+      wy: number,
+      r: number,
+      angle: number,
+    ) => {
+      c.save();
+      c.translate(wx, wy);
+      c.fillStyle = '#d62440';
+      c.strokeStyle = ink;
+      c.lineWidth = 1.25;
+      c.beginPath();
+      c.arc(0, 0, r, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      c.strokeStyle = '#ffcf56';
+      c.lineWidth = 0.9;
+      c.beginPath();
+      c.arc(0, 0, Math.max(1.1, r - 0.8), 0, Math.PI * 2);
+      c.stroke();
+
+      c.rotate(angle);
+      c.strokeStyle = '#fff0a8';
+      c.lineWidth = 0.7;
+      c.beginPath();
+      c.moveTo(-r + 0.9, 0);
+      c.lineTo(r - 0.9, 0);
+      c.moveTo(0, -r + 0.9);
+      c.lineTo(0, r - 0.9);
+      c.stroke();
+
+      c.fillStyle = '#ffcf56';
+      c.beginPath();
+      c.arc(0, 0, 0.9, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+    };
+
+    const drawMiniTender = (c: CanvasRenderingContext2D, wheelAngle: number) => {
+      // Coal mound heaped inside royal indigo tender
+      c.fillStyle = '#241538';
+      c.strokeStyle = ink;
+      c.lineWidth = 1.15;
+      c.beginPath();
+      c.moveTo(-5.2, -5.2);
+      c.quadraticCurveTo(-2.2, -8.3, 0.4, -7.2);
+      c.quadraticCurveTo(3.2, -8.2, 5.2, -5.2);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Tiny glowing coal embers
+      c.fillStyle = '#ffb84d';
+      c.beginPath();
+      c.arc(-1.8, -6.2, 0.65, 0, Math.PI * 2);
+      c.arc(1.9, -6.0, 0.55, 0, Math.PI * 2);
+      c.fill();
+
+      // Indigo tender chassis
+      const bodyGrad = c.createLinearGradient(0, -6, 0, 1);
+      bodyGrad.addColorStop(0, '#5a38a3');
+      bodyGrad.addColorStop(1, '#2c1759');
+      c.fillStyle = bodyGrad;
+      c.strokeStyle = ink;
+      c.lineWidth = 1.3;
+      c.beginPath();
+      c.roundRect(-6.0, -5.5, 12.0, 6.1, 1.5);
+      c.fill();
+      c.stroke();
+
+      // Gleaming gold belt stripe
+      c.fillStyle = '#ffcf56';
+      c.fillRect(-5.0, -3.2, 10.0, 1.3);
+
+      // 2 brass tender wheels
+      drawMiniWheel(c, -3.2, 1.4, 2.0, wheelAngle);
+      drawMiniWheel(c, 3.2, 1.4, 2.0, wheelAngle);
+    };
+
+    const drawMiniLoco = (c: CanvasRenderingContext2D, wheelAngle: number, t: number) => {
+      // Warm yellow headlamp light cone fanning forward
+      const beam = c.createLinearGradient(11.5, -5.0, 32, -3.5);
+      beam.addColorStop(0, 'rgba(255, 246, 178, 0.62)');
+      beam.addColorStop(0.55, 'rgba(255, 224, 114, 0.22)');
+      beam.addColorStop(1, 'rgba(255, 224, 114, 0)');
+      c.fillStyle = beam;
+      c.beginPath();
+      c.moveTo(11.2, -6.0);
+      c.lineTo(31.5, -11.5);
+      c.lineTo(31.5, 2.8);
+      c.lineTo(11.2, -3.4);
+      c.closePath();
+      c.fill();
+
+      // Crimson-and-gold cowcatcher at front prow
+      c.fillStyle = '#ffcf56';
+      c.strokeStyle = ink;
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(9.8, -2.5);
+      c.lineTo(14.0, 1.4);
+      c.lineTo(9.8, 1.4);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Dark iron running board frame
+      c.fillStyle = '#332547';
+      c.strokeStyle = ink;
+      c.lineWidth = 1.25;
+      c.beginPath();
+      c.roundRect(-8.8, -2.1, 19.6, 2.5, 0.9);
+      c.fill();
+      c.stroke();
+
+      // Crimson lacquered boiler barrel
+      const boilerGrad = c.createLinearGradient(0, -8.5, 0, -1.6);
+      boilerGrad.addColorStop(0, '#ff7d90');
+      boilerGrad.addColorStop(0.42, '#eb324e');
+      boilerGrad.addColorStop(1, '#94142b');
+      c.fillStyle = boilerGrad;
+      c.strokeStyle = ink;
+      c.lineWidth = 1.3;
+      c.beginPath();
+      c.roundRect(-1.5, -8.1, 10.4, 6.4, 1.8);
+      c.fill();
+      c.stroke();
+
+      // Glossy top streak & 2 brass boiler rings
+      c.fillStyle = 'rgba(255, 232, 238, 0.45)';
+      c.fillRect(-0.4, -7.2, 7.6, 1.1);
+      c.fillStyle = '#ffcf56';
+      c.fillRect(1.2, -7.8, 1.2, 5.8);
+      c.fillRect(4.8, -7.8, 1.2, 5.8);
+
+      // Brass steam dome atop boiler
+      c.fillStyle = '#ffd252';
+      c.strokeStyle = ink;
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.arc(2.8, -8.1, 2.0, Math.PI, 0);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Dark smokebox front cap + flared smokestack with golden crown rim
+      c.fillStyle = '#291c3d';
+      c.strokeStyle = ink;
+      c.lineWidth = 1.25;
+      c.beginPath();
+      c.roundRect(7.4, -8.2, 3.6, 6.5, [1, 2, 2, 1]);
+      c.fill();
+      c.stroke();
+
+      // Smokestack
+      c.fillStyle = '#3a2b54';
+      c.strokeStyle = ink;
+      c.lineWidth = 1.15;
+      c.beginPath();
+      c.moveTo(7.8, -7.8);
+      c.lineTo(6.9, -11.3);
+      c.lineTo(10.7, -11.3);
+      c.lineTo(9.8, -7.8);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      c.fillStyle = '#ffcf56';
+      c.beginPath();
+      c.roundRect(6.5, -12.0, 4.6, 1.4, 0.6);
+      c.fill();
+      c.stroke();
+
+      // Glowing yellow brass headlamp
+      c.fillStyle = '#fff9be';
+      c.strokeStyle = ink;
+      c.lineWidth = 1.05;
+      c.beginPath();
+      c.arc(11.1, -5.2, 1.55 + Math.sin(t * 9) * 0.12, 0, Math.PI * 2);
+      c.fill();
+      c.stroke();
+
+      // Carved walnut engineer cab + warm glowing window + scalloped crimson roof
+      c.fillStyle = '#a85d28';
+      c.strokeStyle = ink;
+      c.lineWidth = 1.25;
+      c.beginPath();
+      c.roundRect(-8.8, -10.5, 7.6, 8.7, 1.2);
+      c.fill();
+      c.stroke();
+
+      // Glowing golden cab window
+      c.fillStyle = '#ffe678';
+      c.strokeStyle = ink;
+      c.lineWidth = 1.0;
+      c.beginPath();
+      c.roundRect(-7.2, -9.0, 4.4, 4.0, [1.8, 1.8, 0.6, 0.6]);
+      c.fill();
+      c.stroke();
+
+      // Crimson cab roof overhang
+      c.fillStyle = '#d62440';
+      c.strokeStyle = ink;
+      c.lineWidth = 1.2;
+      c.beginPath();
+      c.moveTo(-9.9, -10.0);
+      c.quadraticCurveTo(-5.0, -12.8, -0.2, -10.0);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // 3 spinning driving wheels + reciprocating miniature brass piston side rod
+      drawMiniWheel(c, -6.0, 1.4, 2.35, wheelAngle);
+      drawMiniWheel(c, 0.6, 1.6, 2.15, wheelAngle);
+      drawMiniWheel(c, 6.6, 1.6, 2.15, wheelAngle);
+
+      const px = Math.cos(wheelAngle) * 1.1;
+      const py = Math.sin(wheelAngle) * 1.1;
+      c.strokeStyle = ink;
+      c.lineWidth = 2.1;
+      c.lineCap = 'round';
+      c.beginPath();
+      c.moveTo(-6.0 + px, 1.4 + py);
+      c.lineTo(6.6 + px, 1.6 + py);
+      c.stroke();
+
+      c.strokeStyle = '#ffdf75';
+      c.lineWidth = 1.05;
+      c.beginPath();
+      c.moveTo(-6.0 + px, 1.4 + py);
+      c.lineTo(6.6 + px, 1.6 + py);
+      c.stroke();
+    };
+
+    const renderFrame = (now: number) => {
+      if (!alive) return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastNow) / 1000));
+      lastNow = now;
+      const reduced = gameFeel.getSettings().reduceMotion;
+      elapsed += reduced ? dt * 0.25 : dt;
+
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 1. Dreamy royal night-twilight sky gradient (ZERO visible sine curve!)
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#160b34');
+      sky.addColorStop(0.54, '#2d1a60');
+      sky.addColorStop(0.86, '#4f2f87');
+      sky.addColorStop(1, '#6f4299');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle warm twilight horizon glow
+      const duskGlow = ctx.createRadialGradient(W * 0.52, H + 4, 4, W * 0.52, H + 4, 78);
+      duskGlow.addColorStop(0, 'rgba(255, 208, 126, 0.24)');
+      duskGlow.addColorStop(1, 'rgba(255, 208, 126, 0)');
+      ctx.fillStyle = duskGlow;
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. Six tiny twinkling stars
+      for (const s of MINI_TRAIN_STARS) {
+        const tw = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(elapsed * s.speed + s.phase));
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.fillStyle = `rgba(255, 245, 198, ${(tw * 0.95).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, s.r * (0.75 + tw * 0.35), 0, Math.PI * 2);
+        ctx.fill();
+
+        if (tw > 0.72) {
+          ctx.strokeStyle = `rgba(255, 240, 178, ${((tw - 0.5) * 0.9).toFixed(2)})`;
+          ctx.lineWidth = 0.7;
+          const arm = s.r * 2.1;
+          ctx.beginPath();
+          ctx.moveTo(-arm, 0);
+          ctx.lineTo(arm, 0);
+          ctx.moveTo(0, -arm);
+          ctx.lineTo(0, arm);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 3. Invisible sine-wave position & exact derivative tangent angle (seamless wrap: ALWAYS visible!)
+      const phase = elapsed * 0.75;
+      const baseLocoX = reduced ? 78 : ((elapsed * 30) % span) - 10;
+      if (baseLocoX < prevLocoX - 40) {
+        puffs.length = 0;
+      }
+      prevLocoX = baseLocoX;
+
+      const wheelAngle = elapsed * 8.2;
+      const tenderSpacing = 17.5;
+
+      // Spawn miniature smoke puffs from active visible smokestack mouth (local +8.8, -12.0)
+      smokeAccum += dt;
+      if (!reduced && smokeAccum >= 0.16) {
+        smokeAccum = 0;
+        const primaryLocoX = baseLocoX > W + 4 ? baseLocoX - span : baseLocoX;
+        const pY = evalWaveY(primaryLocoX, phase);
+        const pA = evalWaveAngle(primaryLocoX, phase);
+        const cosA = Math.cos(pA);
+        const sinA = Math.sin(pA);
+        const sx = primaryLocoX + 8.8 * cosA - -12.0 * sinA;
+        const sy = clamp(pY + 8.8 * sinA + -12.0 * cosA, 5, 30);
+        if (sx > -4 && sx < W + 4) {
+          puffs.push({
+            x: sx,
+            y: sy,
+            vx: -11 - Math.random() * 5,
+            vy: -4.5 - Math.random() * 3.5,
+            r: 1.6 + Math.random() * 0.8,
+            age: 0,
+            life: 0.75 + Math.random() * 0.35,
+          });
+          if (puffs.length > 9) puffs.shift();
+        }
+      }
+
+      // Update & draw miniature cream-white smoke puffs
+      for (let i = puffs.length - 1; i >= 0; i--) {
+        const p = puffs[i];
+        p.age += dt;
+        if (p.age >= p.life) {
+          puffs.splice(i, 1);
+          continue;
+        }
+        p.x += p.vx * dt;
+        p.y = Math.max(4.2, p.y + p.vy * dt);
+        const k = p.age / p.life;
+        const alpha = (1 - k) * 0.72;
+        ctx.fillStyle = `rgba(255, 250, 236, ${alpha.toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r + k * 2.5, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 4. Seamless wrapped draw so as tender exits right, cowcatcher enters left (ZERO empty sky!)
+      const drawOffsets = reduced ? [0] : [0, -span];
+      for (const offset of drawOffsets) {
+        const lx = baseLocoX + offset;
+        if (lx + 34 < 0 || lx - 30 > W) continue;
+        const ly = evalWaveY(lx, phase);
+        const la = evalWaveAngle(lx, phase);
+
+        const tx = lx - Math.cos(la) * tenderSpacing;
+        const ty = evalWaveY(tx, phase);
+        const ta = evalWaveAngle(tx, phase);
+
+        // Articulated coupling drawbar between tender & locomotive
+        const tenderHitchX = tx + Math.cos(ta) * 5.6;
+        const tenderHitchY = ty + Math.sin(ta) * 5.6 - 1.2;
+        const locoHitchX = lx - Math.cos(la) * 8.2;
+        const locoHitchY = ly - Math.sin(la) * 8.2 - 1.2;
+        ctx.strokeStyle = ink;
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(tenderHitchX, tenderHitchY);
+        ctx.lineTo(locoHitchX, locoHitchY);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffcf56';
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        ctx.moveTo(tenderHitchX, tenderHitchY);
+        ctx.lineTo(locoHitchX, locoHitchY);
+        ctx.stroke();
+
+        // Tender Car
+        ctx.save();
+        ctx.translate(tx, ty);
+        ctx.rotate(ta);
+        drawMiniTender(ctx, wheelAngle);
+        ctx.restore();
+
+        // Steam Locomotive
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.rotate(la);
+        drawMiniLoco(ctx, wheelAngle, elapsed);
+        ctx.restore();
+      }
+
+      ctx.restore();
+      rafId = requestAnimationFrame(renderFrame);
+    };
+
+    renderFrame(performance.now());
+    return () => {
+      alive = false;
+      cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  return (
+    <div className="island-mini-train-capsule" aria-hidden="true">
+      <canvas ref={miniCanvasRef} className="island-mini-train-canvas" />
+    </div>
+  );
+};
 
 export const StageMap: React.FC<StageMapProps> = ({
   map,
@@ -141,13 +623,47 @@ export const StageMap: React.FC<StageMapProps> = ({
   // Info Card hanya pop-in saat pemain mengklik node
   const [inspectedId, setInspectedId] = useState<string | null>(null);
   const [cardClosing, setCardClosing] = useState(false);
+  const [showMapResetConfirm, setShowMapResetConfirm] = useState(false);
+  const [showCampaignVictoryModal, setShowCampaignVictoryModal] = useState(false);
+  const [trophyModalClosing, setTrophyModalClosing] = useState(false);
+  const [trophyNotifSeen, setTrophyNotifSeen] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [hoveredRegionStage, setHoveredRegionStage] = useState<number | null>(null);
-  const [departingLabel, setDepartingLabel] = useState<string | null>(null);
+  const [departingInfo, setDepartingInfo] = useState<{
+    destination: string;
+    regionName: string;
+  } | null>(null);
   const [dedotOffscreen, setDedotOffscreen] = useState(false);
   const dedotOffscreenRef = useRef(false);
   const [compassNeedleDeg, setCompassNeedleDeg] = useState(0);
   const compassNeedleDegRef = useRef(0);
+
+  useEffect(() => {
+    if (!map.is_run_victory) {
+      setShowCampaignVictoryModal(false);
+      setTrophyModalClosing(false);
+      setTrophyNotifSeen(false);
+    }
+  }, [map.is_run_victory]);
+
+  const openCampaignTrophyModal = useCallback(() => {
+    soundEngine.playHintNudge();
+    setTrophyNotifSeen(true);
+    setTrophyModalClosing(false);
+    setInspectedId(null);
+    setCardClosing(false);
+    setShowCampaignVictoryModal(true);
+  }, []);
+
+  const closeCampaignTrophyModal = useCallback(() => {
+    if (!showCampaignVictoryModal || trophyModalClosing) return;
+    soundEngine.playClick();
+    setTrophyModalClosing(true);
+    window.setTimeout(() => {
+      setShowCampaignVictoryModal(false);
+      setTrophyModalClosing(false);
+    }, 220);
+  }, [showCampaignVictoryModal, trophyModalClosing]);
 
   // Smooth camera refs (target + live damped state)
   const initCam = useMemo<MapCameraState>(() => {
@@ -341,7 +857,8 @@ export const StageMap: React.FC<StageMapProps> = ({
       }, 170);
 
       soundEngine.playTrainWhistle();
-      setDepartingLabel(`Kereta Ekspres Dedot meluncur menuju ${lore.codename}...`);
+      const destTheme = FLOOR_THEMES[node.stage] ?? FLOOR_THEMES[1];
+      setDepartingInfo({ destination: lore.codename, regionName: destTheme.name });
 
       if (route.length === 0 || gameFeel.getSettings().reduceMotion) {
         onSelectNode(node.node_id, lore.codename, node.module_tag);
@@ -391,7 +908,7 @@ export const StageMap: React.FC<StageMapProps> = ({
         return HOME_NODE_ID;
       }
 
-      // Check all 11 boss stations — stasiun yang tertutup Kabut Awan 100% TIDAK BISA DIHOVER/DIKLIK!
+      // Check all 11 boss stations: stasiun yang tertutup Kabut Awan 100% TIDAK BISA DIHOVER/DIKLIK!
       for (const node of m.nodes) {
         const sp = WORLD_STATIONS[node.node_id];
         if (!sp) continue;
@@ -485,7 +1002,7 @@ export const StageMap: React.FC<StageMapProps> = ({
           const bossName = dep.bossName;
           const moduleTag = dep.moduleTag;
           window.setTimeout(() => {
-            setDepartingLabel(null);
+            setDepartingInfo(null);
             departureRef.current = null;
             stateRef.current.onSelectNode(targetId, bossName, moduleTag);
           }, 120);
@@ -522,7 +1039,7 @@ export const StageMap: React.FC<StageMapProps> = ({
       );
       ctx.restore();
 
-      // Cek posisi layar Lokomotif Dedot & arah jarum kompas secara hemat (~6 Hz) — nol re-render ekstra saat idle 60 FPS!
+      // Cek posisi layar Lokomotif Dedot & arah jarum kompas secara hemat (~6 Hz), nol re-render ekstra saat idle 60 FPS!
       if (now - lastOffscreenCheckMs >= 160) {
         lastOffscreenCheckMs = now;
         let nextOffscreen = false;
@@ -647,6 +1164,24 @@ export const StageMap: React.FC<StageMapProps> = ({
     setZoomStep(factor);
   };
 
+  // Tutup modal konfirmasi / trofi / kartu inspeksi dengan tombol [Esc]
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (showMapResetConfirm) {
+        e.stopPropagation();
+        setShowMapResetConfirm(false);
+      } else if (showCampaignVictoryModal) {
+        e.stopPropagation();
+        closeCampaignTrophyModal();
+      } else if (stateRef.current.inspectedId) {
+        closeCardSmooth();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showMapResetConfirm, showCampaignVictoryModal, closeCampaignTrophyModal, closeCardSmooth]);
+
   // Resolve inspected node data (Home Castle OR one of the 11 Boss Stations!)
   const rawInspectedNode: MapNodeData | null =
     inspectedId && inspectedId !== HOME_NODE_ID
@@ -659,15 +1194,26 @@ export const StageMap: React.FC<StageMapProps> = ({
   const inspectedTheme = inspectedNode
     ? FLOOR_THEMES[inspectedNode.stage] ?? FLOOR_THEMES[1]
     : FLOOR_THEMES[1];
+  const activeStageTheme = FLOOR_THEMES[activeStageNum] ?? FLOOR_THEMES[1];
   const inspectedLore = inspectedNode ? getGuardianLore(inspectedNode.enemy_id) : null;
-  const isInspectingClouded = false;
-  const isPopinCardVisible =
-    !cardClosing && (inspectedId === HOME_NODE_ID || Boolean(inspectedNode && inspectedLore));
+  const hasActiveResume = Boolean(activeCombatNode && activeCombatLore);
+  const showDistinctEnemyName = Boolean(
+    inspectedNode &&
+      inspectedLore &&
+      inspectedNode.enemy.name &&
+      inspectedNode.enemy.name
+        .replace(/^(?:BOSS|ELITE)\s*[:·\-]\s*/i, '')
+        .trim()
+        .toLowerCase() !== inspectedLore.codename.trim().toLowerCase(),
+  );
+  const compactSavePip = activeSaveLabel
+    ? activeSaveLabel.replace(/^Save\s*/i, 'S').trim()
+    : null;
 
   return (
     <div className="papercraft-world-root">
       {/* =====================================================================
-          KANVAS BENUA PAPERCRAFT 2.5D LAYAR PENUH (DRAG PAN + SCROLL ZOOM!)
+          KANVAS BENUA LUDORIA 2.5D LAYAR PENUH (DRAG PAN + SCROLL ZOOM!)
          ===================================================================== */}
       <canvas
         ref={canvasRef}
@@ -681,25 +1227,21 @@ export const StageMap: React.FC<StageMapProps> = ({
       />
 
       {/* =====================================================================
-          FLOATING TOP STORYBOOK HUD BAR (RINGKAS, CERAH, SERASI TITLE SCREEN!)
+          COMPACT CENTERED DYNAMIC ISLAND HUD: PETA LUDORIA + MINI KERETA SINUS
          ===================================================================== */}
-      <header className="world-floating-topbar">
-        <div className="world-brand-group">
-          <span className="tower-brand-badge">
-            <IconSteamTrain size={18} />
-            <span>DEDOT EXPRESS</span>
-          </span>
-          <div className="world-brand-copy">
-            <strong>Peta Benua Papercraft</strong>
-            <small>Mulai dari Istana Mainan Dedot</small>
-          </div>
+      <header className="world-floating-topbar ludoria-dynamic-island">
+        <div className="ludoria-island-brand">
+          <DynamicIslandMiniTrain />
+          <h1 className="ludoria-island-title">Peta Ludoria</h1>
         </div>
 
-        {/* Tombol Toggle Mode Kabut Awan + Aksi */}
-        <div className="world-actions-group">
+        <span className="ludoria-island-divider" aria-hidden="true" />
+
+        <div className="ludoria-island-actions">
+          {/* 1. Kabut Awan Toggle: Fluffy Sky-Blue / Warm-Gold Stitched Cloud Charm */}
           <button
             type="button"
-            className={`cloud-fog-toggle-btn ${cloudFog ? 'is-on' : 'is-off'}`}
+            className={`island-charm-btn island-btn-fog ${cloudFog ? 'is-on' : 'is-off'}`}
             onMouseEnter={() => soundEngine.playSquishHover(1)}
             onClick={() => {
               const next = !cloudFog;
@@ -711,98 +1253,128 @@ export const StageMap: React.FC<StageMapProps> = ({
               onCloudFogChange?.(next);
               soundEngine.playCloudPoof(!next);
             }}
-            title="Sembunyikan atau tampilkan stage belum terbuka dengan awan papercraft"
+            title="Sembunyikan atau tampilkan wilayah Ludoria yang belum terbuka dengan Kabut Awan"
           >
-            <span className="fog-icon" aria-hidden="true">
-              <IconGoldCloud size={18} />
+            <span className="island-charm-icon" aria-hidden="true">
+              <IconGoldCloud size={17} />
             </span>
-            <span>Kabut Awan: <b>{cloudFog ? 'Nyala' : 'Mati'}</b></span>
+            <span>Kabut</span>
+            <span className="fog-state-pip">{cloudFog ? 'Nyala' : 'Mati'}</span>
           </button>
 
-          <div className="storybook-stat-chip chip-hp" title={`Konfigurasi aktif: ${configSummary}`}>
-            <span className="chip-icon" aria-hidden="true">
-              <IconStoryHeart size={16} />
+          {/* 2. Stability Stat (80/80): Ruby-Cream Enamel Heart Medallion */}
+          <div
+            className="island-stat-heart"
+            title={`Stability Dedot · Konfigurasi aktif: ${configSummary}`}
+          >
+            <span className="island-heart-gem" aria-hidden="true">
+              <IconStoryHeart size={15} />
             </span>
             <strong>
               {map.player_stability}/{map.max_stability}
             </strong>
           </div>
 
+          {/* 3. Simpan: Emerald Stitched Leather Book-Tag + Gold Bookmark Ribbon */}
           {onOpenSaveLoad && (
             <button
               type="button"
-              className="map-toy-btn btn-map-save"
+              className="island-charm-btn island-btn-save"
+              onMouseEnter={() => soundEngine.playSquishHover(2)}
               onClick={() => {
                 soundEngine.playClick();
                 onOpenSaveLoad();
               }}
-              title="Simpan atau muat progres petualangan (Save 1 - Save 5)"
+              title={
+                activeSaveLabel
+                  ? `Simpan atau muat progres petualangan (Aktif: ${activeSaveLabel})`
+                  : 'Simpan atau muat progres petualangan (Save 1 - Save 5)'
+              }
             >
-              <IconSaveJournal size={16} />
-              <span>{activeSaveLabel ? `Simpan (${activeSaveLabel})` : 'Simpan'}</span>
+              <span className="island-charm-icon" aria-hidden="true">
+                <IconSaveJournal size={16} />
+              </span>
+              <span>Simpan</span>
+              {compactSavePip && <em className="island-save-slot-pip">{compactSavePip}</em>}
             </button>
           )}
 
+          {/* 4. Lab: Cobalt-Teal Alchemy Vial + Glowing Cyan Glass Sheen */}
           <button
             type="button"
-            className="map-toy-btn btn-map-lab"
+            className="island-charm-btn island-btn-lab"
+            onMouseEnter={() => soundEngine.playSquishHover(3)}
             onClick={() => {
               soundEngine.playClick();
               onOpenLab();
             }}
+            title="Buka Lab Parameter Numerik [L]"
           >
-            <IconAlchemyFlask size={16} />
+            <span className="island-charm-icon" aria-hidden="true">
+              <IconAlchemyFlask size={16} />
+            </span>
             <span>Lab</span>
           </button>
+
+          {/* 5. Ulang: Warm Terracotta-Gold Clockwork Wind-Up Key (Confirm Modal!) */}
           <button
             type="button"
-            className="map-toy-btn btn-map-reset"
+            className="island-charm-btn island-btn-reset"
+            onMouseEnter={() => soundEngine.playSquishHover(4)}
             onClick={() => {
-              soundEngine.playClick();
-              setInspectedId(null);
-              onResetRun();
+              soundEngine.playConfirmPrompt();
+              setShowMapResetConfirm(true);
             }}
+            title="Ulang ekspedisi Benua Ludoria dari awal"
           >
-            <IconCompassRewind size={16} />
+            <span className="island-charm-icon" aria-hidden="true">
+              <IconRewindKey size={16} />
+            </span>
             <span>Ulang</span>
           </button>
+
+          {/* 6. Menu: Royal Indigo-Plum Storybook Door + Warm Lantern Glow */}
           <button
             type="button"
-            className="map-toy-btn btn-map-home"
+            className="island-charm-btn island-btn-menu"
+            onMouseEnter={() => soundEngine.playSquishHover(0)}
             onClick={() => {
               soundEngine.playClick();
               onBackTitle();
             }}
+            title="Kembali ke Menu Utama"
           >
-            <IconHomeDoor size={16} />
+            <span className="island-charm-icon" aria-hidden="true">
+              <IconHomeDoor size={16} />
+            </span>
             <span>Menu</span>
           </button>
         </div>
       </header>
 
       {/* =====================================================================
-          KOMPAS KARTOGRAFI UI INTERAKTIF (POJOK KANAN ATAS DI BAWAH TOPBAR!)
+          NOTIFIKASI TROFI KEMENANGAN POJOK KANAN ATAS (KLIK UNTUK BUKA MODAL!)
          ===================================================================== */}
-      <button
-        type="button"
-        className={`world-compass-widget ${isPopinCardVisible ? 'is-card-open' : ''}`}
-        onMouseEnter={() => soundEngine.playSquishHover(3)}
-        onClick={() => {
-          soundEngine.playClick();
-          resetOverview();
-        }}
-        title="Kompas Penjelajah — klik untuk melihat seluruh peta benua"
-        aria-label="Kompas Peta — Reset Tampilan Seluruh Benua"
-      >
-        <span className="world-compass-dial" aria-hidden="true">
-          <MapCompassRose size={80} needleDeg={compassNeedleDeg} />
-        </span>
-        <span className="world-compass-tag">
-          <b className="compass-tag-north">N</b>
-          <span className="compass-tag-sep" aria-hidden="true">·</span>
-          <span>Peta</span>
-        </span>
-      </button>
+      {map.is_run_victory && (
+        <button
+          type="button"
+          className={`map-trophy-notif-btn ${trophyNotifSeen ? 'is-seen' : 'is-unseen'}`}
+          onMouseEnter={() => soundEngine.playSquishHover(2)}
+          onClick={openCampaignTrophyModal}
+          title="Buka Trofi Kemenangan Seluruh Benua Ludoria"
+          aria-label="Ludoria Konvergen! Klik untuk lihat Trofi"
+        >
+          <span className="trophy-notif-halo" aria-hidden="true" />
+          <span className="trophy-notif-medallion" aria-hidden="true">
+            <IconCrownRoyal size={22} />
+          </span>
+          <span className="trophy-notif-copy">
+            <span className="trophy-notif-eyebrow">LUDORIA KONVERGEN!</span>
+            <span className="trophy-notif-sub">Klik untuk lihat Trofi</span>
+          </span>
+          {!trophyNotifSeen && <span className="trophy-notif-dot" aria-hidden="true" />}
+        </button>
+      )}
 
       {/* =====================================================================
           FLOATING ZOOM & CAMERA CONTROLS (POJOK KIRI BAWAH) + LEGENDA IKON
@@ -839,7 +1411,7 @@ export const StageMap: React.FC<StageMapProps> = ({
               soundEngine.playClick();
               resetOverview();
             }}
-            title="Lihat Seluruh Benua"
+            title="Lihat Seluruh Benua Ludoria"
           >
             <IconWorldMap size={16} />
             <span>Peta Penuh</span>
@@ -875,9 +1447,31 @@ export const StageMap: React.FC<StageMapProps> = ({
       </div>
 
       {/* =====================================================================
-          POJOK KANAN BAWAH — TOMBOL LANJUTKAN PERTARUNGAN + LOKASI DEDOT
+          POJOK KANAN BAWAH TETAP: KOMPAS BESAR 108px DI ATAS LANJUTKAN & LOKASI DEDOT
+          (ROCK-SOLID: TIDAK PERNAH BERGESER SAAT KARTU INFO STASIUN DIBUKA!)
          ===================================================================== */}
-      <div className={`world-bottom-right-dock ${isPopinCardVisible ? 'is-card-open' : ''}`}>
+      <div className="world-bottom-right-dock">
+        <button
+          type="button"
+          className="world-compass-widget"
+          onMouseEnter={() => soundEngine.playSquishHover(3)}
+          onClick={() => {
+            soundEngine.playClick();
+            resetOverview();
+          }}
+          title="Kompas Penjelajah Ludoria: klik untuk melihat seluruh Benua Ludoria"
+          aria-label="Kompas Peta: Reset Tampilan Seluruh Benua Ludoria"
+        >
+          <span className="world-compass-dial" aria-hidden="true">
+            <MapCompassRose size={108} needleDeg={compassNeedleDeg} />
+          </span>
+          <span className="world-compass-tag">
+            <b className="compass-tag-north">N</b>
+            <span className="compass-tag-sep" aria-hidden="true">·</span>
+            <span>Peta</span>
+          </span>
+        </button>
+
         {activeCombatNode && activeCombatLore && (
           <button
             type="button"
@@ -933,25 +1527,44 @@ export const StageMap: React.FC<StageMapProps> = ({
         </button>
       </div>
 
-      {/* Banner Animasi Keberangkatan Kereta Ekspres Dedot di Atas Rel */}
-      {departingLabel && (
-        <div className="world-departure-toast pop-in-el">
-          <span className="dep-wheel" aria-hidden="true">
-            <IconSteamTrain size={22} />
+      {/* Pita Marquee Keberangkatan Kereta Ekspres Dedot (Non-Clickable Velvet Ribbon) */}
+      {departingInfo && (
+        <div className="world-departure-toast" role="status" aria-live="polite">
+          <span className="dep-wing dep-wing-left" aria-hidden="true" />
+          <span className="dep-train-badge" aria-hidden="true">
+            <span className="dep-steam-puffs">
+              <i className="dep-steam-ring r1" />
+              <i className="dep-steam-ring r2" />
+              <i className="dep-steam-ring r3" />
+            </span>
+            <IconSteamTrain size={18} />
           </span>
-          <strong>{departingLabel}</strong>
+          <div className="dep-copy">
+            <span className="dep-eyebrow">KEBERANGKATAN EKSPRES</span>
+            <strong className="dep-destination">
+              Menuju {departingInfo.destination} · {departingInfo.regionName}
+            </strong>
+          </div>
+          <span className="dep-rail-track" aria-hidden="true">
+            <span className="dep-rail-shimmer" />
+          </span>
+          <span className="dep-wing dep-wing-right" aria-hidden="true" />
         </div>
       )}
 
       {/* =====================================================================
-          KARTU INFO STASIUN POP-IN / POP-OUT (HANYA MUNCUL KETIKA DIKLIK!)
+          KARTU INFO STASIUN POP-IN / POP-OUT DINAMIS (HANYA MUNCUL SAAT DIKLIK!)
          ===================================================================== */}
       {inspectedId === HOME_NODE_ID && (
-        <aside className={`world-popin-card ${cardClosing ? 'is-popping-out' : 'is-popping-in'}`}>
+        <aside
+          className={`world-popin-card ${hasActiveResume ? 'has-resume-dock' : ''} ${
+            cardClosing ? 'is-popping-out' : 'is-popping-in'
+          }`}
+        >
           <div className="popin-card-header" style={{ background: '#4b2d7d' }}>
             <span className="popin-header-title">
               <IconCastle size={16} />
-              <span>MARKAS AWAL EKSPEDISI</span>
+              <span>MARKAS AWAL · BENUA LUDORIA</span>
             </span>
             <button type="button" className="popin-close-btn" onClick={closeCardSmooth} aria-label="Tutup">
               <IconCloseX size={13} />
@@ -960,9 +1573,10 @@ export const StageMap: React.FC<StageMapProps> = ({
           <div className="popin-card-body">
             <h3 className="showcase-boss-name">Istana Mainan Dedot</h3>
             <p className="showcase-academic-desc">
-              Stasiun keberangkatan utama <strong>Kereta Ekspres Dedot</strong> di Teluk Selatan.
-              Dari gerbang ini, Dedot memulai perjalanan menyusuri 5 wilayah benua untuk meredam galat
-              numerik hingga puncak <strong>Benteng Kristal Senja</strong>!
+              Stasiun keberangkatan utama <strong>Kereta Ekspres Dedot</strong> di Teluk Selatan{' '}
+              <strong>Benua Ludoria</strong>. Dari gerbang ini, Dedot memulai perjalanan menyusuri 5
+              wilayah: <strong>Smaragdia</strong>, <strong>Heinos</strong>, <strong>Elponcho</strong>,{' '}
+              <strong>Dalaguna Esteban</strong>, hingga puncak <strong>Bismuth</strong>!
             </p>
             <div className="home-summary-grid">
               <div className="home-stat-box">
@@ -976,7 +1590,9 @@ export const StageMap: React.FC<StageMapProps> = ({
               </div>
               <div className="home-stat-box">
                 <span>Wilayah Aktif</span>
-                <strong>Wilayah {activeStageNum} / 5</strong>
+                <strong>
+                  W{activeStageNum} · {activeStageTheme.name}
+                </strong>
               </div>
             </div>
             <div className="home-config-tag">Konfigurasi: {configSummary}</div>
@@ -1002,7 +1618,9 @@ export const StageMap: React.FC<StageMapProps> = ({
 
       {inspectedNode && inspectedLore && (
         <aside
-          className={`world-popin-card ${cardClosing ? 'is-popping-out' : 'is-popping-in'}`}
+          className={`world-popin-card ${hasActiveResume ? 'has-resume-dock' : ''} ${
+            cardClosing ? 'is-popping-out' : 'is-popping-in'
+          }`}
           style={
             {
               '--floor-accent': inspectedTheme.accent,
@@ -1013,10 +1631,12 @@ export const StageMap: React.FC<StageMapProps> = ({
         >
           <div className="popin-card-header" style={{ background: inspectedTheme.badgeBg }}>
             <span className="popin-header-title">
-              <span>WILAYAH {inspectedNode.stage} ·</span>
+              <span>
+                WILAYAH {inspectedNode.stage} · {inspectedTheme.name.toUpperCase()}
+              </span>
               <span className="popin-header-stars" aria-label={`${inspectedTheme.stars} bintang`}>
                 {Array.from({ length: inspectedTheme.stars }, (_, i) => (
-                  <IconStar key={i} size={13} />
+                  <IconStar key={i} size={12} />
                 ))}
               </span>
             </span>
@@ -1074,38 +1694,36 @@ export const StageMap: React.FC<StageMapProps> = ({
           <div className="popin-card-body">
             <div className="showcase-module-row">
               <span className={`briefing-pill tag-${inspectedNode.node_type}`}>
-                {inspectedNode.node_type.toUpperCase()} · {inspectedNode.module_tag}
+                {formatPopinModuleBadge(inspectedNode)}
               </span>
               <span className="showcase-enemy-type">{inspectedNode.enemy.enemy_type}</span>
             </div>
 
             <h3 className="showcase-boss-name">{inspectedLore.codename}</h3>
             <div className="showcase-boss-epithet">
-              {inspectedLore.epithet} · <em>{inspectedNode.enemy.name}</em>
+              {inspectedLore.epithet}
+              {showDistinctEnemyName && (
+                <>
+                  {' '}
+                  · <em>{inspectedNode.enemy.name}</em>
+                </>
+              )}
             </div>
             <blockquote className="showcase-quote">{inspectedLore.quote}</blockquote>
 
             <div className="showcase-formula-box">
               <span className="formula-label">MODEL NUMERIK</span>
-              <code>{inspectedNode.enemy.formula_str}</code>
+              <code>
+                <MathInline text={inspectedNode.enemy.formula_str} />
+              </code>
               <small>Toleransi konvergensi ε = {inspectedNode.enemy.epsilon}</small>
             </div>
-
-            {isInspectingClouded && (
-              <div className="showcase-cloud-note">
-                <IconGoldCloud size={16} className="inline-note-icon" />
-                <span>
-                  Wilayah ini masih diselimuti <strong>Kabut Awan</strong>. Matikan tombol Kabut Awan di atas
-                  untuk mengintip petanya atau taklukkan Wilayah {activeStageNum} dahulu!
-                </span>
-              </div>
-            )}
 
             {inspectedNode.skipped && (
               <div className="showcase-lock-toast">
                 <IconStatusSkipped size={14} className="inline-note-icon" />
                 <span>
-                  Jalur rel dari stasiun Dedot saat ini tidak terhubung ke cabang ini — pilih stasiun
+                  Jalur rel dari stasiun Dedot saat ini tidak terhubung ke cabang ini; pilih stasiun
                   berlencana{' '}
                   <strong className="inline-badge-ref">
                     <IconStatusReady size={11} />
@@ -1156,44 +1774,220 @@ export const StageMap: React.FC<StageMapProps> = ({
                 }}
               >
                 <IconSteamTrain size={18} />
-                <span>Fokus ke Stasiun Siap Ditempuh (Wilayah {activeStageNum})</span>
+                <span>
+                  Fokus ke Stasiun Siap Ditempuh ({activeStageTheme.name})
+                </span>
               </button>
             )}
           </div>
         </aside>
       )}
 
-      {/* Papan Kemenangan Penuh Pop-In */}
-      {map.is_run_victory && (
-        <div className="map-victory-card pop-in-el">
-          <h3 className="victory-heading">
-            <IconSparkleStar size={20} />
-            <span>SELURUH BENUA KONVERGEN!</span>
-            <IconSparkleStar size={20} />
-          </h3>
-          <p>
-            <strong>Dedot</strong> berhasil menaklukkan <strong>Konduktor Astro-Pom</strong> di
-            Puncak Gunung Kristal Ametis dan menenangkan seluruh 5 wilayah benua!
-          </p>
-          <button
-            type="button"
-            className="showcase-ticket-cta"
-            onClick={() => {
-              soundEngine.playClick();
-              onResetRun();
-            }}
+      {/* Modal Trofi Kemenangan Benua Ludoria (Hanya muncul saat tombol Trofi kanan atas diklik!) */}
+      {map.is_run_victory && showCampaignVictoryModal && (
+        <div
+          className={`modal-backdrop campaign-trophy-backdrop ${
+            trophyModalClosing ? 'is-closing' : 'is-opening'
+          }`}
+          onClick={closeCampaignTrophyModal}
+        >
+          <div
+            className={`campaign-trophy-modal ${
+              trophyModalClosing ? 'is-closing' : 'is-opening'
+            }`}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="campaign-trophy-title"
           >
-            <span className="cta-icon" aria-hidden="true">
-              <IconSteamTrain size={22} />
-            </span>
-            <span className="cta-copy">
-              <strong>MULAI EKSPEDISI BARU</strong>
-              <small>Kembali ke Istana Mainan Dedot</small>
-            </span>
-            <span className="cta-go" aria-hidden="true">
-              <IconArrowGo size={16} />
-            </span>
-          </button>
+            <button
+              type="button"
+              className="campaign-trophy-close"
+              onClick={closeCampaignTrophyModal}
+              aria-label="Tutup trofi kemenangan"
+              title="Tutup dan lanjut jelajahi Peta Ludoria"
+            >
+              <IconCloseX size={13} />
+            </button>
+
+            <div className="campaign-trophy-crest" aria-hidden="true">
+              <span className="trophy-crest-spark s1">
+                <IconSparkleStar size={14} />
+              </span>
+              <span className="trophy-crest-spark s2">
+                <IconSparkleStar size={12} />
+              </span>
+              <span className="trophy-crest-medallion">
+                <IconCrownRoyal size={42} />
+              </span>
+            </div>
+
+            <div className="campaign-trophy-ribbon-wrap">
+              <h2 id="campaign-trophy-title" className="campaign-trophy-ribbon">
+                <IconSparkleStar size={14} />
+                <span>SELURUH BENUA LUDORIA KONVERGEN!</span>
+                <IconSparkleStar size={14} />
+              </h2>
+            </div>
+
+            <p className="campaign-trophy-desc">
+              <strong>Dedot</strong> berhasil menaklukkan <strong>Konduktor Astro-Pom</strong> di
+              puncak <strong>Bismuth</strong> dan menenangkan seluruh 5 wilayah{' '}
+              <strong>Benua Ludoria</strong> dengan presisi numerik sempurna!
+            </p>
+
+            <div
+              className="campaign-region-crests"
+              aria-label="Lima wilayah Benua Ludoria yang ditaklukkan"
+            >
+              <div className="region-crest-badge rc-w1">
+                <span className="rc-icon-ring" aria-hidden="true">
+                  <IconBiomeMeadow size={20} />
+                  <i className="rc-check">
+                    <IconStatusCleared size={10} />
+                  </i>
+                </span>
+                <strong>Smaragdia</strong>
+                <small>Wilayah 1</small>
+              </div>
+              <div className="region-crest-badge rc-w2">
+                <span className="rc-icon-ring" aria-hidden="true">
+                  <IconBiomeCanyon size={20} />
+                  <i className="rc-check">
+                    <IconStatusCleared size={10} />
+                  </i>
+                </span>
+                <strong>Heinos</strong>
+                <small>Wilayah 2</small>
+              </div>
+              <div className="region-crest-badge rc-w3">
+                <span className="rc-icon-ring" aria-hidden="true">
+                  <IconBiomeSnowMaple size={20} />
+                  <i className="rc-check">
+                    <IconStatusCleared size={10} />
+                  </i>
+                </span>
+                <strong>Elponcho</strong>
+                <small>Wilayah 3</small>
+              </div>
+              <div className="region-crest-badge rc-w4">
+                <span className="rc-icon-ring" aria-hidden="true">
+                  <IconBiomeLagoon size={20} />
+                  <i className="rc-check">
+                    <IconStatusCleared size={10} />
+                  </i>
+                </span>
+                <strong>Dalaguna Esteban</strong>
+                <small>Wilayah 4</small>
+              </div>
+              <div className="region-crest-badge rc-w5">
+                <span className="rc-icon-ring" aria-hidden="true">
+                  <IconBiomeCrystal size={20} />
+                  <i className="rc-check">
+                    <IconStatusCleared size={10} />
+                  </i>
+                </span>
+                <strong>Bismuth</strong>
+                <small>Wilayah 5</small>
+              </div>
+            </div>
+
+            <div className="campaign-trophy-actions">
+              <button
+                type="button"
+                className="showcase-ticket-cta campaign-trophy-restart-cta"
+                onMouseEnter={() => soundEngine.playSquishHover(0)}
+                onClick={() => {
+                  soundEngine.playClick();
+                  setShowCampaignVictoryModal(false);
+                  setTrophyModalClosing(false);
+                  onResetRun();
+                }}
+              >
+                <span className="cta-icon" aria-hidden="true">
+                  <IconSteamTrain size={22} />
+                </span>
+                <span className="cta-copy">
+                  <strong>MULAI EKSPEDISI BARU</strong>
+                  <small>Kembali ke Istana Mainan Dedot (Smaragdia)</small>
+                </span>
+                <span className="cta-go" aria-hidden="true">
+                  <IconArrowGo size={16} />
+                </span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal Konfirmasi Ulang Ekspedisi Ludoria (Item #3) */}
+      {showMapResetConfirm && (
+        <div
+          className="modal-backdrop confirm-restart-backdrop"
+          onClick={() => {
+            soundEngine.playClick();
+            setShowMapResetConfirm(false);
+          }}
+        >
+          <div
+            className="confirm-restart-modal pop-in-el"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-map-restart-title"
+          >
+            <button
+              type="button"
+              className="confirm-restart-close"
+              onClick={() => {
+                soundEngine.playClick();
+                setShowMapResetConfirm(false);
+              }}
+              aria-label="Tutup konfirmasi"
+            >
+              <IconCloseX size={13} />
+            </button>
+
+            <div className="confirm-restart-medallion" aria-hidden="true">
+              <IconRewindKey size={26} />
+            </div>
+
+            <span className="confirm-restart-eyebrow">KONFIRMASI EKSPEDISI</span>
+            <h2 id="confirm-map-restart-title" className="confirm-restart-title">
+              Ulang Ekspedisi Ludoria?
+            </h2>
+            <p className="confirm-restart-desc">
+              Seluruh progres stasiun akan dikembalikan ke awal dan{' '}
+              <strong>Kereta Ekspres Dedot</strong> akan kembali ke{' '}
+              <strong>Istana Mainan Dedot (Smaragdia)</strong>. Yakin ingin memulai ulang?
+            </p>
+
+            <div className="confirm-restart-actions">
+              <button
+                type="button"
+                className="confirm-btn-cancel"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setShowMapResetConfirm(false);
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="confirm-btn-accept"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setShowMapResetConfirm(false);
+                  setInspectedId(null);
+                  onResetRun();
+                }}
+              >
+                <IconRewindKey size={16} />
+                <span>Ya, Mulai Ulang!</span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { gameApi } from './api/client.ts';
 import { soundEngine } from './audio/SoundEngine.ts';
+import { gameFeel } from './scene/GameFeel.ts';
 import {
   StageController,
   type HudDomRefs,
@@ -18,14 +19,17 @@ import { AcademicModal } from './ui/AcademicModal.tsx';
 import { CombatOverlay } from './ui/CombatOverlay.tsx';
 import { HintModal } from './ui/HintModal.tsx';
 import { LabModal } from './ui/LabModal.tsx';
+import { IconCloseX, IconRewindKey, IconSaveJournal } from './ui/MapCraftIcons.tsx';
 import { SaveLoadModal } from './ui/SaveLoadModal.tsx';
 import { SceneTransition, type TransitionRequest } from './ui/SceneTransition.tsx';
 import { SettingsModal } from './ui/SettingsModal.tsx';
 import { StageMap } from './ui/StageMap.tsx';
 import { TitleScreen } from './ui/TitleScreen.tsx';
+import './ui/map-island.css';
 import './ui/save-load.css';
 
-const IDLE_HINT_NUDGE_MS = 10_000;
+const IDLE_HINT_NUDGE_MS = 8_500;
+const IDLE_END_TURN_NUDGE_MS = 4_500;
 
 export const App: React.FC = () => {
   const stageHostRef = useRef<HTMLDivElement | null>(null);
@@ -45,6 +49,7 @@ export const App: React.FC = () => {
   const [showLab, setShowLab] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showCombatResetConfirm, setShowCombatResetConfirm] = useState(false);
   const [saveToast, setSaveToast] = useState<string | null>(null);
   const [cloudFogPref, setCloudFogPref] = useState<boolean>(true);
   const [hintData, setHintData] = useState<HintRecommendationData | null>(null);
@@ -53,9 +58,43 @@ export const App: React.FC = () => {
   const [hoveredCard, setHoveredCard] = useState<CardData | null>(null);
   const [nudgeRecommendation, setNudgeRecommendation] = useState<HintCardRecommendation | null>(null);
   const [hintNudgeSuppressedCycle, setHintNudgeSuppressedCycle] = useState<string | null>(null);
+  const [endTurnNudge, setEndTurnNudge] = useState(false);
+  const [endTurnNudgeSuppressedCycle, setEndTurnNudgeSuppressedCycle] = useState<string | null>(null);
+  const [outcomeModalReady, setOutcomeModalReady] = useState(false);
   const [cardActivityTick, setCardActivityTick] = useState(0);
+  const snapshotRef = useRef<GameSnapshot | null>(null);
   const nudgeCycleKeyRef = useRef<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+  const outcomeTimerRef = useRef<number | null>(null);
+
+  const commitSnapshot = useCallback((snap: GameSnapshot) => {
+    snapshotRef.current = snap;
+    setSnapshot(snap);
+  }, []);
+
+  const clearOutcomeTimer = useCallback(() => {
+    if (outcomeTimerRef.current !== null) {
+      window.clearTimeout(outcomeTimerRef.current);
+      outcomeTimerRef.current = null;
+    }
+  }, []);
+
+  const scheduleOutcomeModal = useCallback(
+    (kind: 'victory' | 'defeat') => {
+      clearOutcomeTimer();
+      setOutcomeModalReady(false);
+      const reduceMotion = gameFeel.getSettings().reduceMotion;
+      const delayMs =
+        kind === 'victory'
+          ? (reduceMotion ? 550 : 2750)
+          : (reduceMotion ? 450 : 1600);
+      outcomeTimerRef.current = window.setTimeout(() => {
+        setOutcomeModalReady(true);
+        outcomeTimerRef.current = null;
+      }, delayMs);
+    },
+    [clearOutcomeTimer],
+  );
 
   const flashSaveToast = useCallback((msg: string) => {
     setSaveToast(msg);
@@ -113,6 +152,9 @@ export const App: React.FC = () => {
       if (toastTimerRef.current !== null) {
         window.clearTimeout(toastTimerRef.current);
       }
+      if (outcomeTimerRef.current !== null) {
+        window.clearTimeout(outcomeTimerRef.current);
+      }
     };
   }, []);
 
@@ -125,7 +167,7 @@ export const App: React.FC = () => {
     setErrorBanner(null);
     try {
       const snap = await gameApi.getState();
-      setSnapshot(snap);
+      commitSnapshot(snap);
       if (typeof snap.cloud_fog_enabled === 'boolean') {
         setCloudFogPref(snap.cloud_fog_enabled);
       }
@@ -137,7 +179,7 @@ export const App: React.FC = () => {
       setErrorBanner(err instanceof Error ? err.message : 'Gagal terhubung ke server Python.');
       return null;
     }
-  }, []);
+  }, [commitSnapshot]);
 
   useEffect(() => {
     let active = true;
@@ -145,7 +187,7 @@ export const App: React.FC = () => {
       .getState()
       .then((snap) => {
         if (!active) return;
-        setSnapshot(snap);
+        commitSnapshot(snap);
         if (snap.combat) {
           stageCtrlRef.current?.syncCombat(snap.combat);
         }
@@ -157,14 +199,17 @@ export const App: React.FC = () => {
     return () => {
       active = false;
     };
-  }, []);
+  }, [commitSnapshot]);
 
   useEffect(() => {
     stageCtrlRef.current?.setMode(screen);
     if (screen !== 'COMBAT') {
+      clearOutcomeTimer();
+      setOutcomeModalReady(false);
       setHoveredCard(null);
+      setShowCombatResetConfirm(false);
     }
-  }, [screen]);
+  }, [screen, clearOutcomeTimer]);
 
   useEffect(() => {
     stageCtrlRef.current?.setHoverPreview(screen === 'COMBAT' ? hoveredCard : null);
@@ -183,6 +228,7 @@ export const App: React.FC = () => {
       : null;
   nudgeCycleKeyRef.current = nudgeCycleKey;
 
+  // Item #5: Rekomendasi kartu idle + lonceng hint + highlight otomatis (tetap persisten hingga main/tutup)
   useEffect(() => {
     setNudgeRecommendation(null);
     const canRunIdleNudge =
@@ -195,6 +241,7 @@ export const App: React.FC = () => {
       !showLab &&
       !showSaveModal &&
       !showSettings &&
+      !showCombatResetConfirm &&
       hasPlayableCard &&
       nudgeCycleKey !== null &&
       hintNudgeSuppressedCycle !== nudgeCycleKey;
@@ -212,7 +259,8 @@ export const App: React.FC = () => {
           const top = hint.recommended_cards[0] ?? null;
           if (!top) return;
           setNudgeRecommendation(top);
-          soundEngine.playCardHover();
+          setHighlightedIndices([top.hand_index]);
+          soundEngine.playHintNudge();
         })
         .catch(() => {
           // Abaikan diam-diam bila request hint gagal saat idle
@@ -233,9 +281,56 @@ export const App: React.FC = () => {
     showLab,
     showSaveModal,
     showSettings,
+    showCombatResetConfirm,
     hasPlayableCard,
     nudgeCycleKey,
     hintNudgeSuppressedCycle,
+  ]);
+
+  // Item #5: Hint Akhiri Giliran [E] ketika tidak ada lagi kartu yang dapat dimainkan
+  useEffect(() => {
+    setEndTurnNudge(false);
+    const canRunEndTurnNudge =
+      screen === 'COMBAT' &&
+      isCombatActive &&
+      !busy &&
+      transitionReq === null &&
+      !hintData &&
+      !showAcademic &&
+      !showLab &&
+      !showSaveModal &&
+      !showSettings &&
+      !showCombatResetConfirm &&
+      !hasPlayableCard &&
+      nudgeCycleKey !== null &&
+      endTurnNudgeSuppressedCycle !== nudgeCycleKey;
+
+    if (!canRunEndTurnNudge) {
+      return;
+    }
+
+    const timerId = window.setTimeout(() => {
+      setEndTurnNudge(true);
+      soundEngine.playHintNudge();
+    }, IDLE_END_TURN_NUDGE_MS);
+
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [
+    screen,
+    isCombatActive,
+    busy,
+    transitionReq,
+    hintData,
+    showAcademic,
+    showLab,
+    showSaveModal,
+    showSettings,
+    showCombatResetConfirm,
+    hasPlayableCard,
+    nudgeCycleKey,
+    endTurnNudgeSuppressedCycle,
   ]);
 
   const runAction = useCallback(
@@ -244,9 +339,36 @@ export const App: React.FC = () => {
       setBusy(true);
       setErrorBanner(null);
       try {
+        const prevCombat = snapshotRef.current?.combat ?? null;
         const snap = await task();
-        setSnapshot(snap);
+        const eventType = snap.event?.type ?? '';
+        const isCombatActionEvent =
+          eventType === 'play_card' ||
+          eventType === 'end_turn' ||
+          eventType === 'enemy_attack';
+        const wasOngoingCombat = Boolean(
+          prevCombat && !prevCombat.is_victory && !prevCombat.is_defeat,
+        );
+
+        if (snap.combat) {
+          if (snap.combat.is_victory || snap.combat.is_defeat) {
+            if (wasOngoingCombat || isCombatActionEvent) {
+              scheduleOutcomeModal(snap.combat.is_victory ? 'victory' : 'defeat');
+            } else if (outcomeTimerRef.current === null) {
+              setOutcomeModalReady(true);
+            }
+          } else {
+            clearOutcomeTimer();
+            setOutcomeModalReady(false);
+          }
+        } else {
+          clearOutcomeTimer();
+          setOutcomeModalReady(false);
+        }
+
+        commitSnapshot(snap);
         setNudgeRecommendation(null);
+        setEndTurnNudge(false);
         setCardActivityTick((t) => t + 1);
         if (typeof snap.cloud_fog_enabled === 'boolean') {
           setCloudFogPref(snap.cloud_fog_enabled);
@@ -254,13 +376,7 @@ export const App: React.FC = () => {
         setHighlightedIndices([]);
         setHoveredCard(null);
         if (snap.combat) {
-          const deferOutcomeAnim = Boolean(
-            snap.event &&
-              (snap.event.type === 'play_card' ||
-                snap.event.type === 'enemy_attack' ||
-                snap.event.type === 'end_turn'),
-          );
-          stageCtrlRef.current?.syncCombat(snap.combat, deferOutcomeAnim);
+          stageCtrlRef.current?.syncCombat(snap.combat, isCombatActionEvent);
         }
         if (nextScreen) {
           setScreen(nextScreen);
@@ -274,7 +390,7 @@ export const App: React.FC = () => {
         setBusy(false);
       }
     },
-    [busy],
+    [busy, clearOutcomeTimer, commitSnapshot, scheduleOutcomeModal],
   );
 
   const triggerTransition = useCallback(
@@ -306,8 +422,14 @@ export const App: React.FC = () => {
             setErrorBanner(null);
             try {
               const snap = await selectPromise;
-              setSnapshot(snap);
+              clearOutcomeTimer();
+              const alreadyEnded = Boolean(
+                snap.combat && (snap.combat.is_victory || snap.combat.is_defeat),
+              );
+              setOutcomeModalReady(alreadyEnded);
+              commitSnapshot(snap);
               setNudgeRecommendation(null);
+              setEndTurnNudge(false);
               setCardActivityTick((t) => t + 1);
               setHighlightedIndices([]);
               if (snap.combat) {
@@ -328,7 +450,7 @@ export const App: React.FC = () => {
         moduleTag ? `${moduleTag} · Bersiap Memutar Rel!` : 'Kereta Ekspres Dedot Tiba!',
       );
     },
-    [triggerTransition],
+    [clearOutcomeTimer, commitSnapshot, triggerTransition],
   );
 
   const handleResumeCombat = useCallback(() => {
@@ -345,6 +467,8 @@ export const App: React.FC = () => {
       triggerTransition(
         activeLabel,
         () => {
+          clearOutcomeTimer();
+          setOutcomeModalReady(false);
           stageCtrlRef.current?.syncCombat(combatSnap);
           setScreen('COMBAT');
         },
@@ -355,7 +479,7 @@ export const App: React.FC = () => {
     }
 
     handleSelectNode(activeNodeId, activeLabel, activeNode?.module_tag);
-  }, [snapshot, triggerTransition, handleSelectNode]);
+  }, [clearOutcomeTimer, snapshot, triggerTransition, handleSelectNode]);
 
   const handleResetMap = useCallback(() => {
     void runAction(() => gameApi.resetMap(), 'MAP');
@@ -377,12 +501,20 @@ export const App: React.FC = () => {
       void runAction(() => gameApi.resetMap(), 'MAP');
       return;
     }
-    void runAction(() => gameApi.resetCombat());
+    soundEngine.playConfirmPrompt();
+    setHoveredCard(null);
+    setShowCombatResetConfirm(true);
   }, [runAction, snapshot?.combat?.is_defeat]);
+
+  const handleConfirmResetCombat = useCallback(() => {
+    soundEngine.playClick();
+    setShowCombatResetConfirm(false);
+    void runAction(() => gameApi.resetCombat());
+  }, [runAction]);
 
   const handleDefeatRestart = useCallback(() => {
     void runAction(() => gameApi.resetMap(), 'MAP');
-    flashSaveToast('Ekspedisi Roguelike dimulai ulang dari Wilayah W1.');
+    flashSaveToast('Ekspedisi dimulai ulang dari Smaragdia (Wilayah 1).');
   }, [runAction, flashSaveToast]);
 
   const handleNewGameSlot = useCallback(
@@ -392,7 +524,9 @@ export const App: React.FC = () => {
       setErrorBanner(null);
       try {
         const snap = await gameApi.newSave(slotId);
-        setSnapshot(snap);
+        clearOutcomeTimer();
+        setOutcomeModalReady(false);
+        commitSnapshot(snap);
         setCloudFogPref(snap.cloud_fog_enabled ?? true);
         setHighlightedIndices([]);
         setShowSaveModal(false);
@@ -404,7 +538,7 @@ export const App: React.FC = () => {
         setBusy(false);
       }
     },
-    [busy, triggerTransition, flashSaveToast],
+    [busy, clearOutcomeTimer, commitSnapshot, triggerTransition, flashSaveToast],
   );
 
   const handleLoadSlot = useCallback(
@@ -414,20 +548,32 @@ export const App: React.FC = () => {
       setErrorBanner(null);
       try {
         const snap = await gameApi.loadSave(slotId);
-        setSnapshot(snap);
+        const targetScreen: ScreenMode =
+          snap.event?.target_screen === 'COMBAT' && snap.combat ? 'COMBAT' : 'MAP';
+        const loadedEndedCombat = Boolean(
+          targetScreen === 'COMBAT' &&
+            snap.combat &&
+            (snap.combat.is_victory || snap.combat.is_defeat),
+        );
+        clearOutcomeTimer();
+        setOutcomeModalReady(loadedEndedCombat);
+        commitSnapshot(snap);
         setNudgeRecommendation(null);
+        setEndTurnNudge(false);
         setCardActivityTick((t) => t + 1);
         setCloudFogPref(snap.cloud_fog_enabled ?? true);
         setHighlightedIndices([]);
         setShowSaveModal(false);
-        const targetScreen: ScreenMode =
-          snap.event?.target_screen === 'COMBAT' && snap.combat ? 'COMBAT' : 'MAP';
         if (snap.combat) {
           stageCtrlRef.current?.syncCombat(snap.combat);
         }
         triggerTransition(
           targetScreen === 'COMBAT' ? `Melanjutkan Save ${slotId}...` : `Memuat Peta Save ${slotId}...`,
-          () => setScreen(targetScreen),
+          () => {
+            clearOutcomeTimer();
+            setOutcomeModalReady(loadedEndedCombat);
+            setScreen(targetScreen);
+          },
         );
         if (snap.event?.message) {
           flashSaveToast(snap.event.message);
@@ -438,7 +584,7 @@ export const App: React.FC = () => {
         setBusy(false);
       }
     },
-    [busy, triggerTransition, flashSaveToast],
+    [busy, clearOutcomeTimer, commitSnapshot, triggerTransition, flashSaveToast],
   );
 
   const handleSaveToSlot = useCallback(
@@ -448,7 +594,7 @@ export const App: React.FC = () => {
       setErrorBanner(null);
       try {
         const snap = await gameApi.saveProgress(slotId, cloudFogPref);
-        setSnapshot(snap);
+        commitSnapshot(snap);
         setShowSaveModal(false);
         flashSaveToast(snap.event?.message ?? `Progres tersimpan di Save ${slotId}!`);
       } catch (err: unknown) {
@@ -457,7 +603,7 @@ export const App: React.FC = () => {
         setBusy(false);
       }
     },
-    [busy, cloudFogPref, flashSaveToast],
+    [busy, cloudFogPref, commitSnapshot, flashSaveToast],
   );
 
   const handleDeleteSlot = useCallback(
@@ -467,7 +613,7 @@ export const App: React.FC = () => {
       setErrorBanner(null);
       try {
         const snap = await gameApi.deleteSave(slotId);
-        setSnapshot(snap);
+        commitSnapshot(snap);
         flashSaveToast(snap.event?.message ?? `Save ${slotId} dihapus.`);
       } catch (err: unknown) {
         setErrorBanner(err instanceof Error ? err.message : 'Gagal menghapus slot save.');
@@ -475,12 +621,13 @@ export const App: React.FC = () => {
         setBusy(false);
       }
     },
-    [busy, flashSaveToast],
+    [busy, commitSnapshot, flashSaveToast],
   );
 
   const handleOpenHint = useCallback(async () => {
     soundEngine.playClick();
     setNudgeRecommendation(null);
+    setEndTurnNudge(false);
     setHintNudgeSuppressedCycle(nudgeCycleKeyRef.current);
     try {
       const hint = await gameApi.getHint();
@@ -494,12 +641,17 @@ export const App: React.FC = () => {
 
   const handleDismissHintNudge = useCallback(() => {
     setNudgeRecommendation(null);
+    setHighlightedIndices([]);
     setHintNudgeSuppressedCycle(nudgeCycleKeyRef.current);
   }, []);
 
+  const handleDismissEndTurnNudge = useCallback(() => {
+    setEndTurnNudge(false);
+    setEndTurnNudgeSuppressedCycle(nudgeCycleKeyRef.current);
+  }, []);
+
+  // Bubble hint tetap persisten saat pemain klik fokus ke kartu; hanya tutup saat main kartu/akhiri giliran/✕
   const handleFocusNudgeCard = useCallback((handIndex: number) => {
-    setNudgeRecommendation(null);
-    setHintNudgeSuppressedCycle(nudgeCycleKeyRef.current);
     setHighlightedIndices([handIndex]);
   }, []);
 
@@ -520,12 +672,17 @@ export const App: React.FC = () => {
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) return;
 
       if (e.key === 'Escape') {
+        if (showCombatResetConfirm) {
+          setShowCombatResetConfirm(false);
+          return;
+        }
         setShowAcademic(false);
         setShowLab(false);
         setShowSaveModal(false);
         setShowSettings(false);
         if (hintData) setHintClosing(true);
         else if (nudgeRecommendation) handleDismissHintNudge();
+        else if (endTurnNudge) handleDismissEndTurnNudge();
         return;
       }
 
@@ -556,7 +713,21 @@ export const App: React.FC = () => {
         else void handleOpenHint();
         return;
       }
-      if (showAcademic || showLab || showSaveModal || showSettings || hintData || busy) return;
+      const isOutcomeTransitioning = Boolean(
+        (snapshot.combat.is_victory || snapshot.combat.is_defeat) && !outcomeModalReady,
+      );
+      if (
+        showAcademic ||
+        showLab ||
+        showSaveModal ||
+        showSettings ||
+        showCombatResetConfirm ||
+        isOutcomeTransitioning ||
+        hintData ||
+        busy
+      ) {
+        return;
+      }
 
       if (e.key >= '1' && e.key <= '8') {
         const idx = Number(e.key) - 1;
@@ -589,8 +760,11 @@ export const App: React.FC = () => {
     showLab,
     showSaveModal,
     showSettings,
+    showCombatResetConfirm,
+    outcomeModalReady,
     hintData,
     nudgeRecommendation,
+    endTurnNudge,
     busy,
     handlePlayCard,
     handleEndTurn,
@@ -598,6 +772,7 @@ export const App: React.FC = () => {
     handleDefeatRestart,
     handleOpenHint,
     handleDismissHintNudge,
+    handleDismissEndTurnNudge,
     handleToggleMute,
   ]);
 
@@ -612,13 +787,15 @@ export const App: React.FC = () => {
       {errorBanner && (
         <div className="error-toast" role="alert">
           <span>{errorBanner}</span>
-          <button type="button" onClick={() => setErrorBanner(null)}>✕</button>
+          <button type="button" onClick={() => setErrorBanner(null)} aria-label="Tutup pesan galat">
+            <IconCloseX size={12} />
+          </button>
         </div>
       )}
 
       {saveToast && (
         <div className="save-toast-banner" role="status" aria-live="polite">
-          <span>💾</span>
+          <IconSaveJournal size={16} />
           <span>{saveToast}</span>
         </div>
       )}
@@ -677,7 +854,7 @@ export const App: React.FC = () => {
         <div className="map-loading-fallback">
           <div className="storybook-modal outcome-storybook">
             <span className="storybook-eyebrow">MENYAMBUNG KE ENGINE NUMERIK</span>
-            <h2>Menyiapkan Menara 5 Lantai...</h2>
+            <h2>Menyiapkan Peta Benua Ludoria...</h2>
             <p className="outcome-summary">
               Sedang mengambil status peta dari server Python lokal. Pastikan <code>play.py</code> aktif.
             </p>
@@ -710,7 +887,10 @@ export const App: React.FC = () => {
           highlightedIndices={highlightedIndices}
           hoveredCard={hoveredCard}
           nudgeRecommendation={nudgeRecommendation}
+          endTurnNudge={endTurnNudge}
+          outcomeModalReady={outcomeModalReady}
           onDismissHintNudge={handleDismissHintNudge}
+          onDismissEndTurnNudge={handleDismissEndTurnNudge}
           onFocusNudgeCard={handleFocusNudgeCard}
           onBindHudRefs={handleBindHudRefs}
           onPlayCard={handlePlayCard}
@@ -795,6 +975,71 @@ export const App: React.FC = () => {
       )}
 
       {showSettings && <SettingsModal onClose={() => setShowSettings(false)} />}
+
+      {/* Modal Konfirmasi Ulang Pertarungan (Item #3) */}
+      {showCombatResetConfirm && screen === 'COMBAT' && (
+        <div
+          className="modal-backdrop confirm-restart-backdrop"
+          onClick={() => {
+            soundEngine.playClick();
+            setShowCombatResetConfirm(false);
+          }}
+        >
+          <div
+            className="confirm-restart-modal pop-in-el"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-combat-restart-title"
+          >
+            <button
+              type="button"
+              className="confirm-restart-close"
+              onClick={() => {
+                soundEngine.playClick();
+                setShowCombatResetConfirm(false);
+              }}
+              aria-label="Tutup konfirmasi"
+            >
+              <IconCloseX size={13} />
+            </button>
+
+            <div className="confirm-restart-medallion" aria-hidden="true">
+              <IconRewindKey size={26} />
+            </div>
+
+            <span className="confirm-restart-eyebrow">KONFIRMASI PERTARUNGAN</span>
+            <h2 id="confirm-combat-restart-title" className="confirm-restart-title">
+              Ulang Pertarungan?
+            </h2>
+            <p className="confirm-restart-desc">
+              Progres giliran, perisai, dan langkah komputasi numerik di stasiun ini akan
+              dikembalikan ke giliran awal. Yakin ingin mengulang pertarungan?
+            </p>
+
+            <div className="confirm-restart-actions">
+              <button
+                type="button"
+                className="confirm-btn-cancel"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setShowCombatResetConfirm(false);
+                }}
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                className="confirm-btn-accept"
+                onClick={handleConfirmResetCombat}
+              >
+                <IconRewindKey size={16} />
+                <span>Ya, Ulangi!</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <SceneTransition request={transitionReq} onComplete={handleClearTransition} />
     </div>

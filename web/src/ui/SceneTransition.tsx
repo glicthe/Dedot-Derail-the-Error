@@ -1,5 +1,5 @@
 /**
- * Sistem Transisi Layar Storybook — "Dedot: Derail the Error"
+ * Sistem Transisi Layar Storybook · "Dedot: Derail the Error"
  *
  * 2 Varian Berbeda:
  *   1. `iris` (Main Menu -> Peta Dunia):

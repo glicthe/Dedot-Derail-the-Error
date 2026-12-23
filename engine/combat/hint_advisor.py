@@ -223,12 +223,12 @@ def generate_combat_hint(state: CombatState) -> HintRecommendation:
 
     if not top_cards:
         warnings.append(
-            "FLOPS tersisa tidak cukup untuk memainkan kartu di tangan — tekan [E] (Akhiri Giliran) "
+            "FLOPS tersisa tidak cukup untuk memainkan kartu di tangan. Tekan [E] (Akhiri Giliran) "
             "untuk mengisi ulang 3 FLOPS."
         )
 
     return HintRecommendation(
-        title=f"Petunjuk Strategi — {enemy.name}",
+        title=f"Petunjuk Strategi · {enemy.name}",
         enemy_analysis=analysis,
         live_warnings=warnings,
         recommended_cards=top_cards,
@@ -371,7 +371,7 @@ def _score_card(
             return (74, "MODIFIER", "Naikkan alpha agar pergerakan menuruni gradien lebih cepat.")
         return (44, "MODIFIER", "Menyesuaikan ukuran langkah learning rate alpha.")
 
-    # 5. Modul 5 (Integrasi — Block)
+    # 5. Modul 5 (Integrasi: Block)
     if key == "adjust_partition":
         if has_simpson and state.partition_n % 2 != 0:
             return (
@@ -408,7 +408,7 @@ def _score_card(
             "Block murah 1 FLOPS, namun selalu menyisipkan 1 Truncation Error ke Discard Pile.",
         )
 
-    # 6. Modul 6 (Turunan — Utility & Modifier)
+    # 6. Modul 6 (Turunan: Utility & Modifier)
     if key == "central_diff":
         score = 88 if (state.next_attack_multiplier <= 1.0 and has_attack_after_central) else 56
         return (

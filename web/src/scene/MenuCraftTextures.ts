@@ -6,7 +6,7 @@
  * genteng terakota, keranjang rotan, awan volumetrik berbayang, desa kayu, kincir angin,
  * viaduk lengkung 3D berukir, dan Kereta Uap Victoria ber-piston nyata) dibuat 100% dengan
  * kode Canvas 2D prosedural agar serasi total dengan garis tinta #2b163e dan kemewahan
- * 4 tombol Main Menu & Emblem Dedot — ZERO gambar hasil generate AI!
+ * 4 tombol Main Menu & Emblem Dedot, ZERO gambar hasil generate AI!
  */
 
 import { drawChibiGuardian } from './MenuDioramaArt.ts';
@@ -156,7 +156,7 @@ export function drawVolumetricCloud(
     c.closePath();
   };
 
-  // Soft atmospheric drop halo behind cloud (ZERO shadowBlur — crisp & 100x faster on laptops!)
+  // Soft atmospheric drop halo behind cloud (ZERO shadowBlur: crisp & 100x faster on laptops!)
   c.save();
   c.translate(0, 7);
   traceOuter();
@@ -1852,7 +1852,7 @@ export function drawVictorianLocomotive(
 
 /**
  * Draw a 100% CONTINUOUS, EDGE-TO-EDGE Royal Storybook Festival Canopy Garland across the upper sky!
- * ZERO broken dangling rope ends — 4 connected catenary swags anchored to brass ceiling rosettes
+ * ZERO broken dangling rope ends: 4 connected catenary swags anchored to brass ceiling rosettes
  * from off-screen left (-36) all the way to off-screen right (w + 36), dipping gently on the flanks
  * and sweeping cleanly above the Dedot crown in the center!
  */
@@ -2139,11 +2139,11 @@ export function drawFestivalCanopyGarland(
 /**
  * Menggambar 5 gerbong bos tematik sesuai 5 wilayah bioma:
  * Setiap Wilayah diwakili 1 Villain Ikonik pada gerbong tematiknya sendiri (128px–150px):
- *   1. exp_root           (W1 · Kapten Nutcracker) — Gerbong Gendang Tentara Kayu & Kenari Emas
- *   2. harmonic_resonator (W2 · Kunci-Bot 99)      — Gerbong Pegas Kunci Putar & Kumparan Dynamo
- *   3. elite_fourier      (W3 · Frosty Globe)      — Gerbong Kereta Luncur Salju Alpin Kristal
- *   4. elite_ode          (W4 · Kapal Otok-Otok)   — Gerbong Bak Laguna Koral Berombak (gelembung!)
- *   5. optimization_boss  (W5 · KONDUKTOR ASTRO-POM) — Gerbong Observatorium Rasi Bintang Kerajaan!
+ *   1. exp_root           (W1 · Kapten Nutcracker): Gerbong Gendang Tentara Kayu & Kenari Emas
+ *   2. harmonic_resonator (W2 · Kunci-Bot 99)     : Gerbong Pegas Kunci Putar & Kumparan Dynamo
+ *   3. elite_fourier      (W3 · Frosty Globe)     : Gerbong Kereta Luncur Salju Alpin Kristal
+ *   4. elite_ode          (W4 · Kapal Otok-Otok)  : Gerbong Bak Laguna Koral Berombak (gelembung!)
+ *   5. optimization_boss  (W5 · KONDUKTOR ASTRO-POM): Gerbong Observatorium Rasi Bintang Kerajaan!
  */
 export function drawIconicBossCarriage(
   c: CanvasRenderingContext2D,

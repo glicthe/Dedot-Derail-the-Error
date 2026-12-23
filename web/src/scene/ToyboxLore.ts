@@ -1,23 +1,23 @@
 /**
- * Katalog Lore Orisinal 11 Villain Berbasis Bioma — "Dedot: Derail the Error"
+ * Katalog Lore Orisinal 11 Villain & 5 Wilayah Benua Ludoria · "Dedot: Derail the Error"
  *
- * Setiap villain disesuaikan 100% dengan 5 Wilayah Bioma Benua Papercraft:
- *  - Wilayah 1 (Padang Rumput Zamrud & Kebun Semanggi):
- *      1. Choo-Choo Grim (Mainan Kereta Kayu Jahat Bermuka)
- *      2. Kapten Nutcracker (Tentara Kayu Nutcracker Berahang Engsel)
- *  - Wilayah 2 (Bukit Kincir Zaitun · Sabana Jam Matahari · Gurun Ngarai Merah):
- *      3. Aero-Lipat IX (Skuadron Pesawat Kertas Matematika di Bukit Kincir Berangin)
- *      4. Kunci-Bot 99 (Robot Kaleng Putar Kunci Pegas / Wind-Up Tin Robot)
- *      5. Kaktus Boogie (Kaktus Goyang-Goyang Bergelombang Sinus di Gurun)
- *  - Wilayah 3 (Pegunungan Salju Alpin · Lembah Hutan Maple · Tebing Amber):
- *      6. Frosty Globe (ELITE Snow Globe Kaca Berisi Manusia Salju Hidup)
- *      7. Matryoshka Trio (Boneka Kayu Susun Rusia yang Membelah Koloni PDB)
- *      8. Tangram Morf (Puzzle 7 Keping Tangram yang Berubah-Ubah Bentuk)
- *  - Wilayah 4 (Teluk Laguna Koral · Teras Lavender Senja):
- *      9. Kapal Otok-Otok (ELITE Perahu Kaleng Etek-Etek Uap Nostalgia)
- *     10. Kotak Melodi (ELITE Kotak Musik Lavender Berengsel & Balerina Muter)
- *  - Wilayah 5 (Puncak Gunung Kristal Ametis — BOSS FINAL):
- *     11. KONDUKTOR ASTRO-POM (Mecha Konduktor Proyektor Rasi Bintang Dinamis!)
+ * Benua: Ludoria
+ *  - Wilayah 1: Smaragdia
+ *      1. Ironbark Vex   (Mainan Kereta Kayu Berwajah)
+ *      2. Jenderal Valen (Ksatria Nutcracker Kayu)
+ *  - Wilayah 2: Heinos
+ *      3. Zephyrion IX   (Pesawat Kertas Matematika)
+ *      4. Mekatron Kael  (Robot Kaleng Putar Kunci)
+ *      5. El Solario     (Kaktus Goyang Gurun)
+ *  - Wilayah 3: Elponcho
+ *      6. Baron Glacius  (ELITE Bola Salju Manusia Salju)
+ *      7. Soraia Vosh    (Boneka Susun Matryoshka)
+ *      8. Polygra Hex    (Puzzle 7 Keping Tangram Berubah Bentuk)
+ *  - Wilayah 4: Dalaguna Esteban
+ *      9. Laksamana Koral (ELITE Perahu Kaleng Otok-Otok)
+ *     10. Lady Nocturne   (ELITE Kotak Musik Cermin Balerina)
+ *  - Wilayah 5 (BOSS): Bismuth
+ *     11. Konduktor Astro-Pom (BOSS Mechatron Proyektor Rasi Bintang Dinamis)
  */
 
 export interface FloorTheme {
@@ -70,7 +70,7 @@ export const FLOOR_THEMES: Record<number, FloorTheme> = {
   1: {
     stage: 1,
     floorCode: 'WILAYAH 1',
-    name: 'Padang Rumput Zamrud & Kebun Semanggi',
+    name: 'Smaragdia',
     subtitle: 'Gerbang Akar Non-Linier',
     moduleCategory: 'Modul III · Pencarian Akar',
     difficultyLabel: 'GERBANG AWAL',
@@ -79,18 +79,18 @@ export const FLOOR_THEMES: Record<number, FloorTheme> = {
     bgBottom: '#d9f5be',
     wallBand: '#78cc66',
     trimColor: '#d9812b',
-    accent: '#e88b23',
-    accentSoft: '#fff3c4',
-    glowRgba: 'rgba(245, 168, 48, 0.34)',
-    railGlow: '#ffcf56',
-    badgeBg: '#d9721e',
+    accent: '#28a85c',
+    accentSoft: '#e4fce8',
+    glowRgba: 'rgba(64, 212, 118, 0.34)',
+    railGlow: '#ffe600',
+    badgeBg: '#1e8a4c',
     badgeText: '#fffdf7',
     particleKind: 'dust',
   },
   2: {
     stage: 2,
     floorCode: 'WILAYAH 2',
-    name: 'Bukit Kincir, Sabana & Gurun Ngarai',
+    name: 'Heinos',
     subtitle: 'Gelombang & Kurva Transenden',
     moduleCategory: 'Modul II & III · Taylor / Akar',
     difficultyLabel: 'MENANTANG',
@@ -110,7 +110,7 @@ export const FLOOR_THEMES: Record<number, FloorTheme> = {
   3: {
     stage: 3,
     floorCode: 'WILAYAH 3',
-    name: 'Salju Alpin, Hutan Maple & Tebing Amber',
+    name: 'Elponcho',
     subtitle: 'Harmonik Fourier, PDB & Orde-4',
     moduleCategory: 'Modul II / V / VII · Campuran',
     difficultyLabel: 'MENENGAH',
@@ -130,7 +130,7 @@ export const FLOOR_THEMES: Record<number, FloorTheme> = {
   4: {
     stage: 4,
     floorCode: 'WILAYAH 4',
-    name: 'Laguna Koral & Teras Lavender Senja',
+    name: 'Dalaguna Esteban',
     subtitle: 'Badai PDB & Singularitas Curam',
     moduleCategory: 'Modul VI & VII · Zona Elite',
     difficultyLabel: 'ZONA ELITE',
@@ -150,7 +150,7 @@ export const FLOOR_THEMES: Record<number, FloorTheme> = {
   5: {
     stage: 5,
     floorCode: 'WILAYAH 5 · BOSS',
-    name: 'Puncak Gunung Kristal Ametis',
+    name: 'Bismuth',
     subtitle: 'Observatorium Rasi Bintang & Lembah Ganda',
     moduleCategory: 'Modul X · BOSS Optimasi',
     difficultyLabel: 'PUNCAK BOSS',
@@ -170,135 +170,135 @@ export const FLOOR_THEMES: Record<number, FloorTheme> = {
 };
 
 export const GUARDIAN_LORE: Record<string, GuardianLore> = {
-  // === WILAYAH 1: Padang Rumput Zamrud & Kebun Semanggi ===
+  // === WILAYAH 1: Smaragdia ===
   quad_sentinel: {
     enemyId: 'quad_sentinel',
-    codename: 'Choo-Choo Grim',
-    epithet: 'Mainan Kereta Kayu Jahat Bermuka',
+    codename: 'Ironbark Vex',
+    epithet: 'Tiran Rel Kayu Smaragdia',
     archetype: 'woodtrain',
     primaryColor: '#d9483b',
     secondaryColor: '#f5c258',
     glowColor: '#ffae47',
-    quote: '“CHOO-CHOO! Rel parabolaku tak pernah berhenti—coba jepit akarku kalau berani!”',
-    dioramaTitle: 'Rel Kayu Parabola √3',
+    quote: '“Rel parabolaku melaju tanpa rem, coba jepit akarku kalau berani!”',
+    dioramaTitle: 'Depot Terowongan Kayu',
   },
   exp_root: {
     enemyId: 'exp_root',
-    codename: 'Kapten Nutcracker',
-    epithet: 'Ksatria Kayu Pemecah Kenari',
+    codename: 'Jenderal Valen',
+    epithet: 'Panglima Rahang Kenari',
     archetype: 'nutcracker',
     primaryColor: '#c93244',
     secondaryColor: '#ffcf56',
     glowColor: '#ffd46b',
-    quote: '“KLAK-KLAK! Rahang kayuku akan meremukkan tebakanmu jika kurvaku melonjak!”',
-    dioramaTitle: 'Gardu Kenari e^(0.5x)',
+    quote: '“KLAK-KLAK! Barisan eksponensialku akan melahap setiap tebakan meleset!”',
+    dioramaTitle: 'Benteng Menara Gendang',
   },
 
-  // === WILAYAH 2: Bukit Kincir Zaitun · Sabana Jam Matahari · Gurun Ngarai Merah ===
+  // === WILAYAH 2: Heinos ===
   cubic_anomaly: {
     enemyId: 'cubic_anomaly',
-    codename: 'Aero-Lipat IX',
-    epithet: 'Skuadron Pesawat Kertas Bukit Kincir',
+    codename: 'Zephyrion IX',
+    epithet: 'Baron Lipatan Angin Heinos',
     archetype: 'paperplane',
     primaryColor: '#4c94e8',
     secondaryColor: '#ff6e54',
     glowColor: '#7ad4ff',
-    quote: '“WUUUSH! Angin kincir membawaku menukik tajam mengikuti kemiringan kurva kubik!”',
-    dioramaTitle: 'Angin Kertas x³ - 2x - 5',
+    quote: '“Angin kincir membawaku menukik tajam mengikuti kemiringan kurva kubik!”',
+    dioramaTitle: 'Hanggar Kincir Origami',
   },
   harmonic_resonator: {
     enemyId: 'harmonic_resonator',
-    codename: 'Kunci-Bot 99',
-    epithet: 'Robot Kaleng Putar Kunci Pegas',
+    codename: 'Mekatron Kael',
+    epithet: 'Automaton Pegas 3-Harmonik',
     archetype: 'windupbot',
     primaryColor: '#2d8ac4',
     secondaryColor: '#ffcf56',
     glowColor: '#69e2ff',
-    quote: '“KREK-KREK-TIK! Kunci putar di punggungku menyetel 3 cincin harmonik serempak!”',
-    dioramaTitle: 'Pegas Jam 3-Harmonik',
+    quote: '“KREK-TIK! Putaran kunci pegas di punggungku menyetel 3 cincin harmonik serempak!”',
+    dioramaTitle: 'Kubah Menara Gir Pegas',
   },
   trig_root: {
     enemyId: 'trig_root',
-    codename: 'Kaktus Boogie',
-    epithet: 'Kaktus Goyang-Goyang Gurun Sinus',
+    codename: 'El Solario',
+    epithet: 'Penari Duri Ngarai Sinus',
     archetype: 'boogiecactus',
     primaryColor: '#3ea859',
     secondaryColor: '#ff7062',
     glowColor: '#8cf29e',
-    quote: '“Goyang kiri, goyang kanan! Lengkung duriku menari persis seperti sin(x)!”',
-    dioramaTitle: 'Pot Terakota Sinusoidal',
+    quote: '“Goyang kiri, goyang kanan! Irama duriku meliuk persis mengikuti gelombang sinus!”',
+    dioramaTitle: 'Piramida Matahari Heinos',
   },
 
-  // === WILAYAH 3: Pegunungan Salju Alpin · Lembah Hutan Maple · Tebing Amber ===
+  // === WILAYAH 3: Elponcho ===
   elite_fourier: {
     enemyId: 'elite_fourier',
-    codename: 'Frosty Globe',
-    epithet: 'ELITE Bola Salju Manusia Salju 4-Harmonik',
+    codename: 'Baron Glacius',
+    epithet: 'ELITE Penguasa Kubah Salju 4H',
     archetype: 'snowglobe',
     primaryColor: '#4da8e8',
     secondaryColor: '#ffffff',
     glowColor: '#9cecff',
-    quote: '“Brrr! Sekali kubah kacaku kuguncang, badai salju 4-harmonik akan membekukanmu!”',
-    dioramaTitle: 'Kubah Badai Salju 4H',
+    quote: '“Sekali kubah kacaku kuguncang, badai salju 4-harmonik akan membekukan langkahmu!”',
+    dioramaTitle: 'Kastel Es Kristal Alpin',
   },
   ode_swarm: {
     enemyId: 'ode_swarm',
-    codename: 'Matryoshka Trio',
-    epithet: 'Boneka Susun Kayu Koloni PDB',
+    codename: 'Soraia Vosh',
+    epithet: 'Ratu Susun Lembah Maple',
     archetype: 'matryoshka',
     primaryColor: '#d94552',
     secondaryColor: '#ffcf56',
     glowColor: '#ffb257',
-    quote: '“Buka satu, muncul dua lagi! Hanya Runge-Kutta RK4 yang mampu meredam susunanku!”',
-    dioramaTitle: 'Lembah Maple Susun PDB',
+    quote: '“Buka satu, melompat dua lagi! Hanya Runge-Kutta RK4 yang mampu meredam koloniku!”',
+    dioramaTitle: 'Istana Kubah Maple',
   },
   quartic_root: {
     enemyId: 'quartic_root',
-    codename: 'Tangram Morf',
-    epithet: 'Puzzle 7 Keping Pengubah Bentuk',
+    codename: 'Polygra Hex',
+    epithet: 'Arsitek 7 Keping Pengubah Bentuk',
     archetype: 'tangram',
     primaryColor: '#eb6c44',
     secondaryColor: '#56c2a8',
     glowColor: '#ffd466',
     quote: '“Rubah, burung, kucing, atau roket? Tujuh kepingku bergeser menyembunyikan akar orde-4!”',
-    dioramaTitle: 'Monumen Tangram Orde-4',
+    dioramaTitle: 'Monumen Prisma Elponcho',
   },
 
-  // === WILAYAH 4: Teluk Laguna Koral · Teras Lavender Senja ===
+  // === WILAYAH 4: Dalaguna Esteban ===
   elite_ode: {
     enemyId: 'elite_ode',
-    codename: 'Kapal Otok-Otok',
-    epithet: 'ELITE Perahu Kaleng Etek-Etek Laguna',
+    codename: 'Laksamana Koral',
+    epithet: 'ELITE Nakhoda Uap Dalaguna',
     archetype: 'otokboat',
     primaryColor: '#e0424f',
     secondaryColor: '#36c2cf',
     glowColor: '#69ffe5',
-    quote: '“ETEK-ETEK-ETEK! Api lilinku mendidih kencang—kejar laju diferensialku dengan RK4!”',
-    dioramaTitle: 'Dermaga Etek-Etek RK4',
+    quote: '“Api lilinku mendidih kencang, kejar laju diferensial ombakku dengan RK4!”',
+    dioramaTitle: 'Benteng Mercusuar Koral',
   },
   elite_cubic_steep: {
     enemyId: 'elite_cubic_steep',
-    codename: 'Kotak Melodi',
-    epithet: 'ELITE Kotak Musik Putar Balerina Senja',
+    codename: 'Lady Nocturne',
+    epithet: 'ELITE Prima Donna Cermin Senja',
     archetype: 'musicbox',
     primaryColor: '#8d56d4',
     secondaryColor: '#ffd26a',
     glowColor: '#d9a6ff',
     quote: '“Begitu tutup cerminku terbuka, putaranku akan memantulkan garis singgung datarmu!”',
-    dioramaTitle: 'Kotak Cermin Singularitas',
+    dioramaTitle: 'Paviliun Organ Senja',
   },
 
-  // === WILAYAH 5 (BOSS FINAL): Puncak Gunung Kristal Ametis ===
+  // === WILAYAH 5 (BOSS): Bismuth ===
   optimization_boss: {
     enemyId: 'optimization_boss',
-    codename: 'KONDUKTOR ASTRO-POM',
+    codename: 'Konduktor Astro-Pom',
     epithet: 'BOSS · Mechatron Proyektor Rasi Bintang',
     archetype: 'astropom',
     primaryColor: '#d42c44',
     secondaryColor: '#ffcf56',
     glowColor: '#7ef6ff',
-    quote: '“Semua penumpang harap duduk! Rasi bintangku terus berganti—mampukah kau melompat ke Global Minimum?”',
-    dioramaTitle: 'Observatorium Rasi Bintang',
+    quote: '“Semua penumpang harap duduk! Rasi bintangku terus berganti, mampukah kau melompat ke Global Minimum?”',
+    dioramaTitle: 'Observatorium Kristal Bismuth',
   },
 };
 

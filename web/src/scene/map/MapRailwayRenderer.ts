@@ -122,6 +122,7 @@ function drawSandstoneArchBridgeSpan(
   rawStartD: number,
   rawEndD: number,
   mode: 'static' | 'highlighted' | 'cleared',
+  elapsed = 0,
 ): void {
   const startD = Math.max(0, rawStartD);
   const endD = Math.min(tr.totalLength, rawEndD);
@@ -130,9 +131,10 @@ function drawSandstoneArchBridgeSpan(
 
   const isHi = mode === 'highlighted';
   const isCl = mode === 'cleared';
-  const deckColor = isHi ? '#fff1c4' : '#ebd9b4';
-  const parapetTrimColor = isHi ? '#fff9e2' : '#f7ebd0';
-  const bollardColor = isHi ? '#ffe79e' : '#dbc297';
+  const pulse = isHi ? 0.9 + 0.1 * Math.sin(elapsed * 4.8) : 1;
+  const deckColor = isHi ? '#fff29e' : isCl ? '#b6ffda' : '#ebd9b4';
+  const parapetTrimColor = isHi ? '#fffce0' : isCl ? '#e6fff2' : '#f7ebd0';
+  const bollardColor = isHi ? '#ffe140' : isCl ? '#3cf08c' : '#dbc297';
 
   c.save();
   c.lineJoin = 'round';
@@ -163,11 +165,11 @@ function drawSandstoneArchBridgeSpan(
 
   // Subtle submerged arch fascia lip directly underneath the viaduct deck
   c.lineCap = 'butt';
-  c.strokeStyle = MAP_INK;
+  c.strokeStyle = isCl ? '#143b25' : MAP_INK;
   c.lineWidth = 33;
   traceSplineDistanceSpan(c, tr.samples, tr.totalLength, startD, endD, 1.5, 5.5);
   c.stroke();
-  c.strokeStyle = isHi ? '#d9bc82' : '#bf9f70';
+  c.strokeStyle = isHi ? '#e8b620' : isCl ? '#22ad62' : '#bf9f70';
   c.lineWidth = 28;
   traceSplineDistanceSpan(c, tr.samples, tr.totalLength, startD, endD, 1.5, 5.5);
   c.stroke();
@@ -264,24 +266,34 @@ function drawSandstoneArchBridgeSpan(
     }
   }
 
-  // 3. Optional radiant halo along deck when highlighted or cleared
+  // 3. Optional unmistakable radiant halo along bridge deck when highlighted or cleared
   if (isHi) {
     c.lineCap = 'round';
-    c.strokeStyle = 'rgba(255, 218, 84, 0.44)';
+    c.strokeStyle = `rgba(255, 184, 0, ${(0.48 * pulse).toFixed(3)})`;
+    c.lineWidth = 56;
+    traceSplineDistanceSpan(c, tr.samples, tr.totalLength, startD, endD);
+    c.stroke();
+
+    c.strokeStyle = `rgba(255, 232, 26, ${(0.82 * pulse).toFixed(3)})`;
     c.lineWidth = 44;
     traceSplineDistanceSpan(c, tr.samples, tr.totalLength, startD, endD);
     c.stroke();
   } else if (isCl) {
     c.lineCap = 'round';
-    c.strokeStyle = 'rgba(116, 240, 192, 0.30)';
-    c.lineWidth = 40;
+    c.strokeStyle = 'rgba(24, 218, 110, 0.42)';
+    c.lineWidth = 54;
+    traceSplineDistanceSpan(c, tr.samples, tr.totalLength, startD, endD);
+    c.stroke();
+
+    c.strokeStyle = 'rgba(48, 242, 132, 0.74)';
+    c.lineWidth = 42;
     traceSplineDistanceSpan(c, tr.samples, tr.totalLength, startD, endD);
     c.stroke();
   }
 
-  // 4. Warm sandstone viaduct deck with dark ink outline
+  // 4. Warm sandstone / tinted viaduct deck with crisp dark outline
   c.lineCap = 'butt';
-  c.strokeStyle = MAP_INK;
+  c.strokeStyle = isCl ? '#143b25' : MAP_INK;
   c.lineWidth = 35;
   traceSplineDistanceSpan(c, tr.samples, tr.totalLength, startD, endD);
   c.stroke();
@@ -291,13 +303,13 @@ function drawSandstoneArchBridgeSpan(
   traceSplineDistanceSpan(c, tr.samples, tr.totalLength, startD, endD);
   c.stroke();
 
-  // Recessed central stone trough where sleepers nestle
+  // Recessed central stone trough where sleepers nestle (strongly tinted for selectable/cleared!)
   c.strokeStyle = isHi
-    ? 'rgba(255, 222, 118, 0.38)'
+    ? 'rgba(255, 224, 34, 0.78)'
     : isCl
-      ? 'rgba(116, 240, 192, 0.28)'
+      ? 'rgba(48, 242, 132, 0.68)'
       : 'rgba(164, 134, 96, 0.24)';
-  c.lineWidth = 18;
+  c.lineWidth = 20;
   traceSplineDistanceSpan(c, tr.samples, tr.totalLength, startD, endD);
   c.stroke();
 
@@ -392,40 +404,44 @@ export function drawScenicTrack(
   c.lineCap = 'round';
 
   // --------------------------------------------------------------------------
-  // 1. ROADBED / BALLAST LAYER (CRISP VISUAL HIERARCHY)
+  // 1. ROADBED / BALLAST LAYER (UNMISTAKABLE ZOOMED-OUT HIERARCHY)
   // --------------------------------------------------------------------------
   if (isHi) {
-    const pulse = 0.92 + 0.08 * Math.sin(elapsed * 4.6);
+    const pulse = 0.88 + 0.12 * Math.sin(elapsed * 4.8);
 
-    // Radiant sunlit golden outer aura bed
-    c.strokeStyle = `rgba(255, 212, 68, ${(0.28 * pulse).toFixed(3)})`;
-    c.lineWidth = 42;
+    // Outer glowing amber-gold halo
+    c.strokeStyle = `rgba(255, 184, 0, ${(0.44 * pulse).toFixed(3)})`;
+    c.lineWidth = 48;
     traceSplineCenterline(c, tr.samples);
     c.stroke();
 
-    c.strokeStyle = `rgba(255, 224, 96, ${(0.50 * pulse).toFixed(3)})`;
-    c.lineWidth = 30;
+    // Vibrant canary-yellow inner roadbed glow
+    c.strokeStyle = `rgba(255, 232, 26, ${(0.84 * pulse).toFixed(3)})`;
+    c.lineWidth = 34;
     traceSplineCenterline(c, tr.samples);
     c.stroke();
 
-    c.strokeStyle = 'rgba(255, 248, 204, 0.92)';
-    c.lineWidth = 20.5;
+    // Bright golden core bed
+    c.strokeStyle = 'rgba(255, 250, 170, 0.96)';
+    c.lineWidth = 22;
     traceSplineCenterline(c, tr.samples);
     c.stroke();
   } else if (isCl) {
-    // Soft luminous emerald-mint ballast glow
-    c.strokeStyle = 'rgba(116, 240, 192, 0.22)';
-    c.lineWidth = 29;
+    // Outer bright emerald glow
+    c.strokeStyle = 'rgba(24, 218, 110, 0.36)';
+    c.lineWidth = 44;
     traceSplineCenterline(c, tr.samples);
     c.stroke();
 
-    c.strokeStyle = 'rgba(116, 240, 192, 0.45)';
-    c.lineWidth = 20;
+    // Vivid lime-emerald ballast bed
+    c.strokeStyle = 'rgba(48, 242, 132, 0.78)';
+    c.lineWidth = 28;
     traceSplineCenterline(c, tr.samples);
     c.stroke();
 
-    c.strokeStyle = 'rgba(224, 255, 242, 0.52)';
-    c.lineWidth = 11.5;
+    // Bright mint core
+    c.strokeStyle = 'rgba(204, 255, 224, 0.92)';
+    c.lineWidth = 17;
     traceSplineCenterline(c, tr.samples);
     c.stroke();
   } else {
@@ -451,7 +467,7 @@ export function drawScenicTrack(
   // --------------------------------------------------------------------------
   if (tr.bridgeSpans.length > 0) {
     for (const [startD, endD] of tr.bridgeSpans) {
-      drawSandstoneArchBridgeSpan(c, tr, startD, endD, mode);
+      drawSandstoneArchBridgeSpan(c, tr, startD, endD, mode, elapsed);
     }
   }
 
@@ -468,8 +484,8 @@ export function drawScenicTrack(
 
   // Batched Pass A: Ink outline & grounded timber seat
   c.lineCap = 'round';
-  c.strokeStyle = isStatic ? 'rgba(43, 22, 62, 0.62)' : MAP_INK;
-  c.lineWidth = isStatic ? 4.8 : 5.8;
+  c.strokeStyle = isStatic ? 'rgba(43, 22, 62, 0.62)' : isCl ? '#143b25' : MAP_INK;
+  c.lineWidth = isStatic ? 4.8 : 6.0;
   c.beginPath();
   for (let i = 0; i < sleeperPoses.length; i++) {
     const pose = sleeperPoses[i];
@@ -480,9 +496,9 @@ export function drawScenicTrack(
   }
   c.stroke();
 
-  // Batched Pass B: Rich timber sleeper body (cedar / dark-oak / warm amber oak)
-  c.strokeStyle = isHi ? '#dc8528' : isCl ? '#6e4729' : '#946d4c';
-  c.lineWidth = isStatic ? 2.6 : 3.3;
+  // Batched Pass B: Rich golden-amber / emerald-tinted / warm cedar sleeper body
+  c.strokeStyle = isHi ? '#f09418' : isCl ? '#1c9e56' : '#946d4c';
+  c.lineWidth = isStatic ? 2.6 : 3.5;
   const innerHalfW = sleeperHalfW - 0.7;
   c.beginPath();
   for (let i = 0; i < sleeperPoses.length; i++) {
@@ -494,9 +510,9 @@ export function drawScenicTrack(
   }
   c.stroke();
 
-  // Batched Pass C: Subtle sunlit wood-grain bevel ridge along upper edge
-  c.strokeStyle = isHi ? '#ffd270' : isCl ? '#9c6e46' : '#ba926a';
-  c.lineWidth = isStatic ? 1.1 : 1.3;
+  // Batched Pass C: Sunlit bevel ridge along upper edge
+  c.strokeStyle = isHi ? '#ffe775' : isCl ? '#86ffba' : '#ba926a';
+  c.lineWidth = isStatic ? 1.1 : 1.4;
   const bevelHalfW = sleeperHalfW - 1.9;
   c.beginPath();
   for (let i = 0; i < sleeperPoses.length; i++) {
@@ -513,13 +529,17 @@ export function drawScenicTrack(
   // --------------------------------------------------------------------------
   // 4. TWIN PARALLEL RAILS TRACED SMOOTHLY ALONG EVERY 2ND SAMPLE
   // --------------------------------------------------------------------------
-  const railColor = isHi ? '#ffe566' : isCl ? '#56e6b2' : '#b7b2c4';
-  const railInk = isStatic ? 'rgba(43, 22, 62, 0.72)' : MAP_INK;
+  const railColor = isHi ? '#ffe600' : isCl ? '#42ff8e' : '#b7b2c4';
+  const railInk = isStatic ? 'rgba(43, 22, 62, 0.72)' : isCl ? '#143b25' : MAP_INK;
   const railSpec = isHi
-    ? 'rgba(255, 253, 226, 0.92)'
+    ? '#ffffff'
     : isCl
-      ? 'rgba(222, 255, 244, 0.72)'
+      ? '#eafff3'
       : 'rgba(244, 241, 252, 0.36)';
+
+  const inkWidth = isHi ? 5.8 : isCl ? 5.6 : 3.8;
+  const crownWidth = isHi ? 3.4 : isCl ? 3.2 : 1.9;
+  const specWidth = isHi ? 1.3 : isCl ? 1.2 : 0.7;
 
   c.lineJoin = 'round';
   c.lineCap = 'round';
@@ -528,81 +548,177 @@ export function drawScenicTrack(
 
     // Dark ink rail framing
     c.strokeStyle = railInk;
-    c.lineWidth = isStatic ? 3.8 : 5.0;
+    c.lineWidth = inkWidth;
     traceSplineOffsetRail(c, tr.samples, offset);
     c.stroke();
 
-    // Primary metallic rail crown
+    // Primary luminous rail crown
     c.strokeStyle = railColor;
-    c.lineWidth = isStatic ? 1.9 : 2.7;
+    c.lineWidth = crownWidth;
     traceSplineOffsetRail(c, tr.samples, offset);
     c.stroke();
 
     // Specular sunlit sheen along rail top
     c.strokeStyle = railSpec;
-    c.lineWidth = isStatic ? 0.7 : 1.05;
+    c.lineWidth = specWidth;
     traceSplineOffsetRail(c, tr.samples, offset - 0.45);
     c.stroke();
   }
 
   // --------------------------------------------------------------------------
-  // 5. ANIMATED GLOWING GOLDEN SPARK MOTES (HIGHLIGHTED ACTIVE ROUTE ONLY)
+  // 5. ANIMATED GLOWING GOLDEN CHEVRON-SPARKLE MOTES (HIGHLIGHTED ACTIVE ROUTE)
   // --------------------------------------------------------------------------
   if (isHi && tr.totalLength > 24) {
-    const moteCount = Math.max(2, Math.floor(tr.totalLength / 110));
+    const spacing = 94;
+    const moteCount = Math.max(2, Math.floor(tr.totalLength / spacing));
     const len = tr.totalLength;
 
     for (let k = 0; k < moteCount; k++) {
-      const rawD = (elapsed * 140 + k * 110) % len;
+      const rawD = (elapsed * 150 + k * spacing) % len;
       const d = rawD < 0 ? rawD + len : rawD;
       const edgeFade = Math.min(1, d / 24, (len - d) / 24);
       if (edgeFade <= 0.02) continue;
 
       const head = evalSplineAtDistance(tr.samples, len, d);
 
-      // Trailing golden comet droplets showing unmistakable travel direction (from -> to)
-      for (let tailIdx = 1; tailIdx <= 3; tailIdx++) {
-        const td = d - tailIdx * 9.5;
+      // Trailing golden comet droplets showing unmistakable travel direction (start -> end)
+      for (let tailIdx = 1; tailIdx <= 4; tailIdx++) {
+        const td = d - tailIdx * 10.5;
         if (td <= 2) continue;
         const tp = evalSplineAtDistance(tr.samples, len, td);
-        const fade = edgeFade * (1 - tailIdx * 0.26);
-        const trRad = 4.6 - tailIdx * 1.05;
-        c.fillStyle = `rgba(255, 224, 92, ${(0.58 * fade).toFixed(3)})`;
+        const fade = edgeFade * (1 - tailIdx * 0.21);
+        const trRad = 5.6 - tailIdx * 1.05;
+        c.fillStyle = `rgba(255, 224, 48, ${(0.72 * fade).toFixed(3)})`;
         c.beginPath();
         c.arc(tp.x, tp.y, trRad, 0, Math.PI * 2);
         c.fill();
       }
 
-      // Soft multi-ring golden halo (ZERO shadowBlur!)
-      c.fillStyle = `rgba(255, 214, 72, ${(0.28 * edgeFade).toFixed(3)})`;
+      // Soft multi-ring amber-gold halo (ZERO shadowBlur!)
+      c.fillStyle = `rgba(255, 190, 0, ${(0.34 * edgeFade).toFixed(3)})`;
       c.beginPath();
-      c.arc(head.x, head.y, 13.5, 0, Math.PI * 2);
+      c.arc(head.x, head.y, 18.5, 0, Math.PI * 2);
       c.fill();
 
-      c.fillStyle = `rgba(255, 238, 130, ${(0.56 * edgeFade).toFixed(3)})`;
+      c.fillStyle = `rgba(255, 238, 92, ${(0.64 * edgeFade).toFixed(3)})`;
       c.beginPath();
-      c.arc(head.x, head.y, 7.6, 0, Math.PI * 2);
+      c.arc(head.x, head.y, 10.8, 0, Math.PI * 2);
       c.fill();
 
-      // Crisp 4-point storybook star sparkle aligned to travel tangent
+      // Bold directional glowing golden chevron + crisp 4-point star sparkle aligned to travel tangent
       c.save();
       c.translate(head.x, head.y);
       c.rotate(Math.atan2(head.ty, head.tx));
-      const starPulse = (0.9 + 0.18 * Math.sin(elapsed * 9 + k * 2.1)) * edgeFade;
-      c.scale(starPulse, starPulse);
+      const motePulse = (0.94 + 0.14 * Math.sin(elapsed * 8.5 + k * 2.1)) * edgeFade;
+      c.scale(motePulse, motePulse);
 
-      c.fillStyle = '#fffef0';
-      c.strokeStyle = 'rgba(218, 132, 22, 0.85)';
-      c.lineWidth = 1.2;
+      // Glowing directional chevron arrow (`>`)
+      c.fillStyle = '#ffe93b';
+      c.strokeStyle = MAP_INK;
+      c.lineWidth = 2.0;
+      c.lineJoin = 'round';
       c.beginPath();
-      c.moveTo(9.5, 0);
-      c.quadraticCurveTo(2.4, -1.6, 0, -7.2);
-      c.quadraticCurveTo(-2.2, -1.6, -7.6, 0);
-      c.quadraticCurveTo(-2.2, 1.6, 0, 7.2);
-      c.quadraticCurveTo(2.4, 1.6, 9.5, 0);
+      c.moveTo(11.5, 0);
+      c.lineTo(-4.5, -10.2);
+      c.lineTo(-9.5, -7.2);
+      c.lineTo(1.2, 0);
+      c.lineTo(-9.5, 7.2);
+      c.lineTo(-4.5, 10.2);
       c.closePath();
       c.fill();
       c.stroke();
+
+      // Inner sunlit specular bevel on chevron
+      c.fillStyle = '#fffef0';
+      c.beginPath();
+      c.moveTo(8.5, 0);
+      c.lineTo(-3.4, -7.2);
+      c.lineTo(-5.8, -5.8);
+      c.lineTo(3.4, 0);
+      c.lineTo(-5.8, 5.8);
+      c.lineTo(-3.4, 7.2);
+      c.closePath();
+      c.fill();
+
+      // Blazing 4-point white-gold star sparkle right on the chevron nose!
+      c.fillStyle = '#ffffff';
+      c.strokeStyle = 'rgba(224, 134, 0, 0.9)';
+      c.lineWidth = 1.1;
+      c.beginPath();
+      c.moveTo(15.5, 0);
+      c.quadraticCurveTo(9.4, -1.6, 7.5, -7.4);
+      c.quadraticCurveTo(5.6, -1.6, 0.5, 0);
+      c.quadraticCurveTo(5.6, 1.6, 7.5, 7.4);
+      c.quadraticCurveTo(9.4, 1.6, 15.5, 0);
+      c.closePath();
+      c.fill();
+      c.stroke();
+      c.restore();
+    }
+  }
+
+  // --------------------------------------------------------------------------
+  // 6. GENTLE SHIMMERING EMERALD DIAMOND GLINTS (CLEARED ROUTE ONLY)
+  // --------------------------------------------------------------------------
+  if (isCl && tr.totalLength > 28) {
+    const spacing = 122;
+    const glintCount = Math.max(2, Math.floor(tr.totalLength / spacing));
+    const len = tr.totalLength;
+
+    for (let k = 0; k < glintCount; k++) {
+      const rawD = (elapsed * 52 + k * spacing) % len;
+      const d = rawD < 0 ? rawD + len : rawD;
+      const edgeFade = Math.min(1, d / 24, (len - d) / 24);
+      if (edgeFade <= 0.02) continue;
+
+      const gp = evalSplineAtDistance(tr.samples, len, d);
+      const shimmer = (0.82 + 0.24 * Math.sin(elapsed * 4.4 + k * 1.9)) * edgeFade;
+
+      // Soft emerald outer halo disc (ZERO shadowBlur!)
+      c.fillStyle = `rgba(48, 242, 132, ${(0.34 * shimmer).toFixed(3)})`;
+      c.beginPath();
+      c.arc(gp.x, gp.y, 12.2, 0, Math.PI * 2);
+      c.fill();
+
+      c.fillStyle = `rgba(182, 255, 214, ${(0.62 * shimmer).toFixed(3)})`;
+      c.beginPath();
+      c.arc(gp.x, gp.y, 6.4, 0, Math.PI * 2);
+      c.fill();
+
+      // Faceted bright emerald-mint diamond glint oriented along cleared track
+      c.save();
+      c.translate(gp.x, gp.y);
+      c.rotate(Math.atan2(gp.ty, gp.tx));
+      c.scale(shimmer, shimmer);
+
+      c.fillStyle = '#eafff3';
+      c.strokeStyle = '#145c36';
+      c.lineWidth = 1.6;
+      c.lineJoin = 'round';
+      c.beginPath();
+      c.moveTo(9.2, 0);
+      c.lineTo(0, -5.6);
+      c.lineTo(-9.2, 0);
+      c.lineTo(0, 5.6);
+      c.closePath();
+      c.fill();
+      c.stroke();
+
+      // Inner crisp emerald jewel facet
+      c.fillStyle = '#42ff8e';
+      c.beginPath();
+      c.moveTo(5.2, 0);
+      c.lineTo(0, -2.8);
+      c.lineTo(-5.2, 0);
+      c.lineTo(0, 2.8);
+      c.closePath();
+      c.fill();
+
+      // Tiny pure-white specular gleam
+      c.fillStyle = '#ffffff';
+      c.beginPath();
+      c.arc(-1.2, -0.8, 1.4, 0, Math.PI * 2);
+      c.fill();
       c.restore();
     }
   }

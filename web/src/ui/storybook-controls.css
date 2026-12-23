@@ -1,0 +1,558 @@
+/* ==========================================================================
+   STORYBOOK CONTROLS PRIMITIVES - Dedot: Derail the Error
+   Shared sculpted scrollbars, brass tactile range sliders, and mechanical
+   rocker switches used across all modals and scrollable sheets.
+   ========================================================================== */
+
+/* ==================== 1. CUSTOM STORYBOOK SCROLLBARS ==================== */
+/* Firefox fallback only: in Chromium 121+, setting non-auto scrollbar-width
+ * disables ::-webkit-scrollbar pseudo-elements, so isolate Firefox via @supports.
+ */
+@supports not selector(::-webkit-scrollbar) {
+  *:not(.book-bookmark-strip),
+  .storybook-scroll-body,
+  .save-journal-scroll,
+  .save-journal-scroll-body,
+  .codex-scroll-body,
+  .lab-scroll-body,
+  .settings-scroll-body,
+  .ac-clipboard-rig .ac-parchment,
+  .ac-parchment,
+  .world-popin-card .popin-card-body,
+  .papercraft-world-root .world-popin-card .popin-card-body,
+  .hint-sheet-scroll,
+  .codex-log-scroll,
+  .codex-preset-list,
+  .credits-parchment-well {
+    scrollbar-width: thin;
+    scrollbar-color: #d99426 #f2e2c2;
+  }
+}
+
+/* Ensure Chromium uses our sculpted ::-webkit-scrollbar even where older CSS set scrollbar-width */
+@supports selector(::-webkit-scrollbar) {
+  .storybook-scroll-body,
+  .save-journal-scroll,
+  .save-journal-scroll-body,
+  .codex-scroll-body,
+  .lab-scroll-body,
+  .settings-scroll-body,
+  .ac-clipboard-rig .ac-parchment,
+  .ac-parchment,
+  .world-popin-card .popin-card-body,
+  .papercraft-world-root .world-popin-card .popin-card-body,
+  .hint-sheet-scroll,
+  .codex-log-scroll,
+  .codex-preset-list,
+  .credits-parchment-well {
+    scrollbar-width: auto !important;
+    scrollbar-color: auto !important;
+  }
+}
+
+/* Global sculpted golden-amber storybook scrollbar (Chromium / WebKit) */
+*:not(.book-bookmark-strip)::-webkit-scrollbar,
+.storybook-scroll-body::-webkit-scrollbar,
+.save-journal-scroll::-webkit-scrollbar,
+.save-journal-scroll-body::-webkit-scrollbar,
+.codex-scroll-body::-webkit-scrollbar,
+.lab-scroll-body::-webkit-scrollbar,
+.settings-scroll-body::-webkit-scrollbar,
+.ac-clipboard-rig .ac-parchment::-webkit-scrollbar,
+.ac-parchment::-webkit-scrollbar,
+.world-popin-card .popin-card-body::-webkit-scrollbar,
+.papercraft-world-root .world-popin-card .popin-card-body::-webkit-scrollbar,
+.hint-sheet-scroll::-webkit-scrollbar,
+.codex-log-scroll::-webkit-scrollbar,
+.codex-preset-list::-webkit-scrollbar,
+.credits-parchment-well::-webkit-scrollbar {
+  width: 12px;
+  height: 12px;
+}
+
+/* Permanently hide native up/down/left/right Windows scrollbar arrow buttons */
+*::-webkit-scrollbar-button,
+*::-webkit-scrollbar-button:single-button,
+*::-webkit-scrollbar-button:double-button,
+*::-webkit-scrollbar-button:start:decrement,
+*::-webkit-scrollbar-button:end:increment,
+.storybook-scroll-body::-webkit-scrollbar-button,
+.save-journal-scroll::-webkit-scrollbar-button,
+.save-journal-scroll-body::-webkit-scrollbar-button,
+.codex-scroll-body::-webkit-scrollbar-button,
+.lab-scroll-body::-webkit-scrollbar-button,
+.settings-scroll-body::-webkit-scrollbar-button,
+.ac-clipboard-rig .ac-parchment::-webkit-scrollbar-button,
+.world-popin-card .popin-card-body::-webkit-scrollbar-button,
+.hint-sheet-scroll::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+  background: transparent !important;
+}
+
+*::-webkit-scrollbar-corner,
+.storybook-scroll-body::-webkit-scrollbar-corner,
+.save-journal-scroll::-webkit-scrollbar-corner,
+.save-journal-scroll-body::-webkit-scrollbar-corner,
+.codex-scroll-body::-webkit-scrollbar-corner,
+.lab-scroll-body::-webkit-scrollbar-corner,
+.settings-scroll-body::-webkit-scrollbar-corner,
+.ac-clipboard-rig .ac-parchment::-webkit-scrollbar-corner,
+.world-popin-card .popin-card-body::-webkit-scrollbar-corner,
+.hint-sheet-scroll::-webkit-scrollbar-corner {
+  background: transparent !important;
+}
+
+/* Warm recessed parchment & walnut trough, inset from rounded modal corners */
+*:not(.book-bookmark-strip)::-webkit-scrollbar-track,
+.storybook-scroll-body::-webkit-scrollbar-track,
+.save-journal-scroll::-webkit-scrollbar-track,
+.save-journal-scroll-body::-webkit-scrollbar-track,
+.codex-scroll-body::-webkit-scrollbar-track,
+.lab-scroll-body::-webkit-scrollbar-track,
+.settings-scroll-body::-webkit-scrollbar-track,
+.ac-clipboard-rig .ac-parchment::-webkit-scrollbar-track,
+.ac-parchment::-webkit-scrollbar-track,
+.world-popin-card .popin-card-body::-webkit-scrollbar-track,
+.papercraft-world-root .world-popin-card .popin-card-body::-webkit-scrollbar-track,
+.hint-sheet-scroll::-webkit-scrollbar-track,
+.codex-log-scroll::-webkit-scrollbar-track,
+.codex-preset-list::-webkit-scrollbar-track,
+.credits-parchment-well::-webkit-scrollbar-track {
+  margin: 8px 0;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    rgba(154, 106, 48, 0.24) 0%,
+    rgba(242, 226, 194, 0.92) 48%,
+    rgba(232, 210, 170, 0.86) 100%
+  );
+  border: 1.5px solid rgba(43, 22, 62, 0.18);
+  box-shadow: inset 0 2px 4px rgba(43, 22, 62, 0.16);
+}
+
+/* Sculpted golden-amber / honey-brass pill thumb with ink outline */
+*:not(.book-bookmark-strip)::-webkit-scrollbar-thumb,
+.storybook-scroll-body::-webkit-scrollbar-thumb,
+.save-journal-scroll::-webkit-scrollbar-thumb,
+.save-journal-scroll-body::-webkit-scrollbar-thumb,
+.codex-scroll-body::-webkit-scrollbar-thumb,
+.lab-scroll-body::-webkit-scrollbar-thumb,
+.settings-scroll-body::-webkit-scrollbar-thumb,
+.ac-clipboard-rig .ac-parchment::-webkit-scrollbar-thumb,
+.ac-parchment::-webkit-scrollbar-thumb,
+.world-popin-card .popin-card-body::-webkit-scrollbar-thumb,
+.papercraft-world-root .world-popin-card .popin-card-body::-webkit-scrollbar-thumb,
+.hint-sheet-scroll::-webkit-scrollbar-thumb,
+.codex-log-scroll::-webkit-scrollbar-thumb,
+.codex-preset-list::-webkit-scrollbar-thumb,
+.credits-parchment-well::-webkit-scrollbar-thumb {
+  min-height: 36px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe28a 0%, #e09c2b 58%, #b87314 100%);
+  border: 2.5px solid #2b163e;
+  background-clip: padding-box;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 252, 224, 0.78),
+    inset 0 -1.5px 0 rgba(112, 62, 8, 0.45);
+}
+
+*:not(.book-bookmark-strip)::-webkit-scrollbar-thumb:hover,
+.storybook-scroll-body::-webkit-scrollbar-thumb:hover,
+.save-journal-scroll::-webkit-scrollbar-thumb:hover,
+.save-journal-scroll-body::-webkit-scrollbar-thumb:hover,
+.codex-scroll-body::-webkit-scrollbar-thumb:hover,
+.lab-scroll-body::-webkit-scrollbar-thumb:hover,
+.settings-scroll-body::-webkit-scrollbar-thumb:hover,
+.ac-clipboard-rig .ac-parchment::-webkit-scrollbar-thumb:hover,
+.ac-parchment::-webkit-scrollbar-thumb:hover,
+.world-popin-card .popin-card-body::-webkit-scrollbar-thumb:hover,
+.papercraft-world-root .world-popin-card .popin-card-body::-webkit-scrollbar-thumb:hover,
+.hint-sheet-scroll::-webkit-scrollbar-thumb:hover,
+.codex-log-scroll::-webkit-scrollbar-thumb:hover,
+.codex-preset-list::-webkit-scrollbar-thumb:hover,
+.credits-parchment-well::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #fff3b0 0%, #ffcf56 52%, #d98c1c 100%);
+  border-color: #2b163e;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 240, 0.9),
+    0 0 8px rgba(255, 207, 86, 0.65);
+}
+
+*:not(.book-bookmark-strip)::-webkit-scrollbar-thumb:active,
+.storybook-scroll-body::-webkit-scrollbar-thumb:active,
+.save-journal-scroll::-webkit-scrollbar-thumb:active,
+.save-journal-scroll-body::-webkit-scrollbar-thumb:active,
+.codex-scroll-body::-webkit-scrollbar-thumb:active,
+.lab-scroll-body::-webkit-scrollbar-thumb:active,
+.settings-scroll-body::-webkit-scrollbar-thumb:active,
+.ac-clipboard-rig .ac-parchment::-webkit-scrollbar-thumb:active,
+.ac-parchment::-webkit-scrollbar-thumb:active,
+.world-popin-card .popin-card-body::-webkit-scrollbar-thumb:active,
+.papercraft-world-root .world-popin-card .popin-card-body::-webkit-scrollbar-thumb:active,
+.hint-sheet-scroll::-webkit-scrollbar-thumb:active,
+.codex-log-scroll::-webkit-scrollbar-thumb:active,
+.codex-preset-list::-webkit-scrollbar-thumb:active,
+.credits-parchment-well::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(180deg, #d99426 0%, #a96410 58%, #7d4508 100%);
+  border-color: #2b163e;
+  box-shadow: inset 0 2px 4px rgba(43, 22, 62, 0.35);
+}
+
+/* Preserve intentionally hidden horizontal scrollbar on combat bookmark strip */
+.book-bookmark-strip {
+  scrollbar-width: none !important;
+}
+
+.book-bookmark-strip::-webkit-scrollbar {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
+
+/* Shared inner scroll body utility for clipped flex-column storybook modals */
+.storybook-scroll-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+/* ==================== 2. SCULPTED TACTILE RANGE SLIDER ==================== */
+
+.craft-range-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 28px;
+  padding: 2px 0;
+}
+
+.craft-range-input {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+/* Recessed walnut-and-brass ruler track with dynamic glowing fill via --pct */
+.craft-range-input::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  border: 2.4px solid #2b163e;
+  background-color: #ead8b8;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(10% - 1.5px),
+      rgba(43, 22, 62, 0.22) calc(10% - 1.5px),
+      rgba(43, 22, 62, 0.22) 10%
+    ),
+    linear-gradient(
+      90deg,
+      var(--slider-fill-a, #ffcf56) 0%,
+      var(--slider-fill-b, #eb9026) var(--pct, 50%),
+      rgba(43, 22, 62, 0.14) var(--pct, 50%),
+      rgba(43, 22, 62, 0.14) 100%
+    );
+  box-shadow:
+    inset 0 2px 3px rgba(43, 22, 62, 0.24),
+    0 2px 0 rgba(255, 250, 232, 0.72);
+  transition: filter 0.16s ease, box-shadow 0.16s ease;
+}
+
+.craft-range-input::-moz-range-track {
+  width: 100%;
+  height: 12px;
+  border-radius: 999px;
+  border: 2.4px solid #2b163e;
+  background-color: #ead8b8;
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      transparent 0,
+      transparent calc(10% - 1.5px),
+      rgba(43, 22, 62, 0.22) calc(10% - 1.5px),
+      rgba(43, 22, 62, 0.22) 10%
+    ),
+    linear-gradient(
+      90deg,
+      var(--slider-fill-a, #ffcf56) 0%,
+      var(--slider-fill-b, #eb9026) var(--pct, 50%),
+      rgba(43, 22, 62, 0.14) var(--pct, 50%),
+      rgba(43, 22, 62, 0.14) 100%
+    );
+  box-shadow:
+    inset 0 2px 3px rgba(43, 22, 62, 0.24),
+    0 2px 0 rgba(255, 250, 232, 0.72);
+}
+
+/* Embossed round brass/gold medallion knob */
+.craft-range-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 22px;
+  height: 22px;
+  margin-top: -7.5px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 28%,
+    #fffce0 0%,
+    #ffe07d 42%,
+    #e59e24 78%,
+    #b56d10 100%
+  );
+  border: 2.6px solid #2b163e;
+  box-shadow:
+    inset 0 0 0 2.5px rgba(255, 252, 236, 0.76),
+    0 3px 0 #2b163e,
+    0 5px 10px rgba(43, 22, 62, 0.28);
+  transition:
+    transform 0.16s cubic-bezier(0.34, 1.65, 0.64, 1),
+    box-shadow 0.16s ease,
+    filter 0.14s ease;
+}
+
+.craft-range-input::-moz-range-thumb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 28%,
+    #fffce0 0%,
+    #ffe07d 42%,
+    #e59e24 78%,
+    #b56d10 100%
+  );
+  border: 2.6px solid #2b163e;
+  box-shadow:
+    inset 0 0 0 2.5px rgba(255, 252, 236, 0.76),
+    0 3px 0 #2b163e,
+    0 5px 10px rgba(43, 22, 62, 0.28);
+  transition:
+    transform 0.16s cubic-bezier(0.34, 1.65, 0.64, 1),
+    box-shadow 0.16s ease,
+    filter 0.14s ease;
+}
+
+.craft-range-input:hover:not(:disabled)::-webkit-slider-thumb {
+  transform: scale(1.13);
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 0 0 2.5px rgba(255, 255, 245, 0.9),
+    0 3.5px 0 #2b163e,
+    0 0 12px rgba(255, 207, 86, 0.85);
+}
+
+.craft-range-input:hover:not(:disabled)::-moz-range-thumb {
+  transform: scale(1.13);
+  filter: brightness(1.06);
+  box-shadow:
+    inset 0 0 0 2.5px rgba(255, 255, 245, 0.9),
+    0 3.5px 0 #2b163e,
+    0 0 12px rgba(255, 207, 86, 0.85);
+}
+
+.craft-range-input:active:not(:disabled)::-webkit-slider-thumb {
+  transform: scale(1.18, 0.86) translateY(1.5px);
+  box-shadow:
+    inset 0 0 0 2.5px rgba(255, 255, 245, 0.92),
+    0 1.5px 0 #2b163e,
+    0 0 15px rgba(255, 212, 92, 0.95);
+}
+
+.craft-range-input:active:not(:disabled)::-moz-range-thumb {
+  transform: scale(1.18, 0.86) translateY(1.5px);
+  box-shadow:
+    inset 0 0 0 2.5px rgba(255, 255, 245, 0.92),
+    0 1.5px 0 #2b163e,
+    0 0 15px rgba(255, 212, 92, 0.95);
+}
+
+.craft-range-input:focus-visible {
+  outline: none;
+}
+
+.craft-range-input:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    inset 0 0 0 2.5px #ffffff,
+    0 0 0 3.5px #ffcf56,
+    0 3px 0 #2b163e;
+}
+
+.craft-range-input:focus-visible::-moz-range-thumb {
+  box-shadow:
+    inset 0 0 0 2.5px #ffffff,
+    0 0 0 3.5px #ffcf56,
+    0 3px 0 #2b163e;
+}
+
+.craft-range-input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Optional slider fill color accents for Settings & Lab panels */
+.craft-range-input.tone-emerald,
+.craft-range-wrap.tone-emerald .craft-range-input {
+  --slider-fill-a: #5ce8b0;
+  --slider-fill-b: #1e9c6e;
+}
+
+.craft-range-input.tone-sapphire,
+.craft-range-wrap.tone-sapphire .craft-range-input {
+  --slider-fill-a: #6fd3ff;
+  --slider-fill-b: #287bc4;
+}
+
+.craft-range-input.tone-crimson,
+.craft-range-wrap.tone-crimson .craft-range-input {
+  --slider-fill-a: #ff7c8f;
+  --slider-fill-b: #d12a46;
+}
+
+.craft-range-input.tone-amethyst,
+.craft-range-wrap.tone-amethyst .craft-range-input {
+  --slider-fill-a: #b88cff;
+  --slider-fill-b: #6d3ec4;
+}
+
+/* ==================== 3. TACTILE MECHANICAL ROCKER SWITCH ==================== */
+
+.craft-rocker-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  width: 54px;
+  height: 30px;
+  padding: 0;
+  border-radius: 999px;
+  border: 2.6px solid #2b163e;
+  background: linear-gradient(180deg, #d7cade 0%, #b1a0be 100%);
+  box-shadow:
+    inset 0 2.5px 4px rgba(43, 22, 62, 0.34),
+    0 3px 0 #2b163e;
+  cursor: pointer;
+  transition:
+    background 0.22s ease,
+    box-shadow 0.16s ease,
+    transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.craft-rocker-btn:hover:not(:disabled) {
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 2.5px 4px rgba(43, 22, 62, 0.3),
+    0 4px 0 #2b163e;
+}
+
+.craft-rocker-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 2.5px 4px rgba(43, 22, 62, 0.38),
+    0 1px 0 #2b163e;
+}
+
+.craft-rocker-btn.is-on,
+.craft-rocker-btn[aria-checked='true'] {
+  background: linear-gradient(180deg, #4ae0a6 0%, #1c9668 100%);
+  box-shadow:
+    inset 0 2px 4px rgba(14, 70, 48, 0.36),
+    0 3px 0 #2b163e,
+    0 0 12px rgba(66, 214, 164, 0.38);
+}
+
+.craft-rocker-btn.tone-amber.is-on,
+.craft-rocker-btn.tone-amber[aria-checked='true'] {
+  background: linear-gradient(180deg, #ffda6b 0%, #de8f1a 100%);
+  box-shadow:
+    inset 0 2px 4px rgba(110, 56, 8, 0.32),
+    0 3px 0 #2b163e,
+    0 0 12px rgba(255, 207, 86, 0.48);
+}
+
+/* Status indicator jewel inside the rocker trough */
+.craft-rocker-btn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  background: radial-gradient(circle at 35% 35%, #ffe6a3, #c48822);
+  border: 1.4px solid rgba(43, 22, 62, 0.65);
+  opacity: 0.72;
+  pointer-events: none;
+  transition: left 0.22s ease, right 0.22s ease, background 0.22s ease, opacity 0.22s ease;
+}
+
+.craft-rocker-btn.is-on::after,
+.craft-rocker-btn[aria-checked='true']::after {
+  right: auto;
+  left: 9px;
+  background: radial-gradient(circle at 35% 35%, #e8fff5, #7effcc);
+  box-shadow: 0 0 6px rgba(170, 255, 224, 0.9);
+  opacity: 1;
+}
+
+/* Embossed brass sliding toggle puck (supports either empty button or explicit .craft-rocker-puck) */
+.craft-rocker-btn:not(:has(.craft-rocker-puck))::before,
+.craft-rocker-btn .craft-rocker-puck {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 2.5px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 28%,
+    #fffce2 0%,
+    #ffe184 48%,
+    #df9824 84%,
+    #b36a10 100%
+  );
+  border: 2.2px solid #2b163e;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 240, 0.72),
+    0 2px 3px rgba(43, 22, 62, 0.35);
+  transform: translate(0, -50%);
+  pointer-events: none;
+  transition: transform 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.craft-rocker-btn.is-on:not(:has(.craft-rocker-puck))::before,
+.craft-rocker-btn[aria-checked='true']:not(:has(.craft-rocker-puck))::before,
+.craft-rocker-btn.is-on .craft-rocker-puck,
+.craft-rocker-btn[aria-checked='true'] .craft-rocker-puck {
+  transform: translate(23px, -50%);
+}
+
+.craft-rocker-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .craft-range-input::-webkit-slider-thumb,
+  .craft-range-input::-moz-range-thumb,
+  .craft-rocker-btn,
+  .craft-rocker-btn::before,
+  .craft-rocker-btn .craft-rocker-puck {
+    transition: none !important;
+  }
+}

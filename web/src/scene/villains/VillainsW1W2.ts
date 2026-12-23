@@ -1,13 +1,13 @@
 /**
- * Full-Size 2.5D Combat Villains — Wilayah 1 & Wilayah 2
+ * Full-Size 2.5D Combat Villains · Wilayah 1 & Wilayah 2
  * "Dedot: Derail the Error"
  *
  * 5 Boss Combat 2.5D Prosedural Canvas2D Wilayah 1 & 2:
- *  1. drawEvilWoodTrainBoss  — Choo-Choo Grim     (`quad_sentinel`,      W1 Padang Rumput Zamrud)
- *  2. drawNutcrackerBoss     — Kapten Nutcracker  (`exp_root`,           W1 Kebun Semanggi)
- *  3. drawPaperPlaneBoss     — Aero-Lipat IX      (`cubic_anomaly`,      W2 Bukit Kincir Zaitun)
- *  4. drawWindupRobotBoss    — Kunci-Bot 99       (`harmonic_resonator`, W2 Sabana Jam Matahari)
- *  5. drawBoogieCactusBoss   — Kaktus Boogie      (`trig_root`,          W2 Gurun Ngarai Merah)
+ *  1. drawEvilWoodTrainBoss : Choo-Choo Grim     (`quad_sentinel`,      W1 Padang Rumput Zamrud)
+ *  2. drawNutcrackerBoss    : Kapten Nutcracker  (`exp_root`,           W1 Kebun Semanggi)
+ *  3. drawPaperPlaneBoss    : Aero-Lipat IX      (`cubic_anomaly`,      W2 Bukit Kincir Zaitun)
+ *  4. drawWindupRobotBoss   : Kunci-Bot 99       (`harmonic_resonator`, W2 Sabana Jam Matahari)
+ *  5. drawBoogieCactusBoss  : Kaktus Boogie      (`trig_root`,          W2 Gurun Ngarai Merah)
  *
  * Style & Performance Contract:
  *  - Crisp `#1b1429` (`OUTLINE`) ink outlines (2.4–3.2px)
@@ -134,7 +134,7 @@ function drawSubtleWaveHalo(
 }
 
 // ============================================================================
-// 1. CHOO-CHOO GRIM (`quad_sentinel` — Wilayah 1 Padang Rumput Zamrud)
+// 1. CHOO-CHOO GRIM (`quad_sentinel` · Wilayah 1 Padang Rumput Zamrud)
 //    Massive toy-craft crimson & walnut-wood evil steam locomotive
 // ============================================================================
 
@@ -847,7 +847,7 @@ export function drawEvilWoodTrainBoss(
 }
 
 // ============================================================================
-// 2. KAPTEN NUTCRACKER (`exp_root` — Wilayah 1 Kebun Semanggi)
+// 2. KAPTEN NUTCRACKER (`exp_root` · Wilayah 1 Kebun Semanggi)
 //    Commanding tall lacquered wooden Nutcracker Soldier with chomping jaw
 // ============================================================================
 
@@ -1536,7 +1536,7 @@ export function drawNutcrackerBoss(
 }
 
 // ============================================================================
-// 3. AERO-LIPAT IX (`cubic_anomaly` — Wilayah 2 Bukit Kincir Zaitun)
+// 3. AERO-LIPAT IX (`cubic_anomaly` · Wilayah 2 Bukit Kincir Zaitun)
 //    Dynamic soaring Giant Origami Paper Airplane + 2 Escort Paper Planes
 // ============================================================================
 
@@ -1987,7 +1987,7 @@ export function drawPaperPlaneBoss(
 }
 
 // ============================================================================
-// 4. KUNCI-BOT 99 (`harmonic_resonator` — Wilayah 2 Sabana Jam Matahari)
+// 4. KUNCI-BOT 99 (`harmonic_resonator` · Wilayah 2 Sabana Jam Matahari)
 //    Retro 1950s Clockwork Wind-Up Tin Toy Robot + Giant Butterfly Key + 3 Fourier Rings
 // ============================================================================
 
@@ -2498,7 +2498,7 @@ export function drawWindupRobotBoss(
 }
 
 // ============================================================================
-// 5. KAKTUS BOOGIE (`trig_root` — Wilayah 2 Gurun Ngarai Merah)
+// 5. KAKTUS BOOGIE (`trig_root` · Wilayah 2 Gurun Ngarai Merah)
 //    Super Expressive Swaying Dancing Toy Cactus in Painted Terracotta Pot
 // ============================================================================
 

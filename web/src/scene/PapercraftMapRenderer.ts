@@ -1,13 +1,14 @@
 /**
- * Renderer Benua Storybook 2.5D Generasi Baru — "Dedot: Derail the Error"
+ * Renderer Benua Ludoria Storybook 2.5D Generasi Baru · "Dedot: Derail the Error"
  *
  * Arsitektur modular & 60 FPS terkunci pada seluruh perangkat:
- *  - `MapTerrainAndWater.ts`   : Bioma gradasi halus (ZERO garis kotak!), sungai meliuk ekstrem,
+ *  - `MapTerrainAndWater.ts`   : Bioma gradasi halus Benua Ludoria (ZERO garis kotak!), sungai meliuk ekstrem,
  *                                terumbu karang, ombak pantai hidup, paus mainan, kompas emas, kapal
  *  - `MapRailwayRenderer.ts`   : 17 rel planar arc-length seragam (18px/bantalan), jembatan batu pendek
- *                                khusus sungai, percikan emas arah aktif & Lokomotif Dedot
+ *                                khusus sungai, jalur pilih kuning menyala, jalur selesai hijau zamrud & Lokomotif Dedot
+ *  - `MapStationCastles.ts`    : 11 kastel/benteng unik per villain + spotlight radial + 11 plakat nama tematik
  *  - `MapCastleAndProps.ts`    : Istana Agung Dedot bertingkat + 2 gerbang terowongan rel, dermaga air
- *                                berlabuh di pantai, 30 prop bioma non-generik (ZERO gear acak!)
+ *                                berlabuh di pantai, 52 prop bioma non-generik (ZERO gear acak!)
  *  - `MapCloudFogAndLife.ts`   : 6 siluet awan organik berjahit benang emas mengikuti lekukan 100% cover
  *                                + dunia hidup (asap cerobong, burung terbang, partikel bioma, mercusuar)
  */
@@ -48,6 +49,10 @@ import {
   drawArticulatedDedotTrain,
   drawScenicTrack,
 } from './map/MapRailwayRenderer.ts';
+import {
+  drawVillainCastleBackdrop,
+  drawVillainNameplate,
+} from './map/MapStationCastles.ts';
 import {
   MAP_INK,
   bakeTerrainAndRiversStatic,
@@ -279,65 +284,15 @@ function drawWorldStation(
   c.stroke();
   c.setLineDash([]);
 
-  // 3. Bespoke Storybook Station Pavilion Architecture
+  // 3. Bespoke Miniature Villain Castle / Fortress Backdrop + Luminous Chibi Spotlight!
   c.save();
   c.transform(1, 0, tiltX * 0.04, 1, 0, 0);
   const popScale = hovered || selected ? 1.09 : 1.0;
   c.scale(popScale, popScale);
 
-  if (isBoss) {
-    c.strokeStyle = INK;
-    c.lineWidth = 3;
-    for (const sx of [-56, 56]) {
-      c.fillStyle = '#4f2c8c';
-      c.fillRect(sx - 13, -96, 26, 78);
-      c.strokeRect(sx - 13, -96, 26, 78);
-      c.fillStyle = '#ffcf56';
-      c.beginPath();
-      c.moveTo(sx - 18, -96);
-      c.lineTo(sx, -134);
-      c.lineTo(sx + 18, -96);
-      c.closePath();
-      c.fill();
-      c.stroke();
-    }
-    c.save();
-    c.translate(0, -74);
-    c.rotate(t * 0.35);
-    c.strokeStyle = '#ffdf75';
-    c.lineWidth = 3.5;
-    c.setLineDash([12, 7]);
-    c.beginPath();
-    c.arc(0, 0, 64, 0, Math.PI * 2);
-    c.stroke();
-    c.setLineDash([]);
-    c.restore();
-  } else {
-    const roofCol =
-      status === 'cleared' ? '#39b88a' : status === 'skipped' ? '#9e7c80' : theme.badgeBg;
-    c.fillStyle = '#8a5228';
-    c.strokeStyle = INK;
-    c.lineWidth = 2.4;
-    c.fillRect(-33, -52, 6.5, 44);
-    c.strokeRect(-33, -52, 6.5, 44);
-    c.fillRect(26.5, -52, 6.5, 44);
-    c.strokeRect(26.5, -52, 6.5, 44);
-    c.fillStyle = roofCol;
-    c.beginPath();
-    c.moveTo(-42, -50);
-    c.lineTo(-31, -70);
-    c.lineTo(31, -70);
-    c.lineTo(42, -50);
-    c.closePath();
-    c.fill();
-    c.stroke();
-    c.fillStyle = '#fff5d6';
-    for (let ax = -28; ax <= 20; ax += 15) {
-      c.fillRect(ax, -64, 6.5, 13);
-    }
-  }
+  drawVillainCastleBackdrop(c, node.enemy_id, status, t);
 
-  // 4. Animated Chibi Guardian Standing on Platform
+  // 4. Animated Chibi Guardian Standing on Platform (framed cleanly by spotlight!)
   c.save();
   if (status === 'skipped') c.globalAlpha = 0.62;
   drawChibiGuardian(c, node.enemy_id, 0, isBoss ? -48 : -32, isBoss ? 1.66 : 1.18, {
@@ -351,8 +306,8 @@ function drawWorldStation(
   c.restore();
 
   // 5. Distinct Status Icon Badge (`▶` Ready, `✓` Cleared, `✕` Skipped, `🔒` Locked)
-  const badgeX = isBoss ? 56 : 38;
-  const badgeY = isBoss ? -92 : -70;
+  const badgeX = isBoss ? 64 : 44;
+  const badgeY = isBoss ? -112 : -76;
   c.save();
   c.translate(badgeX, badgeY);
   if (status === 'selectable') {
@@ -432,64 +387,13 @@ function drawWorldStation(
 
   c.restore();
 
-  // 6. Crisp Storybook Station Nameplate (custom mini golden crown for Boss — ZERO emoji!)
+  // 6. Bespoke Themed Villain Nameplate Badge (ZERO plain white pills!)
   if (labelAlpha > 0.04) {
     const lore = getGuardianLore(node.enemy_id);
-    const labelText = lore.codename;
+    const py = platRy + 12;
     c.save();
     c.globalAlpha *= labelAlpha;
-    c.font = `700 ${isBoss ? 16 : 14}px "DynaPuff", sans-serif`;
-    const tw = c.measureText(labelText).width;
-    const crownSlot = isBoss ? 22 : 0;
-    const pillW = tw + crownSlot + 26;
-    const pillH = isBoss ? 29 : 25;
-    const py = platRy + 12;
-
-    c.fillStyle = hovered || selected ? '#fff5c4' : '#fffdf7';
-    c.strokeStyle = INK;
-    c.lineWidth = 2.8;
-    c.beginPath();
-    c.roundRect(-pillW * 0.5, py, pillW, pillH, 999);
-    c.fill();
-    c.stroke();
-
-    if (isBoss) {
-      // Hand-drawn miniature jeweled royal crown emblem
-      const cx = -tw * 0.5 - 10;
-      const cy = py + pillH * 0.52;
-      c.save();
-      c.translate(cx, cy);
-      c.fillStyle = '#ffcf56';
-      c.strokeStyle = INK;
-      c.lineWidth = 1.9;
-      c.lineJoin = 'round';
-      c.beginPath();
-      c.moveTo(-7.5, 5);
-      c.lineTo(-8.5, -4);
-      c.lineTo(-3.5, 0.5);
-      c.lineTo(0, -6.5);
-      c.lineTo(3.5, 0.5);
-      c.lineTo(8.5, -4);
-      c.lineTo(7.5, 5);
-      c.closePath();
-      c.fill();
-      c.stroke();
-      c.fillStyle = '#c92e54';
-      c.beginPath();
-      c.arc(0, 1.8, 1.9, 0, Math.PI * 2);
-      c.fill();
-      c.restore();
-
-      c.fillStyle = INK;
-      c.textAlign = 'left';
-      c.textBaseline = 'middle';
-      c.fillText(labelText, cx + 13, cy + 0.5);
-    } else {
-      c.fillStyle = INK;
-      c.textAlign = 'center';
-      c.textBaseline = 'middle';
-      c.fillText(labelText, 0, py + pillH * 0.52);
-    }
+    drawVillainNameplate(c, node.enemy_id, lore.codename, py, hovered, selected, isBoss, t);
     c.restore();
   }
 
@@ -853,15 +757,23 @@ function drawWorldBiomePlaque(
   ctx.textBaseline = 'middle';
   ctx.fillText(`W${spec.stage}`, textX + 21, -13.5);
 
-  // Biome Title
-  ctx.font = '700 20.5px "DynaPuff", sans-serif';
+  // Biome Title (auto-clamped gently if needed so 'Dalaguna Esteban' always clears the right star cleanly!)
+  const titleX = textX + 49;
+  const maxTitleW = hw - (isCurrent ? 30 : 16) - titleX;
+  let titleSize = 20.5;
+  ctx.font = `700 ${titleSize}px "DynaPuff", sans-serif`;
+  const measuredTitleW = ctx.measureText(spec.title).width;
+  if (measuredTitleW > maxTitleW && measuredTitleW > 0) {
+    titleSize = Math.max(16.5, titleSize * (maxTitleW / measuredTitleW));
+    ctx.font = `700 ${titleSize.toFixed(1)}px "DynaPuff", sans-serif`;
+  }
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.lineWidth = 4.5;
   ctx.strokeStyle = 'rgba(43, 22, 62, 0.82)';
-  ctx.strokeText(spec.title, textX + 49, -13);
+  ctx.strokeText(spec.title, titleX, -13);
   ctx.fillStyle = '#fffdf7';
-  ctx.fillText(spec.title, textX + 49, -13);
+  ctx.fillText(spec.title, titleX, -13);
 
   // Module Subtitle
   ctx.font = '700 13.5px "Mali", "DynaPuff", sans-serif';
@@ -937,10 +849,10 @@ export class PapercraftMapRenderer {
     let stamp = this.stationStamps.get(key);
     if (!stamp) {
       const isBoss = node.node_type === 'boss';
-      const w = isBoss ? 240 : 200;
-      const h = isBoss ? 250 : 196;
+      const w = isBoss ? 320 : 256;
+      const h = isBoss ? 308 : 244;
       const anchorX = w * 0.5;
-      const anchorY = isBoss ? 170 : 124;
+      const anchorY = isBoss ? 198 : 150;
       const res = 1.25;
       const cv = document.createElement('canvas');
       cv.width = Math.round(w * res);
@@ -1159,7 +1071,7 @@ export class PapercraftMapRenderer {
         departing: true,
       };
     } else if (map.active_node_id) {
-      // CASE A — Ongoing Combat / Node Already Chosen!
+      // CASE A: Ongoing Combat / Node Already Chosen!
       // Kereta DIAM TENANG tepat di belakang node aktif (di rel masuknya), sejajar lekukan rel!
       const activeRoute = getExactTrainRoute(parkedStationId, map.active_node_id);
       if (activeRoute.length > 0) {
@@ -1175,7 +1087,7 @@ export class PapercraftMapRenderer {
           this.lastFacingDir = locoP.tx < 0 ? -1 : 1;
         }
         currentDist = parkBehindDist;
-        // Wheels stay 100% still — kereta diam di belakang node aktif!
+        // Wheels stay 100% still: kereta diam di belakang node aktif!
         trainPose = {
           locoX: locoP.x,
           locoY: locoP.y,
@@ -1202,7 +1114,7 @@ export class PapercraftMapRenderer {
         };
       }
     } else {
-      // CASE B — Memilih Node Berikutnya!
+      // CASE B: Memilih Node Berikutnya!
       // Kereta HANYA bergerak halus menyusuri lekukan rel ketika pemain meng-hover / memilih cabang,
       // dan diam tenang di tempat parkir saat tidak sedang memilih cabang!
       const inspectId = hoveredId ?? selectedId;
@@ -1261,7 +1173,7 @@ export class PapercraftMapRenderer {
           departing: false,
         };
       } else {
-        // Run victory — parked proudly & still right behind Lord Somnus Citadel!
+        // Run victory: parked proudly & still right behind Observatorium Kristal Bismuth!
         const lastClearedId = map.last_cleared_node_id ?? HOME_NODE_ID;
         const prevId =
           map.visited_path && map.visited_path.length >= 2
@@ -1421,7 +1333,7 @@ export class PapercraftMapRenderer {
     for (const node of map.nodes) {
       const spec = WORLD_STATIONS[node.node_id];
       if (!spec) continue;
-      if (spec.x < minX - 110 || spec.x > maxX + 110 || spec.y < minY - 160 || spec.y > maxY + 120) {
+      if (spec.x < minX - 170 || spec.x > maxX + 170 || spec.y < minY - 220 || spec.y > maxY + 135) {
         continue;
       }
       if (node.stage > activeStage && this.cloudOpacity > 0.92) continue;
@@ -1435,10 +1347,12 @@ export class PapercraftMapRenderer {
             : 'locked';
       const labelAlpha = node.stage > activeStage ? Math.max(0, 1 - this.cloudOpacity * 1.2) : 1;
 
+      const isBoss = node.node_type === 'boss';
       const isLiveStation =
         status === 'selectable' ||
         hoveredId === node.node_id ||
         selectedId === node.node_id ||
+        isBoss ||
         labelAlpha < 0.99;
 
       if (isLiveStation) {

@@ -1,6 +1,14 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../audio/SoundEngine.ts';
+import {
+  IconCloseX,
+  IconMusicMuted,
+  IconMusicNote,
+  IconSteamTrain,
+} from './MapCraftIcons.tsx';
 import { MenuParallaxBg } from './MenuParallaxBg.tsx';
+import './storybook-controls.css';
+import './title-codex.css';
 
 interface TitleScreenProps {
   onStart: () => void;
@@ -11,44 +19,235 @@ interface TitleScreenProps {
   serverReady: boolean;
 }
 
-const MODULES_OVERVIEW = [
+type CodexPhase = 'closed' | 'opening' | 'open' | 'closing';
+type ModuleEmblemId = 'mod2' | 'mod3' | 'mod5' | 'mod6' | 'mod7' | 'mod10';
+
+interface ModuleCodexEntry {
+  id: ModuleEmblemId;
+  mod: string;
+  floor: string;
+  name: string;
+  theme: string;
+  impact: string;
+}
+
+const CODEX_OPEN_MS = 420;
+const CODEX_CLOSE_MS = 220;
+
+const MODULES_OVERVIEW: ModuleCodexEntry[] = [
   {
+    id: 'mod2',
     mod: 'Modul II',
-    floor: 'Wilayah 2–3',
+    floor: 'Heinos & Elponcho',
     name: 'Deret Taylor & Fourier',
-    impact: 'Memperkecil galat sisa Rₙ(x) & mengurai 3–4 cincin harmonik Kunci-Bot 99 dan ELITE Frosty Globe.',
+    theme: 'theme-emerald',
+    impact:
+      'Memperkecil galat sisa Rₙ(x) dan mengurai 3 hingga 4 cincin harmonik Mekatron Kael serta ELITE Baron Glacius.',
   },
   {
+    id: 'mod3',
     mod: 'Modul III',
-    floor: 'Wilayah 1–2',
+    floor: 'Smaragdia & Heinos',
     name: 'Bisection & Newton-Raphson',
-    impact: 'Menjepit akar Choo-Choo Grim & Kapten Nutcracker serta menukik kurva Aero-Lipat IX & Kaktus Boogie.',
+    theme: 'theme-crimson',
+    impact:
+      'Menjepit akar Ironbark Vex dan Jenderal Valen serta menukik kurva Zephyrion IX dan El Solario.',
   },
   {
+    id: 'mod5',
     mod: 'Modul V',
-    floor: 'Semua Wilayah',
+    floor: 'Seluruh Ludoria',
     name: 'Integrasi Numerik',
-    impact: 'Menumpuk blok luas (Persegi, Trapesium, Simpson 1/3) menjadi Perisai Parry Bintang Dedot.',
+    theme: 'theme-sapphire',
+    impact:
+      'Menumpuk blok luas (Persegi, Trapesium, Simpson 1/3) menjadi Perisai Parry Bintang Dedot.',
   },
   {
+    id: 'mod6',
     mod: 'Modul VI',
-    floor: 'Wilayah 3–4',
+    floor: 'Elponcho & Dalaguna Esteban',
     name: 'Turunan Numerik',
-    impact: 'Beda Maju (Intip), Beda Mundur (Ulang), dan Beda Terpusat menghadapi Tangram Morf & Kotak Melodi.',
+    theme: 'theme-violet',
+    impact:
+      'Beda Maju (Intip), Beda Mundur (Ulang), dan Beda Terpusat menghadapi Polygra Hex serta ELITE Lady Nocturne.',
   },
   {
+    id: 'mod7',
     mod: 'Modul VII',
-    floor: 'Wilayah 3–4',
+    floor: 'Elponcho & Dalaguna Esteban',
     name: 'PDB Euler & RK4',
-    impact: 'Meredam koloni Matryoshka Trio & laju gelembung uap ELITE Kapal Otok-Otok di Laguna Koral.',
+    theme: 'theme-amber',
+    impact:
+      'Meredam koloni Soraia Vosh dan laju gelembung uap ELITE Laksamana Koral di Dalaguna Esteban.',
   },
   {
+    id: 'mod10',
     mod: 'Modul X',
-    floor: 'Wilayah 5 · BOSS',
+    floor: 'Bismuth · BOSS',
     name: 'GD & Simulated Annealing',
-    impact: 'Menaklukkan BOSS KONDUKTOR ASTRO-POM & melompati jebakan Minimum Lokal menuju Global Minimum.',
+    theme: 'theme-bismuth',
+    impact:
+      'Menaklukkan BOSS Konduktor Astro-Pom di puncak Bismuth dan melompati jebakan Minimum Lokal menuju Global Minimum.',
   },
 ];
+
+const CodexModuleEmblem: React.FC<{ id: ModuleEmblemId }> = ({ id }) => {
+  switch (id) {
+    case 'mod2':
+      /* Harmonic Wave & Emerald Prism */
+      return (
+        <svg className="codex-emblem-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path
+            d="M4 21 C8 11, 13 11, 16 21 C19 31, 24 31, 28 21 C31 13, 34 13, 36 19"
+            stroke="#fff7d4"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+          <polygon
+            points="20,6 30,20 20,34 10,20"
+            fill="#ffe588"
+            fillOpacity="0.92"
+            stroke="#2b163e"
+            strokeWidth="2.3"
+            strokeLinejoin="round"
+          />
+          <polygon points="20,9 26,20 20,20" fill="#fffdf2" opacity="0.7" />
+          <path
+            d="M12 20 Q16 14 20 20 T28 20"
+            stroke="#146b4b"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case 'mod3':
+      /* Caliper & Root Crosshair */
+      return (
+        <svg className="codex-emblem-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <line x1="5" y1="22" x2="35" y2="22" stroke="#fff7d4" strokeWidth="2.1" strokeLinecap="round" />
+          <path
+            d="M7 32 C13 28, 17 18, 22 14 C27 10, 31 8, 34 7"
+            stroke="#ffe27a"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+          <circle cx="19" cy="22" r="7" fill="#fff8e0" fillOpacity="0.22" stroke="#2b163e" strokeWidth="2.2" />
+          <circle cx="19" cy="22" r="3.4" fill="#ffcf56" stroke="#2b163e" strokeWidth="1.9" />
+          <path
+            d="M10 12 L14 16 M28 32 L24 28 M19 11 V14 M19 30 V33"
+            stroke="#fffdf2"
+            strokeWidth="2.1"
+            strokeLinecap="round"
+          />
+        </svg>
+      );
+    case 'mod5':
+      /* Riemann Integral Blocks & Star Shield */
+      return (
+        <svg className="codex-emblem-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect x="6" y="23" width="6.5" height="11" rx="1.4" fill="#ffdf75" stroke="#2b163e" strokeWidth="1.9" />
+          <rect x="13" y="17" width="6.5" height="17" rx="1.4" fill="#fff3b5" stroke="#2b163e" strokeWidth="1.9" />
+          <rect x="20" y="13" width="6.5" height="21" rx="1.4" fill="#ffdf75" stroke="#2b163e" strokeWidth="1.9" />
+          <path
+            d="M6 23 Q18 9 33 13"
+            stroke="#ffffff"
+            strokeWidth="2.4"
+            strokeLinecap="round"
+          />
+          <path
+            d="M27.5 17 L34.5 19.6 V25.2 C34.5 29.4 31.4 32.4 27.5 33.8 C23.6 32.4 20.5 29.4 20.5 25.2 V19.6 Z"
+            fill="#52c6ff"
+            stroke="#2b163e"
+            strokeWidth="2.1"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M27.5 21.5 L28.7 24.3 L31.6 24.6 L29.4 26.5 L30 29.3 L27.5 27.8 L25 29.3 L25.6 26.5 L23.4 24.6 L26.3 24.3 Z"
+            fill="#fff5b8"
+          />
+        </svg>
+      );
+    case 'mod6':
+      /* Tangent Slope Bow */
+      return (
+        <svg className="codex-emblem-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path
+            d="M6 31 Q18 28 32 9"
+            stroke="#fff7d4"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+          <line x1="8" y1="24" x2="31" y2="11" stroke="#ffcf56" strokeWidth="2.8" strokeLinecap="round" />
+          <polygon points="34,9.5 27.5,9.5 30.8,15" fill="#ffcf56" stroke="#2b163e" strokeWidth="1.6" strokeLinejoin="round" />
+          <circle cx="20" cy="17.2" r="3.8" fill="#ffe688" stroke="#2b163e" strokeWidth="2.1" />
+          <path d="M10 31 H20 V21" stroke="#e4d0ff" strokeWidth="1.8" strokeDasharray="3 3" strokeLinecap="round" />
+        </svg>
+      );
+    case 'mod7':
+      /* Spiral ODE Trajectory */
+      return (
+        <svg className="codex-emblem-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path
+            d="M9 30 C7 18, 16 8, 26 10 C34 12, 34 24, 25 27 C19 29, 15 24, 18 19 C20 16, 24 17, 24 20"
+            stroke="#fff7d4"
+            strokeWidth="2.8"
+            strokeLinecap="round"
+          />
+          <circle cx="10.5" cy="24" r="3" fill="#ffdf75" stroke="#2b163e" strokeWidth="1.8" />
+          <circle cx="22.5" cy="10" r="3" fill="#ffe896" stroke="#2b163e" strokeWidth="1.8" />
+          <circle cx="31.5" cy="20" r="3" fill="#ffdf75" stroke="#2b163e" strokeWidth="1.8" />
+          <circle cx="22.5" cy="20" r="3.4" fill="#ff6e82" stroke="#2b163e" strokeWidth="1.9" />
+        </svg>
+      );
+    case 'mod10':
+      /* Starry Mountain Peak & Global Minimum */
+      return (
+        <svg className="codex-emblem-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <path
+            d="M4 22 L10 27 L17 16 L27 32 L36 14"
+            stroke="#fff8e0"
+            strokeWidth="2.9"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M11 23 Q19 6 26.5 27"
+            stroke="#ffcf56"
+            strokeWidth="2.2"
+            strokeDasharray="3.5 3"
+            strokeLinecap="round"
+          />
+          <circle cx="10" cy="27" r="2.6" fill="#e0b8ff" stroke="#2b163e" strokeWidth="1.6" />
+          <path
+            d="M27 24.5 L28.7 28.4 L32.8 28.9 L29.6 31.6 L30.5 35.6 L27 33.5 L23.5 35.6 L24.4 31.6 L21.2 28.9 L25.3 28.4 Z"
+            fill="#ffcf56"
+            stroke="#2b163e"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+          <circle cx="31" cy="8.5" r="2" fill="#fff5b8" />
+          <circle cx="10" cy="10" r="1.5" fill="#fff5b8" />
+        </svg>
+      );
+  }
+};
+
+const CodexCornerFiligree: React.FC<{ cls: string }> = ({ cls }) => (
+  <svg
+    className={`codex-filigree-corner ${cls}`}
+    viewBox="0 0 18 18"
+    fill="none"
+    aria-hidden="true"
+  >
+    <path
+      d="M9 1.5 L11 7 L16.5 9 L11 11 L9 16.5 L7 11 L1.5 9 L7 7 Z"
+      fill="#ffe488"
+      stroke="#2b163e"
+      strokeWidth="1.4"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
 
 export const TitleScreen: React.FC<TitleScreenProps> = ({
   onStart,
@@ -58,8 +257,68 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
   muted,
   serverReady,
 }) => {
-  const [showAbout, setShowAbout] = useState(false);
+  const [codexPhase, setCodexPhase] = useState<CodexPhase>('closed');
   const [showCredits, setShowCredits] = useState(false);
+
+  const codexTimerRef = useRef<number | null>(null);
+
+  const clearCodexTimer = useCallback(() => {
+    if (codexTimerRef.current !== null) {
+      window.clearTimeout(codexTimerRef.current);
+      codexTimerRef.current = null;
+    }
+  }, []);
+
+  const openCodex = useCallback(() => {
+    clearCodexTimer();
+    soundEngine.playPageFlip();
+    setCodexPhase('opening');
+    codexTimerRef.current = window.setTimeout(() => {
+      setCodexPhase('open');
+      codexTimerRef.current = null;
+    }, CODEX_OPEN_MS);
+  }, [clearCodexTimer]);
+
+  const closeCodex = useCallback(() => {
+    if (codexPhase === 'closed' || codexPhase === 'closing') return;
+    clearCodexTimer();
+    soundEngine.playClick();
+    setCodexPhase('closing');
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReduced) {
+      setCodexPhase('closed');
+      return;
+    }
+
+    codexTimerRef.current = window.setTimeout(() => {
+      setCodexPhase('closed');
+      codexTimerRef.current = null;
+    }, CODEX_CLOSE_MS);
+  }, [codexPhase, clearCodexTimer]);
+
+  useEffect(() => {
+    return clearCodexTimer;
+  }, [clearCodexTimer]);
+
+  useEffect(() => {
+    if (codexPhase === 'closed' && !showCredits) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      if (codexPhase !== 'closed') {
+        closeCodex();
+      } else if (showCredits) {
+        soundEngine.playClick();
+        setShowCredits(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [codexPhase, showCredits, closeCodex]);
 
   return (
     <div className="title-storybook-root">
@@ -83,7 +342,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         >
           <span className="music-tape-strip" aria-hidden="true" />
           <span className="music-button-face" aria-hidden="true">
-            <span className="music-glyph">{muted ? '🔇' : '♫'}</span>
+            {muted ? <IconMusicMuted size={22} /> : <IconMusicNote size={22} />}
           </span>
           {!muted && (
             <>
@@ -183,7 +442,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 <line x1="-14" y1="-2.5" x2="14" y2="-2.5" stroke="rgba(255,255,255,0.7)" strokeWidth="2.2" strokeLinecap="round" />
               </g>
 
-              {/* MAHKOTA PERMATA ROYAL 3D — 100% UTUH (24px ruang lega di atas mutiara tengah!) */}
+              {/* MAHKOTA PERMATA ROYAL 3D: 100% UTUH (24px ruang lega di atas mutiara tengah!) */}
               <g transform="translate(250, 56) rotate(-2.5)">
                 {/* Lapisan belakang mahkota & beludru merah dalam */}
                 <path
@@ -394,7 +653,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 </textPath>
               </text>
 
-              {/* Bros Bintang Emas Penyatuan di titik tengah atas — menyemat pita langsung ke bawah awan Dedot! */}
+              {/* Bros Bintang Emas Penyatuan di titik tengah atas: menyemat pita langsung ke bawah awan Dedot! */}
               <g transform="translate(230, 17)">
                 <circle cx="0" cy="0" r="13.5" fill="url(#crownGoldGrad)" stroke="#2b163e" strokeWidth="3.6" />
                 <circle cx="0" cy="0" r="8.2" fill="#e83552" stroke="#2b163e" strokeWidth="2.2" />
@@ -408,11 +667,11 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </header>
 
         {/* ===================================================================
-            4 TOMBOL MAIN MENU — LEBAR SAMA PERSIS (368px), 4 WARNA & BENTUK UNIK,
+            4 TOMBOL MAIN MENU: LEBAR SAMA PERSIS (368px), 4 WARNA & BENTUK UNIK,
             ZERO KLIPING, DAN CAHAYA AURA BELAKANG TERANG SAAT DI-HOVER!
            =================================================================== */}
         <nav className="squishy-menu-vertical" aria-label="Menu Utama">
-          {/* 1. MULAI PETUALANGAN — Tiket Kereta Konduktor SVG Utuh (Merah-Krimson & Emas) */}
+          {/* 1. MULAI PETUALANGAN: Tiket Kereta Konduktor SVG Utuh (Merah-Krimson & Emas) */}
           <button
             type="button"
             className="sq-btn sq-ticket-play"
@@ -431,7 +690,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </span>
 
             <span className="ticket-left-piece">
-              {/* Bentuk tiket berlekuk kiri SVG murni — ZERO terpotong! */}
+              {/* Bentuk tiket berlekuk kiri SVG murni, ZERO terpotong! */}
               <svg className="ticket-piece-svg" viewBox="0 0 296 68" preserveAspectRatio="none" aria-hidden="true">
                 <defs>
                   <linearGradient id="crimsonTicketG" x1="0" y1="0" x2="0" y2="1">
@@ -456,7 +715,9 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
                 />
               </svg>
               <span className="ticket-left-content">
-                <span className="play-crown-orb" aria-hidden="true">🚂</span>
+                <span className="play-crown-orb" aria-hidden="true">
+                  <IconSteamTrain size={25} />
+                </span>
                 <span className="play-text-group">
                   <strong>{serverReady ? 'MULAI PETUALANGAN' : 'MENYIAPKAN KERETA...'}</strong>
                   <small>Kejar &amp; Hentikan Kereta 5 Bos!</small>
@@ -465,7 +726,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </span>
 
             <span className="ticket-right-stub" aria-hidden="true">
-              {/* Potongan stub emas berlekuk kanan SVG murni — miring lepas elegan saat hover! */}
+              {/* Potongan stub emas berlekuk kanan SVG murni, miring lepas elegan saat hover! */}
               <svg className="ticket-piece-svg" viewBox="0 0 74 68" preserveAspectRatio="none">
                 <defs>
                   <linearGradient id="goldStubG" x1="0" y1="0" x2="0" y2="1">
@@ -489,7 +750,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </span>
           </button>
 
-          {/* 2. LAB PARAMETER — Konsol Alkimia Kobalt-Turkuois (368px utuh) + Labu Berbusa + Dial Jarum! */}
+          {/* 2. LAB PARAMETER: Konsol Alkimia Kobalt-Turkuois (368px utuh) + Labu Berbusa + Dial Jarum! */}
           <button
             type="button"
             className="sq-btn sq-flask-lab"
@@ -533,14 +794,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </span>
           </button>
 
-          {/* 3. BUKU 6 MODUL — Buku Dongeng Sampul Kardus Karamel (368px utuh) + Halaman Kipas! */}
+          {/* 3. BUKU 6 MODUL: Buku Dongeng Sampul Kardus Karamel (368px utuh) + Halaman Kipas! */}
           <button
             type="button"
             className="sq-btn sq-btn-book"
             onMouseEnter={() => soundEngine.playSquishHover(2)}
             onClick={() => {
               soundEngine.playClick();
-              setShowAbout(true);
+              openCodex();
             }}
           >
             <span className="btn-hover-aura aura-amber" aria-hidden="true" />
@@ -556,7 +817,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
             </span>
           </button>
 
-          {/* 4. PENGATURAN — Kotak Musik Ametis-Lavender (368px utuh) + 2 Roda Gigi + Kunci Putar SVG Utuh! */}
+          {/* 4. PENGATURAN: Kotak Musik Ametis-Lavender (368px utuh) + 2 Roda Gigi + Kunci Putar SVG Utuh! */}
           <button
             type="button"
             className="sq-btn sq-clockwork-settings"
@@ -667,7 +928,7 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
               }}
               aria-label="Tutup Credit"
             >
-              ✕
+              <IconCloseX size={15} />
             </button>
 
             {/* Mahkota Emas & Pita Lengkung Royal "CREDIT" Bertengger di Atas Bingkai */}
@@ -820,42 +1081,100 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
         </div>
       )}
 
-      {/* Modal Ensiklopedia Buku 6 Modul */}
-      {showAbout && (
-        <div className="modal-backdrop" onClick={() => setShowAbout(false)}>
-          <div className="storybook-modal" onClick={(e) => e.stopPropagation()}>
-            <div className="storybook-modal-header">
-              <div>
-                <span className="storybook-eyebrow">DEDOT: DERAIL THE ERROR · ENSIKLOPEDIA</span>
-                <h2>Enam Modul Metode Numerik &amp; Penjaga Kereta</h2>
-                <p className="storybook-subtitle">
-                  Seluruh aksi pertarungan dihitung secara nyata oleh modul Python murni di{' '}
-                  <code>engine/numerical/</code>.
-                </p>
-              </div>
-              <button type="button" className="btn-bubble-close" onClick={() => setShowAbout(false)}>
-                ✕
-              </button>
-            </div>
+      {/* Modal Ensiklopedia Royal Pop-Up Codex: Buku 6 Modul */}
+      {codexPhase !== 'closed' && (
+        <div
+          className={`modal-backdrop codex-royal-backdrop phase-${codexPhase}`}
+          onClick={closeCodex}
+        >
+          <div
+            className={`storybook-modal royal-codex-modal phase-${codexPhase}`}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Enam Modul Metode Numerik dan Penjaga Kereta"
+          >
+            {/* Pinned Deep-Plum & Gold-Embossed Codex Header (NEVER scrolls away) */}
+            <header className="codex-royal-header">
+              <CodexCornerFiligree cls="cf-tl" />
+              <CodexCornerFiligree cls="cf-tr" />
+              <CodexCornerFiligree cls="cf-bl" />
+              <CodexCornerFiligree cls="cf-br" />
 
-            <div className="modules-grid">
-              {MODULES_OVERVIEW.map((m) => (
-                <div key={m.mod} className="storybook-module-card">
-                  <div className="module-card-badges">
-                    <span className="storybook-module-num">{m.mod}</span>
-                    <span className="storybook-module-floor">{m.floor}</span>
-                  </div>
-                  <h3>{m.name}</h3>
-                  <p>{m.impact}</p>
+              <div className="codex-header-brand">
+                {/* Animated Rotating Miniature Golden Astrolabe Star Crest */}
+                <span className="codex-astrolabe-crest" aria-hidden="true">
+                  <svg className="codex-astrolabe-svg" viewBox="0 0 48 48" fill="none">
+                    <g className="codex-astro-ring-outer">
+                      <circle cx="24" cy="24" r="19" stroke="#ffcf56" strokeWidth="2.2" strokeDasharray="6 4" />
+                      <circle cx="24" cy="5" r="2.2" fill="#fff5b8" stroke="#2b163e" strokeWidth="1.1" />
+                      <circle cx="24" cy="43" r="2.2" fill="#fff5b8" stroke="#2b163e" strokeWidth="1.1" />
+                    </g>
+                    <g className="codex-astro-ring-inner">
+                      <ellipse cx="24" cy="24" rx="14" ry="8.5" transform="rotate(-30 24 24)" stroke="#ffe58c" strokeWidth="1.8" />
+                      <ellipse cx="24" cy="24" rx="14" ry="8.5" transform="rotate(30 24 24)" stroke="#d7b3ff" strokeWidth="1.5" opacity="0.85" />
+                    </g>
+                    <path
+                      className="codex-astro-star"
+                      d="M24 13 L26.9 21.1 L35 24 L26.9 26.9 L24 35 L21.1 26.9 L13 24 L21.1 21.1 Z"
+                      fill="#ffdf72"
+                      stroke="#2b163e"
+                      strokeWidth="1.8"
+                      strokeLinejoin="round"
+                    />
+                    <circle cx="24" cy="24" r="2.6" fill="#fffef4" />
+                  </svg>
+                </span>
+
+                <div className="codex-header-titles">
+                  <span className="codex-eyebrow-badge">ENSIKLOPEDIA BENUA LUDORIA</span>
+                  <h2>Enam Modul Metode Numerik &amp; Penjaga Kereta</h2>
                 </div>
-              ))}
+              </div>
+
+              <button
+                type="button"
+                className="codex-wax-close"
+                onClick={closeCodex}
+                aria-label="Tutup Ensiklopedia"
+              >
+                <IconCloseX size={14} />
+              </button>
+            </header>
+
+            {/* Clipped Illustrated Book Spread Scroll Body */}
+            <div className="codex-scroll-body">
+              <div className="codex-modules-grid">
+                {MODULES_OVERVIEW.map((m, idx) => (
+                  <article
+                    key={m.id}
+                    className={`codex-module-card ${m.theme}`}
+                    style={{ '--card-i': idx } as React.CSSProperties}
+                    onMouseEnter={() => soundEngine.playSquishHover(idx % 5)}
+                  >
+                    <div className="codex-card-band" aria-hidden="true" />
+                    <div className="codex-card-inner">
+                      <div className="codex-card-top">
+                        <span className="codex-emblem-frame" aria-hidden="true">
+                          <CodexModuleEmblem id={m.id} />
+                        </span>
+                        <div className="codex-card-heading">
+                          <div className="codex-card-pills">
+                            <span className="codex-mod-pill">{m.mod}</span>
+                            <span className="codex-floor-pill">{m.floor}</span>
+                          </div>
+                          <h3>{m.name}</h3>
+                        </div>
+                      </div>
+                      <p>{m.impact}</p>
+                    </div>
+                  </article>
+                ))}
+              </div>
             </div>
 
-            <div className="storybook-tip-note">
-              <strong>Tim Pengembang:</strong> Adi, Fauzan &amp; Rangga · <strong>Karakter Utama:</strong>{' '}
-              Dedot · Tekan <strong>[F1]</strong> untuk <em>Mode Akademik</em>, <strong>[I]</strong> untuk
-              Petunjuk Strategi, dan <strong>[L]</strong> untuk membandingkan Konfigurasi A vs B.
-            </div>
+            {/* Slim Gilded Plum Bottom Binding Edge */}
+            <div className="codex-bottom-binding" aria-hidden="true" />
           </div>
         </div>
       )}

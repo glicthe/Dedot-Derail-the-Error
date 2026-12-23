@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { soundEngine } from '../audio/SoundEngine.ts';
 import type { CardData, HintCardRecommendation } from '../types/game.ts';
 import { CardSvgArt } from './CardSvgArt.tsx';
+import { IconCloseX, IconSparkleBulb } from './MapCraftIcons.tsx';
 
 interface CardHandProps {
   cards: CardData[];
@@ -43,13 +44,15 @@ const BookPageCard: React.FC<{
   side: 'left' | 'right';
   disabled: boolean;
   isHighlighted: boolean;
+  isNudged: boolean;
   isRipping: boolean;
   onPlay: () => void;
   onHoverChange?: (hovering: boolean) => void;
-}> = ({ card, side, disabled, isHighlighted, isRipping, onPlay, onHoverChange }) => {
+}> = ({ card, side, disabled, isHighlighted, isNudged, isRipping, onPlay, onHoverChange }) => {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, hover: false });
   const style = TYPE_STYLE[card.card_type] ?? TYPE_STYLE.Skill;
   const playable = card.can_play && !disabled && !isRipping;
+  const isElevated = isNudged || isHighlighted;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (isRipping) return;
@@ -81,11 +84,13 @@ const BookPageCard: React.FC<{
   const transformStyle = isRipping
     ? undefined
     : tilt.hover
-      ? `translateY(-26px) scale(1.07) perspective(760px) rotateX(${tilt.rx.toFixed(1)}deg) rotateY(${tilt.ry.toFixed(1)}deg)`
-      : `rotate(${baseAngle}deg)`;
+      ? `translateY(-28px) scale(1.075) perspective(760px) rotateX(${tilt.rx.toFixed(1)}deg) rotateY(${tilt.ry.toFixed(1)}deg)`
+      : isElevated
+        ? `translateY(-22px) scale(1.055) rotate(${(baseAngle * 0.45).toFixed(2)}deg)`
+        : `rotate(${baseAngle}deg)`;
 
   return (
-    <div className={`book-page-slot side-${side}`}>
+    <div className={`book-page-slot side-${side} ${isElevated ? 'has-elevated-card' : ''}`}>
       <button
         type="button"
         className={[
@@ -94,6 +99,7 @@ const BookPageCard: React.FC<{
           `card-kind-${card.card_type.toLowerCase()}`,
           playable ? 'is-playable' : 'is-blocked',
           isHighlighted ? 'is-hinted' : '',
+          isNudged ? 'is-nudged-card' : '',
           tilt.hover && !isRipping ? 'is-hovered' : '',
           isRipping ? `is-ripping-${side}` : '',
         ].join(' ')}
@@ -129,6 +135,14 @@ const BookPageCard: React.FC<{
         }
       >
         <div className="card-foil-glint" />
+
+        {/* Tag Emas Mengapung SARAN pada kartu yang direkomendasikan */}
+        {isElevated && !isRipping && (
+          <span className="card-saran-pill" aria-hidden="true">
+            <IconSparkleBulb size={12} />
+            <span>SARAN</span>
+          </span>
+        )}
 
         {/* Garis gerigi sobekan di sisi lipatan buku */}
         <div className={`book-rip-perforation side-${side}`} aria-hidden="true" />
@@ -208,12 +222,22 @@ export const CardHand: React.FC<CardHandProps> = ({
 
   const flipTimerRef = useRef<number | null>(null);
   const ripTimerRef = useRef<number | null>(null);
-  const cardsLengthRef = useRef(cards.length);
-  cardsLengthRef.current = cards.length;
+  const cardsRef = useRef(cards);
+  cardsRef.current = cards;
   const shellRef = useRef<HTMLElement | null>(null);
   const stripRef = useRef<HTMLDivElement | null>(null);
   const tabRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const [nudgePos, setNudgePos] = useState<{ left: number; pointerLeft: number } | null>(null);
+
+  const activeNudge =
+    !disabled && nudgeRecommendation
+      ? cards.find((c) => c.index === nudgeRecommendation.hand_index)
+        ? nudgeRecommendation
+        : null
+      : null;
+
+  const activeNudgeHandIndex = activeNudge?.hand_index ?? null;
+  const activeNudgeCardId = activeNudge?.card_id ?? null;
 
   useEffect(() => {
     return () => {
@@ -229,17 +253,32 @@ export const CardHand: React.FC<CardHandProps> = ({
     setRippingIndex(null);
   }, [cards.length]);
 
-  // Lompat otomatis ke halaman kartu yang direkomendasikan hanya saat hint baru diaktifkan
+  // Lompat otomatis ke halaman kartu yang direkomendasikan saat hint modal diaktifkan
   useEffect(() => {
     if (highlightedIndices.length === 0) return;
     const firstHint = highlightedIndices[0];
-    if (firstHint < 0 || firstHint >= cardsLengthRef.current) return;
-    const targetSpread = Math.floor(firstHint / 2) * 2;
+    const slotPos = cardsRef.current.findIndex((c) => c.index === firstHint);
+    const resolvedPos = slotPos >= 0 ? slotPos : firstHint;
+    if (resolvedPos < 0 || resolvedPos >= cardsRef.current.length) return;
+    const targetSpread = Math.floor(resolvedPos / 2) * 2;
     setSpreadStart((prev) => {
-      const inView = firstHint === prev || firstHint === prev + 1;
+      const inView = resolvedPos === prev || resolvedPos === prev + 1;
       return inView ? prev : targetSpread;
     });
   }, [highlightedIndices]);
+
+  // Otomatis buka spread kartu yang direkomendasikan ketika nudgeRecommendation baru tiba!
+  useEffect(() => {
+    if (activeNudgeHandIndex === null) return;
+    const slotPos = cardsRef.current.findIndex((c) => c.index === activeNudgeHandIndex);
+    const resolvedPos = slotPos >= 0 ? slotPos : activeNudgeHandIndex;
+    if (resolvedPos < 0 || resolvedPos >= cardsRef.current.length) return;
+    const targetSpread = Math.floor(resolvedPos / 2) * 2;
+    setSpreadStart((prev) => {
+      const inView = resolvedPos === prev || resolvedPos === prev + 1;
+      return inView ? prev : targetSpread;
+    });
+  }, [activeNudgeHandIndex, activeNudgeCardId]);
 
   const maxSpreadStart = Math.max(0, Math.floor(Math.max(0, cards.length - 1) / 2) * 2);
   const clampedStart = Math.min(spreadStart, maxSpreadStart);
@@ -272,13 +311,6 @@ export const CardHand: React.FC<CardHandProps> = ({
   const totalSpreads = Math.max(1, Math.ceil(cards.length / 2));
   const currentSpreadNo = Math.floor(clampedStart / 2) + 1;
 
-  const activeNudge =
-    !disabled && nudgeRecommendation
-      ? cards.find((c) => c.index === nudgeRecommendation.hand_index)
-        ? nudgeRecommendation
-        : null
-      : null;
-
   const measureNudgeAnchor = useCallback(() => {
     if (!activeNudge) {
       setNudgePos(null);
@@ -294,12 +326,12 @@ export const CardHand: React.FC<CardHandProps> = ({
     const tabRect = tabEl.getBoundingClientRect();
     if (shellRect.width <= 0 || tabRect.width <= 0) return;
 
-    const bubbleW = Math.min(window.innerWidth <= 1120 ? 232 : 258, shellRect.width - 8);
+    const bubbleW = Math.min(window.innerWidth <= 1120 ? 256 : 312, shellRect.width - 4);
     const rawCenterX = tabRect.left + tabRect.width / 2 - shellRect.left;
     const tabCenterX = Math.max(18, Math.min(shellRect.width - 18, rawCenterX));
     const maxLeft = Math.max(0, shellRect.width - bubbleW);
     const left = Math.max(0, Math.min(maxLeft, tabCenterX - bubbleW / 2));
-    const pointerLeft = Math.max(18, Math.min(bubbleW - 18, tabCenterX - left));
+    const pointerLeft = Math.max(20, Math.min(bubbleW - 20, tabCenterX - left));
 
     setNudgePos((prev) =>
       prev && Math.abs(prev.left - left) < 0.5 && Math.abs(prev.pointerLeft - pointerLeft) < 0.5
@@ -366,7 +398,7 @@ export const CardHand: React.FC<CardHandProps> = ({
         )}
       </div>
 
-      {/* BUKU TERBUKA 2 HALAMAN + TAB PEMBATAS BERWARNA (OPSI 1) */}
+      {/* BUKU TERBUKA 2 HALAMAN + TAB PEMBATAS BERWARNA */}
       <section
         ref={shellRef}
         className="storybook-book-shell"
@@ -377,7 +409,7 @@ export const CardHand: React.FC<CardHandProps> = ({
           else if (e.deltaY < -8) turnToSpread(clampedStart - 2);
         }}
       >
-        {/* Popup Rekomendasi Kartu Menunjuk Tab Buku (muncul saat idle) */}
+        {/* Popup Rekomendasi Kartu Persisten Menunjuk Tab Buku */}
         {activeNudge && nudgePos && (
           <div
             className="hint-nudge-bubble"
@@ -396,22 +428,23 @@ export const CardHand: React.FC<CardHandProps> = ({
                 onDismissHintNudge?.();
               }}
             >
-              ✕
+              <IconCloseX size={11} />
             </button>
             <button
               type="button"
               className="hint-nudge-body"
               onClick={() => {
                 soundEngine.playClick();
-                const targetSpread = Math.floor(activeNudge.hand_index / 2) * 2;
+                const slotPos = cards.findIndex((c) => c.index === activeNudge.hand_index);
+                const targetSpread = Math.floor((slotPos >= 0 ? slotPos : activeNudge.hand_index) / 2) * 2;
                 turnToSpread(targetSpread);
-                if (onFocusNudgeCard) onFocusNudgeCard(activeNudge.hand_index);
-                else onDismissHintNudge?.();
+                onFocusNudgeCard?.(activeNudge.hand_index);
               }}
-              title={`${activeNudge.reason} — Klik untuk membuka tab [${activeNudge.hand_index + 1}]`}
+              title={`${activeNudge.reason} · Klik untuk menyorot kartu [${activeNudge.hand_index + 1}]`}
             >
               <span className="hint-nudge-eyebrow">
-                💡 REKOMENDASI · {activeNudge.priority_label}
+                <IconSparkleBulb size={15} />
+                <span>REKOMENDASI · {activeNudge.priority_label}</span>
               </span>
               <span className="hint-nudge-copy">
                 Tab <strong>[{activeNudge.hand_index + 1}] {activeNudge.card_name}</strong> ({activeNudge.flops_cost} FLOPS)
@@ -426,7 +459,7 @@ export const CardHand: React.FC<CardHandProps> = ({
           </div>
         )}
 
-        {/* Strip Tab Pembatas Berwarna — Selalu Menampilkan Semua Kartu di Tangan */}
+        {/* Strip Tab Pembatas Berwarna: Selalu Menampilkan Semua Kartu di Tangan */}
         <div
           ref={stripRef}
           className="book-bookmark-strip"
@@ -464,11 +497,10 @@ export const CardHand: React.FC<CardHandProps> = ({
                   const targetSpread = Math.floor(i / 2) * 2;
                   turnToSpread(targetSpread);
                   if (isNudged) {
-                    if (onFocusNudgeCard) onFocusNudgeCard(card.index);
-                    else onDismissHintNudge?.();
+                    onFocusNudgeCard?.(card.index);
                   }
                 }}
-                title={`[${card.index + 1}] ${card.name} (${card.flops_cost} FLOPS) — Klik untuk buka halaman`}
+                title={`[${card.index + 1}] ${card.name} (${card.flops_cost} FLOPS) · Klik untuk buka halaman`}
               >
                 <span className="bookmark-key">{card.index + 1}</span>
                 <span className="bookmark-name">{card.name}</span>
@@ -503,6 +535,7 @@ export const CardHand: React.FC<CardHandProps> = ({
                 side="left"
                 disabled={disabled || rippingIndex !== null}
                 isHighlighted={highlightedIndices.includes(leftCard.index)}
+                isNudged={activeNudge?.hand_index === leftCard.index}
                 isRipping={rippingIndex === leftCard.index}
                 onPlay={() => triggerPlayWithRip(leftCard.index)}
                 onHoverChange={(hovering) => onHoverCard?.(hovering ? leftCard : null)}
@@ -521,6 +554,7 @@ export const CardHand: React.FC<CardHandProps> = ({
                 side="right"
                 disabled={disabled || rippingIndex !== null}
                 isHighlighted={highlightedIndices.includes(rightCard.index)}
+                isNudged={activeNudge?.hand_index === rightCard.index}
                 isRipping={rippingIndex === rightCard.index}
                 onPlay={() => triggerPlayWithRip(rightCard.index)}
                 onHoverChange={(hovering) => onHoverCard?.(hovering ? rightCard : null)}

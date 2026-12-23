@@ -1,5 +1,5 @@
 /**
- * Diorama Parallax Storybook 10-Lapis Prosedural — "Dedot: Derail the Error"
+ * Diorama Parallax Storybook 10-Lapis Prosedural · "Dedot: Derail the Error"
  *
  * ZERO gambar generate AI! Seluruh tekstur (kertas cat air, batu pasir ashlar berukir,
  * serat kayu kenari, genteng terakota, rumput padang, awan volumetrik jahit, desa kayu,

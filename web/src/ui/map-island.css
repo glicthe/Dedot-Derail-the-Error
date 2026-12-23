@@ -1,0 +1,1549 @@
+/* ==========================================================================
+   Peta Ludoria: Floating Dynamic Island HUD, Live Sine-Wave Mini Train,
+   Content-Fitted Pop-In Card, Fixed Bottom-Right Compass, Trophy Modal & Ribbon
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. COMPACT CENTERED DYNAMIC ISLAND HEADER
+   -------------------------------------------------------------------------- */
+.world-floating-topbar.ludoria-dynamic-island {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: fit-content;
+  max-width: calc(100vw - 24px);
+  z-index: 32;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: nowrap;
+  gap: 10px;
+  padding: 6px 11px 6px 7px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 254, 249, 0.97) 0%,
+    rgba(249, 236, 210, 0.97) 100%
+  );
+  border: 3.2px solid #2b163e;
+  border-radius: 999px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.92),
+    inset 0 0 0 2px rgba(224, 164, 72, 0.34),
+    0 5px 0 #2b163e,
+    0 14px 32px rgba(20, 28, 60, 0.34);
+  backdrop-filter: blur(6px);
+}
+
+/* Delicate inner stitched gold filigree inside Dynamic Island rim */
+.world-floating-topbar.ludoria-dynamic-island::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 999px;
+  border: 1.4px dashed rgba(212, 148, 56, 0.45);
+  pointer-events: none;
+}
+
+.ludoria-island-brand {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+/* Live Sine-Wave Mini Dedot Express Capsule (148x40, strictly clipped) */
+.island-mini-train-capsule {
+  position: relative;
+  width: 148px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  border: 2.6px solid #2b163e;
+  background: #1b0f3b;
+  box-shadow:
+    inset 0 2px 6px rgba(10, 4, 24, 0.65),
+    0 2.5px 0 #2b163e,
+    0 0 0 1.5px rgba(255, 214, 102, 0.52);
+}
+
+.island-mini-train-capsule::after {
+  content: '';
+  position: absolute;
+  inset: 2px 10px auto 10px;
+  height: 7px;
+  border-radius: 999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  pointer-events: none;
+}
+
+.island-mini-train-canvas {
+  display: block;
+  width: 148px;
+  height: 40px;
+}
+
+.ludoria-island-title {
+  margin: 0;
+  font-family: var(--font-whimsy, 'DynaPuff', sans-serif);
+  font-size: 19.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: #2b163e;
+  text-shadow:
+    0 1.5px 0 #ffe082,
+    0 2.5px 6px rgba(255, 210, 96, 0.35);
+  white-space: nowrap;
+  padding-right: 2px;
+}
+
+.ludoria-island-divider {
+  position: relative;
+  z-index: 1;
+  width: 2px;
+  height: 26px;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    180deg,
+    rgba(43, 22, 62, 0.32) 0 4px,
+    rgba(232, 168, 56, 0.72) 4px 7px
+  );
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   2. SIX BESPOKE LUXURY ISLAND ACTION CHARMS (EACH UNIQUE!)
+   -------------------------------------------------------------------------- */
+.ludoria-island-actions {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 7px;
+}
+
+/* Shared craft base for interactive island charms */
+.island-charm-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 12px;
+  border: 2.6px solid #2b163e;
+  font-family: var(--font-display, 'DynaPuff', sans-serif);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: visible;
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.75, 0.64, 1),
+    box-shadow 0.22s ease,
+    filter 0.18s ease,
+    background 0.2s ease;
+}
+
+.island-charm-btn:active {
+  transform: translateY(2px) scale(0.96) !important;
+  box-shadow: 0 1.5px 0 #2b163e !important;
+}
+
+.island-charm-btn:focus-visible {
+  outline: 3px solid #ffdf66;
+  outline-offset: 2px;
+}
+
+.island-charm-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: transform 0.34s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* (1) KABUT AWAN TOGGLE: Fluffy Sky-Blue / Warm-Gold Stitched Cloud Charm */
+.island-btn-fog {
+  border-radius: 19px 22px 18px 21px;
+  padding: 0 12px 0 9px;
+}
+
+.island-btn-fog::before {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  border-radius: 16px 19px 15px 18px;
+  pointer-events: none;
+}
+
+.island-btn-fog.is-on {
+  background: linear-gradient(180deg, #effaff 0%, #bce7ff 58%, #93d5ff 100%);
+  color: #163d66;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.92),
+    0 3.5px 0 #2b163e,
+    0 0 14px rgba(255, 212, 92, 0.68);
+}
+
+.island-btn-fog.is-on::before {
+  border: 1.5px dashed rgba(226, 158, 36, 0.82);
+}
+
+.island-btn-fog.is-off {
+  background: linear-gradient(180deg, #fff8de 0%, #ffe294 62%, #f5c352 100%);
+  color: #542f0d;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    0 3.5px 0 #2b163e;
+}
+
+.island-btn-fog.is-off::before {
+  border: 1.5px dashed rgba(164, 92, 22, 0.52);
+}
+
+.island-btn-fog .fog-state-pip {
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  border: 1.5px solid #2b163e;
+  letter-spacing: 0.02em;
+}
+
+.island-btn-fog.is-on .fog-state-pip {
+  background: #ffcf56;
+  color: #2b163e;
+}
+
+.island-btn-fog.is-off .fog-state-pip {
+  background: #fffdf7;
+  color: #6b4319;
+}
+
+.island-btn-fog:hover {
+  transform: translateY(-2.5px) scale(1.05);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.96),
+    0 5.5px 0 #2b163e,
+    0 0 18px rgba(255, 210, 88, 0.88);
+}
+
+.island-btn-fog:hover .island-charm-icon {
+  transform: translateY(-2px) scale(1.12) rotate(-6deg);
+}
+
+/* (2) STABILITY STAT (80/80): Ruby-Cream Enamel Heart Medallion */
+@keyframes islandHeartBeat {
+  0%, 100% { transform: scale(1); }
+  26% { transform: scale(1.22); }
+  48% { transform: scale(0.95); }
+  70% { transform: scale(1.15); }
+}
+
+.island-stat-heart {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px 0 4px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf9 0%, #fde9e2 100%);
+  border: 2.6px solid #2b163e;
+  box-shadow:
+    inset 0 0 0 1.6px rgba(235, 50, 78, 0.25),
+    0 3.5px 0 #2b163e;
+  font-family: var(--font-display, 'DynaPuff', sans-serif);
+  font-size: 13px;
+  font-weight: 700;
+  color: #6e1427;
+  cursor: default;
+  transition: transform 0.2s cubic-bezier(0.34, 1.75, 0.64, 1), box-shadow 0.2s ease;
+}
+
+.island-stat-heart:hover {
+  transform: translateY(-1.5px) scale(1.04);
+  box-shadow:
+    inset 0 0 0 1.6px rgba(235, 50, 78, 0.42),
+    0 4.5px 0 #2b163e,
+    0 0 14px rgba(242, 74, 102, 0.48);
+}
+
+.island-heart-gem {
+  width: 27px;
+  height: 27px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 34% 28%, #ff9eb0 0%, #eb324e 62%, #a8152e 100%);
+  border: 2.2px solid #2b163e;
+  box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.65);
+}
+
+.island-stat-heart:hover .island-heart-gem svg {
+  animation: islandHeartBeat 0.65s ease-in-out infinite;
+}
+
+/* (3) SIMPAN: Emerald Stitched Leather Book-Tag + Gold Bookmark Ribbon Notch */
+.island-btn-save {
+  border-radius: 11px 14px 11px 11px;
+  padding: 0 12px 0 10px;
+  background: linear-gradient(180deg, #35cf8e 0%, #1d9464 62%, #136e4a 100%);
+  color: #fffef9;
+  text-shadow: 0 1.5px 0 rgba(20, 44, 34, 0.72);
+  box-shadow:
+    inset 0 2px 0 rgba(202, 255, 226, 0.48),
+    0 3.5px 0 #2b163e;
+}
+
+.island-btn-save::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 7px 10px 7px 7px;
+  border: 1.4px dashed rgba(255, 238, 174, 0.66);
+  pointer-events: none;
+}
+
+/* Gold bookmark ribbon notch peeking from bottom-right edge */
+.island-btn-save::after {
+  content: '';
+  position: absolute;
+  right: 8px;
+  bottom: -8px;
+  width: 10px;
+  height: 9px;
+  background: linear-gradient(180deg, #ffe278 0%, #e59b1d 100%);
+  border: 1.8px solid #2b163e;
+  border-top: none;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 66%, 0 100%);
+  transition: transform 0.22s cubic-bezier(0.34, 1.75, 0.64, 1);
+  pointer-events: none;
+}
+
+.island-save-slot-pip {
+  font-style: normal;
+  padding: 1.5px 5px;
+  border-radius: 6px;
+  background: #ffcf56;
+  color: #2b163e;
+  border: 1.4px solid #2b163e;
+  font-family: var(--font-mono, monospace);
+  font-size: 9.5px;
+  font-weight: 800;
+  text-shadow: none;
+}
+
+.island-btn-save:hover {
+  transform: translateY(-2.5px) scale(1.05);
+  box-shadow:
+    inset 0 2px 0 rgba(226, 255, 240, 0.7),
+    0 6px 0 #2b163e,
+    0 0 16px rgba(64, 224, 156, 0.72);
+}
+
+.island-btn-save:hover::after {
+  transform: translateY(2px);
+}
+
+.island-btn-save:hover .island-charm-icon {
+  transform: rotate(-8deg) scale(1.1);
+}
+
+/* (4) LAB: Cobalt-Teal Alchemy Vial + Glowing Cyan Glass Sheen */
+.island-btn-lab {
+  border-radius: 15px 15px 17px 17px;
+  padding: 0 12px 0 10px;
+  background: linear-gradient(180deg, #3ac4eb 0%, #1c85bd 58%, #135a8c 100%);
+  color: #fffef9;
+  text-shadow: 0 1.5px 0 rgba(16, 36, 62, 0.75);
+  box-shadow:
+    inset 0 2px 0 rgba(206, 248, 255, 0.56),
+    inset 0 -3px 0 rgba(10, 42, 74, 0.35),
+    0 3.5px 0 #2b163e;
+  overflow: hidden;
+}
+
+.island-btn-lab::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 8px;
+  right: 8px;
+  height: 5px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+
+/* Diagonal sweeping cyan glass sheen */
+.island-btn-lab::after {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: -36px;
+  width: 24px;
+  height: 60px;
+  background: linear-gradient(
+    90deg,
+    rgba(168, 250, 255, 0),
+    rgba(218, 254, 255, 0.58),
+    rgba(168, 250, 255, 0)
+  );
+  transform: rotate(22deg);
+  transition: transform 0.52s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.island-btn-lab:hover {
+  transform: translateY(-2.5px) scale(1.05);
+  box-shadow:
+    inset 0 2px 0 rgba(220, 252, 255, 0.78),
+    0 6px 0 #2b163e,
+    0 0 18px rgba(82, 218, 255, 0.8);
+}
+
+.island-btn-lab:hover::after {
+  transform: translateX(132px) rotate(22deg);
+}
+
+.island-btn-lab:hover .island-charm-icon {
+  transform: rotate(10deg) translateY(-1px) scale(1.12);
+}
+
+/* (5) ULANG: Warm Terracotta-Gold Clockwork Wind-Up Key (Spins on hover!) */
+.island-btn-reset {
+  border-radius: 10px 18px 10px 18px;
+  padding: 0 12px 0 10px;
+  background: linear-gradient(180deg, #f5ac4c 0%, #d4742a 60%, #a84d1a 100%);
+  color: #fffdf8;
+  text-shadow: 0 1.5px 0 rgba(62, 22, 10, 0.74);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 238, 186, 0.58),
+    0 3.5px 0 #2b163e;
+}
+
+.island-btn-reset::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 7px 14px 7px 14px;
+  border: 1.4px dotted rgba(255, 234, 166, 0.72);
+  pointer-events: none;
+}
+
+.island-btn-reset:hover {
+  transform: translateY(-2.5px) scale(1.05);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 245, 206, 0.8),
+    0 6px 0 #2b163e,
+    0 0 18px rgba(255, 190, 76, 0.82);
+}
+
+.island-btn-reset .island-charm-icon {
+  transition: transform 0.52s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.island-btn-reset:hover .island-charm-icon {
+  transform: rotate(-360deg) scale(1.1);
+}
+
+/* (6) MENU: Royal Indigo-Plum Storybook Door + Warm Lantern Glow */
+.island-btn-menu {
+  border-radius: 16px 16px 9px 9px;
+  padding: 0 13px 0 10px;
+  background: linear-gradient(180deg, #8354d6 0%, #562ea8 60%, #3a1b78 100%);
+  color: #fffef9;
+  text-shadow: 0 1.5px 0 rgba(28, 12, 54, 0.78);
+  box-shadow:
+    inset 0 2px 0 rgba(226, 202, 255, 0.48),
+    inset 0 -2px 0 rgba(255, 207, 86, 0.45),
+    0 3.5px 0 #2b163e;
+}
+
+.island-btn-menu::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border-radius: 12px 12px 6px 6px;
+  border: 1.4px solid rgba(255, 214, 102, 0.44);
+  pointer-events: none;
+}
+
+.island-btn-menu:hover {
+  transform: translateY(-2.5px) scale(1.05);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 232, 168, 0.72),
+    inset 0 -2px 0 rgba(255, 207, 86, 0.82),
+    0 6px 0 #2b163e,
+    0 0 18px rgba(255, 204, 92, 0.72),
+    0 0 28px rgba(154, 102, 245, 0.65);
+}
+
+.island-btn-menu:hover .island-charm-icon {
+  transform: translateY(-1.5px) scale(1.12);
+  filter: drop-shadow(0 0 6px rgba(255, 224, 118, 0.92));
+}
+
+/* --------------------------------------------------------------------------
+   3. DYNAMIC CONTENT-FITTED POP-IN STATION CARD (ZERO EMPTY CREAM VOID!)
+   -------------------------------------------------------------------------- */
+.papercraft-world-root .world-popin-card {
+  position: fixed;
+  top: 82px !important;
+  right: 18px !important;
+  bottom: auto !important;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: calc(100vh - 300px) !important;
+  width: min(348px, calc(100vw - 36px));
+  z-index: 36;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden !important;
+  background-clip: padding-box;
+}
+
+.papercraft-world-root .world-popin-card.has-resume-dock {
+  max-height: calc(100vh - 386px) !important;
+}
+
+.papercraft-world-root .world-popin-card .popin-card-header {
+  position: relative;
+  z-index: 2;
+  padding: 9px 13px;
+  font-size: 11.2px;
+  letter-spacing: 0.045em;
+  flex-shrink: 0;
+}
+
+.papercraft-world-root .world-popin-card .popin-close-btn {
+  flex-shrink: 0;
+}
+
+.papercraft-world-root .world-popin-card .popin-header-title {
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.papercraft-world-root .world-popin-card .showcase-portrait-frame {
+  flex-shrink: 0;
+  height: 146px;
+}
+
+.papercraft-world-root .world-popin-card .showcase-chibi-canvas {
+  height: 146px;
+}
+
+.papercraft-world-root .world-popin-card .popin-card-body {
+  position: relative;
+  z-index: 1;
+  flex: 0 1 auto !important;
+  min-height: 0 !important;
+  gap: 8px;
+  padding: 12px 14px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+}
+
+.papercraft-world-root .world-popin-card .showcase-action-footer {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  padding: 10px 14px 12px;
+}
+
+/* --------------------------------------------------------------------------
+   4. FIXED BOTTOM-RIGHT ANCHOR: ENLARGED 108px COMPASS ABOVE LANJUTKAN & LOKASI DEDOT
+      (ROCK-SOLID: NEVER SHIFTS LEFT WHEN POP-IN CARD OPENS!)
+   -------------------------------------------------------------------------- */
+.papercraft-world-root .world-bottom-right-dock,
+.papercraft-world-root .world-bottom-right-dock.is-card-open {
+  position: fixed !important;
+  right: 18px !important;
+  bottom: 18px !important;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 9px;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  transition: none;
+}
+
+.papercraft-world-root .world-bottom-right-dock .world-compass-widget,
+.papercraft-world-root .world-bottom-right-dock .world-compass-widget.is-card-open {
+  position: relative !important;
+  top: auto !important;
+  right: auto !important;
+  bottom: auto !important;
+  left: auto !important;
+  z-index: 2;
+  margin-bottom: 2px;
+  padding: 0;
+  align-self: flex-end;
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.75, 0.64, 1),
+    filter 0.22s ease;
+}
+
+.papercraft-world-root .world-bottom-right-dock .world-compass-tag {
+  margin-top: -8px;
+  padding: 2.5px 11px;
+  font-size: 11px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 3px 0 #2b163e,
+    0 6px 14px rgba(24, 34, 68, 0.26);
+}
+
+/* --------------------------------------------------------------------------
+   5. STORYBOOK RESTART CONFIRMATION MODAL (MAP & COMBAT, ITEM #3)
+   -------------------------------------------------------------------------- */
+.confirm-restart-backdrop {
+  z-index: 145;
+  background: rgba(16, 9, 32, 0.68);
+  backdrop-filter: blur(5px);
+}
+
+.confirm-restart-modal {
+  position: relative;
+  width: min(440px, 92vw);
+  padding: 24px 24px 22px;
+  text-align: center;
+  background: linear-gradient(180deg, #fffdf7 0%, #f8ebd3 100%);
+  border: 3.8px solid #2b163e;
+  border-radius: 26px;
+  box-shadow:
+    inset 0 0 0 5px #fffaf0,
+    inset 0 0 0 7.2px rgba(217, 134, 48, 0.38),
+    0 9px 0 #180c2c,
+    0 24px 52px rgba(10, 4, 22, 0.62);
+  color: #2b163e;
+  overflow: visible;
+}
+
+.confirm-restart-close {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #fffdf7;
+  border: 2.4px solid #2b163e;
+  box-shadow: 0 2.5px 0 #2b163e;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.34, 1.75, 0.64, 1), background 0.16s ease;
+}
+
+.confirm-restart-close:hover {
+  transform: scale(1.12) rotate(90deg);
+  background: #ffdf75;
+}
+
+.confirm-restart-medallion {
+  width: 60px;
+  height: 60px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 34% 28%, #fff6c2 0%, #f6bc48 60%, #c96f22 100%);
+  border: 3px solid #2b163e;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.78),
+    0 4px 0 #2b163e,
+    0 10px 22px rgba(196, 108, 30, 0.34);
+}
+
+.confirm-restart-eyebrow {
+  display: inline-block;
+  padding: 2.5px 10px;
+  border-radius: 999px;
+  background: #fff2cc;
+  border: 1.8px solid #2b163e;
+  font-family: var(--font-display, 'DynaPuff', sans-serif);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #8f4712;
+  text-transform: uppercase;
+}
+
+.confirm-restart-title {
+  margin: 9px 0 8px;
+  font-family: var(--font-whimsy, 'DynaPuff', sans-serif);
+  font-size: 25px;
+  line-height: 1.12;
+  color: #2b163e;
+  text-shadow: 0 2px 0 #ffe28c;
+}
+
+.confirm-restart-desc {
+  margin: 0 0 18px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-weight: 700;
+  color: #4f3a69;
+}
+
+.confirm-restart-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  flex-wrap: wrap;
+}
+
+.confirm-btn-cancel,
+.confirm-btn-accept {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 132px;
+  padding: 10px 18px;
+  border-radius: 15px;
+  border: 2.8px solid #2b163e;
+  font-family: var(--font-display, 'DynaPuff', sans-serif);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    transform 0.2s cubic-bezier(0.34, 1.75, 0.64, 1),
+    box-shadow 0.2s ease,
+    filter 0.16s ease;
+}
+
+.confirm-btn-cancel {
+  background: linear-gradient(180deg, #fffdf8 0%, #efe1c4 100%);
+  color: #2b163e;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    0 4px 0 #2b163e;
+}
+
+.confirm-btn-cancel:hover {
+  transform: translateY(-2px) scale(1.03);
+  background: linear-gradient(180deg, #ffffff 0%, #f8ebd0 100%);
+  box-shadow: 0 6px 0 #2b163e;
+}
+
+.confirm-btn-accept {
+  background: linear-gradient(180deg, #f25565 0%, #cf263e 60%, #9c162d 100%);
+  color: #fffdf7;
+  text-shadow: 0 1.5px 0 rgba(43, 14, 34, 0.72);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 214, 220, 0.45),
+    0 4px 0 #2b163e,
+    0 8px 18px rgba(176, 28, 56, 0.3);
+}
+
+.confirm-btn-accept:hover {
+  transform: translateY(-2.5px) scale(1.045);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 230, 235, 0.68),
+    0 6px 0 #2b163e,
+    0 0 18px rgba(255, 204, 88, 0.78);
+}
+
+.confirm-btn-cancel:active,
+.confirm-btn-accept:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow: 0 1.5px 0 #2b163e;
+}
+
+/* --------------------------------------------------------------------------
+   6. TOP-RIGHT CAMPAIGN VICTORY TROPHY NOTIFICATION PILL & UNFURLING MODAL
+   -------------------------------------------------------------------------- */
+@keyframes trophyHaloPulse {
+  0%, 100% {
+    opacity: 0.52;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 0.96;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes trophyDotBounce {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  45% {
+    transform: translateY(-4px) scale(1.16);
+  }
+}
+
+@keyframes trophyBackdropIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes trophyBackdropOut {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@keyframes campaignTrophyUnfurl {
+  0% {
+    opacity: 0;
+    transform: translateY(22px) scale(0.84, 0.72);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-4px) scale(1.02, 1.03);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes campaignTrophyFold {
+  0% {
+    opacity: 1;
+    transform: translateY(0) scale(1, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.86, 0.78);
+  }
+}
+
+@keyframes trophySparkTwinkle {
+  0%, 100% {
+    transform: scale(0.84) rotate(-8deg);
+    opacity: 0.78;
+  }
+  50% {
+    transform: scale(1.16) rotate(12deg);
+    opacity: 1;
+  }
+}
+
+.map-trophy-notif-btn {
+  position: fixed;
+  top: 16px;
+  right: 18px;
+  z-index: 34;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 7px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #4b2078 0%, #6d2e9e 54%, #3c1763 100%);
+  border: 3px solid #2b163e;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 232, 152, 0.42),
+    inset 0 0 0 2px rgba(255, 207, 86, 0.72),
+    0 4.5px 0 #2b163e,
+    0 12px 28px rgba(34, 12, 64, 0.44),
+    0 0 20px rgba(255, 207, 86, 0.48);
+  color: #fffdf7;
+  cursor: pointer;
+  overflow: visible;
+  transition:
+    transform 0.22s cubic-bezier(0.34, 1.75, 0.64, 1),
+    box-shadow 0.22s ease;
+}
+
+.map-trophy-notif-btn::before {
+  content: '';
+  position: absolute;
+  inset: 3.5px;
+  border-radius: 999px;
+  border: 1.3px dashed rgba(255, 224, 118, 0.58);
+  pointer-events: none;
+}
+
+.map-trophy-notif-btn:hover {
+  transform: translateY(-2.5px) scale(1.045);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 240, 178, 0.68),
+    inset 0 0 0 2.2px rgba(255, 220, 108, 0.95),
+    0 6.5px 0 #2b163e,
+    0 16px 32px rgba(34, 12, 64, 0.5),
+    0 0 26px rgba(255, 214, 92, 0.82);
+}
+
+.map-trophy-notif-btn:active {
+  transform: translateY(2px) scale(0.97);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 207, 86, 0.78),
+    0 1.5px 0 #2b163e;
+}
+
+.map-trophy-notif-btn:focus-visible {
+  outline: 3px solid #ffdf66;
+  outline-offset: 2px;
+}
+
+.trophy-notif-halo {
+  position: absolute;
+  inset: -6px;
+  border-radius: 999px;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 224, 108, 0.42) 0%,
+    rgba(255, 198, 64, 0.14) 55%,
+    rgba(255, 198, 64, 0) 78%
+  );
+  pointer-events: none;
+  z-index: -1;
+  animation: trophyHaloPulse 2.2s ease-in-out infinite;
+}
+
+.trophy-notif-medallion {
+  position: relative;
+  z-index: 1;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 34% 26%, #fff8c8 0%, #ffd04f 58%, #d48318 100%);
+  border: 2.4px solid #2b163e;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.85),
+    0 0 12px rgba(255, 218, 96, 0.75);
+  transition: transform 0.28s cubic-bezier(0.34, 1.75, 0.64, 1);
+}
+
+.map-trophy-notif-btn:hover .trophy-notif-medallion {
+  transform: rotate(-8deg) scale(1.1);
+}
+
+.trophy-notif-copy {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.16;
+  text-align: left;
+  padding-right: 2px;
+}
+
+.trophy-notif-eyebrow {
+  font-family: var(--font-display, 'DynaPuff', sans-serif);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: #ffe270;
+  text-shadow: 0 1.5px 0 rgba(28, 10, 48, 0.82);
+  white-space: nowrap;
+}
+
+.trophy-notif-sub {
+  font-family: var(--font-body, 'Mali', sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fffaf0;
+  opacity: 0.94;
+  white-space: nowrap;
+}
+
+.trophy-notif-dot {
+  position: absolute;
+  top: -4px;
+  right: 4px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, #ffe682 0%, #eb324e 62%, #a8152e 100%);
+  border: 2.2px solid #2b163e;
+  box-shadow: 0 0 10px rgba(255, 214, 92, 0.85);
+  animation: trophyDotBounce 1.15s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Campaign Victory Trophy Modal Backdrop & Unfurling Royal Parchment Card */
+.campaign-trophy-backdrop {
+  z-index: 140;
+  background: radial-gradient(
+    circle at 50% 42%,
+    rgba(56, 22, 92, 0.62) 0%,
+    rgba(16, 8, 34, 0.78) 100%
+  );
+  backdrop-filter: blur(6px);
+}
+
+.campaign-trophy-backdrop.is-opening {
+  animation: trophyBackdropIn 0.24s ease-out both;
+}
+
+.campaign-trophy-backdrop.is-closing {
+  animation: trophyBackdropOut 0.22s ease-in both;
+  pointer-events: none;
+}
+
+.campaign-trophy-modal {
+  position: relative;
+  width: min(560px, 94vw);
+  max-height: calc(100vh - 44px);
+  padding: 50px 26px 24px;
+  text-align: center;
+  background: linear-gradient(180deg, #fffef9 0%, #faedd4 62%, #f3dfb8 100%);
+  border: 4px solid #2b163e;
+  border-radius: 28px;
+  box-shadow:
+    inset 0 0 0 5px #fffaf0,
+    inset 0 0 0 7.5px rgba(217, 148, 44, 0.44),
+    0 10px 0 #1b0d30,
+    0 28px 64px rgba(10, 4, 24, 0.68),
+    0 0 42px rgba(255, 214, 102, 0.28);
+  color: #2b163e;
+  overflow: visible;
+  transform-origin: center top;
+}
+
+.campaign-trophy-modal::before {
+  content: '';
+  position: absolute;
+  inset: 11px;
+  border-radius: 19px;
+  border: 1.6px dashed rgba(196, 128, 30, 0.48);
+  pointer-events: none;
+}
+
+.campaign-trophy-modal.is-opening {
+  animation: campaignTrophyUnfurl 0.38s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+.campaign-trophy-modal.is-closing {
+  animation: campaignTrophyFold 0.22s cubic-bezier(0.45, 0, 0.55, 1) both;
+}
+
+/* Pinned Crimson-Gold Wax-Seal Close Button */
+.campaign-trophy-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #ff8296 0%, #d92642 64%, #94142b 100%);
+  border: 2.6px solid #2b163e;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 232, 236, 0.62),
+    0 3px 0 #2b163e,
+    0 0 0 2.5px rgba(255, 214, 102, 0.65);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition:
+    transform 0.2s cubic-bezier(0.34, 1.75, 0.64, 1),
+    filter 0.16s ease;
+}
+
+.campaign-trophy-close svg path {
+  fill: #fffdf7;
+  stroke: #fffdf7;
+}
+
+.campaign-trophy-close:hover {
+  transform: scale(1.14) rotate(90deg);
+  filter: brightness(1.08);
+}
+
+/* Floating Golden Jeweled Crown Crest Emblem */
+.campaign-trophy-crest {
+  position: absolute;
+  top: -40px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 96px;
+  height: 82px;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.trophy-crest-medallion {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 32% 26%, #fff9cf 0%, #ffd252 52%, #c97316 100%);
+  border: 3.6px solid #2b163e;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.85),
+    inset 0 -4px 0 rgba(138, 66, 10, 0.42),
+    0 5px 0 #2b163e,
+    0 12px 26px rgba(43, 22, 62, 0.42),
+    0 0 24px rgba(255, 214, 96, 0.72);
+}
+
+.trophy-crest-spark {
+  position: absolute;
+  animation: trophySparkTwinkle 2.1s ease-in-out infinite;
+}
+
+.trophy-crest-spark.s1 {
+  top: 2px;
+  left: -4px;
+}
+
+.trophy-crest-spark.s2 {
+  bottom: 8px;
+  right: -4px;
+  animation-delay: 0.75s;
+}
+
+/* Royal Curved Ribbon Banner */
+.campaign-trophy-ribbon-wrap {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  margin: 2px auto 12px;
+}
+
+.campaign-trophy-ribbon {
+  position: relative;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 22px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #df2d49 0%, #b51b38 62%, #87122b 100%);
+  border: 3px solid #2b163e;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 214, 222, 0.48),
+    inset 0 0 0 2px rgba(255, 214, 102, 0.56),
+    0 4px 0 #2b163e,
+    0 10px 20px rgba(72, 14, 34, 0.34);
+  font-family: var(--font-whimsy, 'DynaPuff', sans-serif);
+  font-size: clamp(14.5px, 2.2vw, 18.5px);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: #fff9e6;
+  text-shadow: 0 2px 0 rgba(43, 12, 34, 0.82);
+}
+
+.campaign-trophy-ribbon::before,
+.campaign-trophy-ribbon::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  width: 24px;
+  height: 28px;
+  background: linear-gradient(180deg, #b51b38 0%, #781028 100%);
+  border: 2.6px solid #2b163e;
+  z-index: -1;
+}
+
+.campaign-trophy-ribbon::before {
+  left: -16px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 36% 50%);
+}
+
+.campaign-trophy-ribbon::after {
+  right: -16px;
+  clip-path: polygon(0 0, 100% 0, 64% 50%, 100% 100%, 0 100%);
+}
+
+.campaign-trophy-desc {
+  position: relative;
+  z-index: 1;
+  margin: 0 auto 16px;
+  max-width: 468px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  font-weight: 700;
+  color: #4b3566;
+}
+
+/* Five Conquered-Region Miniature Crest Badges */
+.campaign-region-crests {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0 0 18px;
+}
+
+.region-crest-badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 5px 8px;
+  border-radius: 16px;
+  border: 2.4px solid #2b163e;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.65),
+    0 3.5px 0 #2b163e;
+  color: #2b163e;
+  transition: transform 0.2s cubic-bezier(0.34, 1.75, 0.64, 1);
+}
+
+.region-crest-badge:hover {
+  transform: translateY(-3px);
+}
+
+.region-crest-badge.rc-w1 {
+  background: linear-gradient(180deg, #e7ffde 0%, #b5f0a3 100%);
+}
+
+.region-crest-badge.rc-w2 {
+  background: linear-gradient(180deg, #fff3d6 0%, #f5cb78 100%);
+}
+
+.region-crest-badge.rc-w3 {
+  background: linear-gradient(180deg, #ebf6ff 0%, #f5c696 100%);
+}
+
+.region-crest-badge.rc-w4 {
+  background: linear-gradient(180deg, #dffdf8 0%, #d4beff 100%);
+}
+
+.region-crest-badge.rc-w5 {
+  background: linear-gradient(180deg, #f3e6ff 0%, #c89eff 100%);
+}
+
+.rc-icon-ring {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #fffdf7;
+  border: 2.2px solid #2b163e;
+  box-shadow: 0 2px 0 rgba(43, 22, 62, 0.22);
+}
+
+.rc-check {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #36c989;
+  border: 1.8px solid #2b163e;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+}
+
+.region-crest-badge strong {
+  font-family: var(--font-display, 'DynaPuff', sans-serif);
+  font-size: 10.5px;
+  line-height: 1.15;
+  color: #2b163e;
+}
+
+.region-crest-badge small {
+  font-size: 9.5px;
+  font-weight: 800;
+  color: #5b4378;
+}
+
+.campaign-trophy-actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.campaign-trophy-restart-cta {
+  max-width: 360px;
+}
+
+/* --------------------------------------------------------------------------
+   7. NON-CLICKABLE CINEMATIC VELVET MARQUEE RIBBON (DEPARTURE BANNER, ITEM #9)
+   -------------------------------------------------------------------------- */
+@keyframes departureRibbonIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -14px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+@keyframes depSteamPuff {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.45);
+  }
+  28% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-11px, -11px) scale(1.25);
+  }
+}
+
+@keyframes depRailGlide {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 36px 0;
+  }
+}
+
+.papercraft-world-root .world-departure-toast {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  bottom: auto;
+  transform: translateX(-50%);
+  z-index: 35;
+  pointer-events: none;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 22px 11px 16px;
+  border-radius: 3px;
+  background: linear-gradient(
+    180deg,
+    rgba(38, 21, 74, 0.90) 0%,
+    rgba(24, 12, 50, 0.92) 100%
+  );
+  border: none;
+  border-top: 1.6px solid rgba(255, 214, 102, 0.85);
+  border-bottom: 1.6px solid rgba(255, 214, 102, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 245, 200, 0.24),
+    inset 0 -1px 0 rgba(255, 214, 102, 0.18),
+    0 10px 26px rgba(14, 6, 32, 0.38);
+  backdrop-filter: blur(6px);
+  color: #fffdf6;
+  animation: departureRibbonIn 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Tapered Swallowtail Velvet Ribbon Wings */
+.papercraft-world-root .world-departure-toast .dep-wing {
+  position: absolute;
+  top: -1.6px;
+  bottom: -1.6px;
+  width: 22px;
+  background: linear-gradient(
+    180deg,
+    rgba(34, 18, 66, 0.88) 0%,
+    rgba(22, 10, 44, 0.90) 100%
+  );
+  border-top: 1.6px solid rgba(255, 214, 102, 0.72);
+  border-bottom: 1.6px solid rgba(255, 214, 102, 0.72);
+  pointer-events: none;
+}
+
+.papercraft-world-root .world-departure-toast .dep-wing-left {
+  left: -21px;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 46% 50%);
+}
+
+.papercraft-world-root .world-departure-toast .dep-wing-right {
+  right: -21px;
+  clip-path: polygon(0 0, 100% 0, 54% 50%, 100% 100%, 0 100%);
+}
+
+.papercraft-world-root .world-departure-toast .dep-train-badge {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(
+    circle at 35% 30%,
+    rgba(255, 224, 120, 0.32) 0%,
+    rgba(255, 198, 72, 0.10) 70%,
+    rgba(255, 198, 72, 0) 100%
+  );
+  border: 1.4px solid rgba(255, 214, 102, 0.56);
+}
+
+.papercraft-world-root .world-departure-toast .dep-steam-puffs {
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  pointer-events: none;
+}
+
+.papercraft-world-root .world-departure-toast .dep-steam-ring {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  border: 1.3px solid rgba(255, 244, 206, 0.85);
+  background: rgba(255, 250, 232, 0.25);
+  animation: depSteamPuff 1.25s ease-out infinite;
+}
+
+.papercraft-world-root .world-departure-toast .dep-steam-ring.r2 {
+  animation-delay: 0.42s;
+  width: 5px;
+  height: 5px;
+}
+
+.papercraft-world-root .world-departure-toast .dep-steam-ring.r3 {
+  animation-delay: 0.84s;
+  width: 4.5px;
+  height: 4.5px;
+}
+
+.papercraft-world-root .world-departure-toast .dep-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.2;
+}
+
+.papercraft-world-root .world-departure-toast .dep-eyebrow {
+  font-family: var(--font-display, 'DynaPuff', sans-serif);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: #ffd86b;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.papercraft-world-root .world-departure-toast .dep-destination {
+  font-family: var(--font-display, 'DynaPuff', sans-serif);
+  font-size: 13.8px;
+  font-weight: 700;
+  color: #fffdf6;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+
+/* Delicate Animated Golden Dotted Railway Progress Shimmer */
+.papercraft-world-root .world-departure-toast .dep-rail-track {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 3.5px;
+  height: 2.5px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: rgba(255, 214, 102, 0.16);
+}
+
+.papercraft-world-root .world-departure-toast .dep-rail-shimmer {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-image: repeating-linear-gradient(
+    90deg,
+    rgba(255, 224, 118, 0.92) 0 6px,
+    rgba(255, 224, 118, 0.12) 6px 12px
+  );
+  background-size: 36px 100%;
+  animation: depRailGlide 0.9s linear infinite;
+}
+
+/* --------------------------------------------------------------------------
+   8. RESPONSIVE TUNING (COMPACT SCREENS & SHORT VIEWPORTS)
+   -------------------------------------------------------------------------- */
+@media (max-width: 1320px) {
+  .map-trophy-notif-btn {
+    top: 74px;
+    right: 18px;
+  }
+}
+
+@media (max-width: 1080px) {
+  .world-floating-topbar.ludoria-dynamic-island {
+    flex-wrap: wrap;
+    border-radius: 26px;
+    padding: 6px 10px;
+    gap: 7px 9px;
+  }
+
+  .world-floating-topbar.ludoria-dynamic-island::before {
+    border-radius: 22px;
+  }
+
+  .ludoria-island-divider {
+    display: none;
+  }
+
+  .ludoria-island-actions {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .papercraft-world-root .world-departure-toast {
+    top: 118px;
+  }
+}
+
+@media (max-width: 600px) {
+  .campaign-region-crests {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-height: 780px) {
+  .papercraft-world-root .world-popin-card {
+    top: 76px !important;
+    max-height: calc(100vh - 282px) !important;
+  }
+
+  .papercraft-world-root .world-popin-card.has-resume-dock {
+    max-height: calc(100vh - 332px) !important;
+  }
+
+  .papercraft-world-root .world-popin-card .showcase-portrait-frame,
+  .papercraft-world-root .world-popin-card .showcase-chibi-canvas {
+    height: 138px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island-stat-heart:hover .island-heart-gem svg,
+  .trophy-notif-halo,
+  .trophy-notif-dot,
+  .trophy-crest-spark,
+  .papercraft-world-root .world-departure-toast .dep-steam-ring,
+  .papercraft-world-root .world-departure-toast .dep-rail-shimmer {
+    animation: none;
+  }
+  .island-btn-reset:hover .island-charm-icon {
+    transform: scale(1.06);
+  }
+}

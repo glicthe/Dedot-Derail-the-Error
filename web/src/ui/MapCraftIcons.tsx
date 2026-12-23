@@ -1,5 +1,5 @@
 /**
- * Koleksi Ikon Vektor Storybook Enamel-Pin 100% Buatan Kode — "Dedot: Derail the Error"
+ * Koleksi Ikon Vektor Storybook Enamel-Pin 100% Buatan Kode · "Dedot: Derail the Error"
  *
  * ZERO emoji / ZERO dingbat sistem! Seluruh ikon memakai garis tinta `#2b163e` tegas
  * dengan isian multi-tona emas hangat (`#ffcf56`), merah kerajaan (`#eb324e`),
@@ -690,7 +690,7 @@ export const IconWorldMap: React.FC<CraftIconProps> = ({ size = 17, className })
   </svg>
 );
 
-/** Lencana andalan Lokasi Dedot — kompas kuningan berbidik membingkai siluet lokomotif merah */
+/** Lencana andalan Lokasi Dedot: kompas kuningan berbidik membingkai siluet lokomotif merah */
 export const IconLocateDedot: React.FC<CraftIconProps> = ({ size = 26, className }) => (
   <svg
     width={size}
@@ -943,7 +943,7 @@ export const IconArrowGo: React.FC<CraftIconProps> = ({ size = 16, className }) 
   </svg>
 );
 
-/** Bioma W1 — Padang Mainan: bukit zamrud cerah, matahari emas, pohon dongeng & pondok merah mini */
+/** Bioma W1 · Padang Mainan: bukit zamrud cerah, matahari emas, pohon dongeng & pondok merah mini */
 export const IconBiomeMeadow: React.FC<CraftIconProps> = ({ size = 22, className }) => (
   <svg
     width={size}
@@ -1002,7 +1002,7 @@ export const IconBiomeMeadow: React.FC<CraftIconProps> = ({ size = 22, className
   </svg>
 );
 
-/** Bioma W2 — Kincir & Gurun: kincir angin kayu berlayar emas, tebing ngarai merah & kaktus sabana */
+/** Bioma W2 · Kincir & Gurun: kincir angin kayu berlayar emas, tebing ngarai merah & kaktus sabana */
 export const IconBiomeCanyon: React.FC<CraftIconProps> = ({ size = 22, className }) => (
   <svg
     width={size}
@@ -1072,7 +1072,7 @@ export const IconBiomeCanyon: React.FC<CraftIconProps> = ({ size = 22, className
   </svg>
 );
 
-/** Bioma W3 — Salju & Maple: puncak gunung salju biru-es berdampingan dengan daun maple gugur */
+/** Bioma W3 · Salju & Maple: puncak gunung salju biru-es berdampingan dengan daun maple gugur */
 export const IconBiomeSnowMaple: React.FC<CraftIconProps> = ({ size = 22, className }) => (
   <svg
     width={size}
@@ -1132,7 +1132,7 @@ export const IconBiomeSnowMaple: React.FC<CraftIconProps> = ({ size = 22, classN
   </svg>
 );
 
-/** Bioma W4 — Laguna & Senja: mentari senja ungu-koral, ombak toska bergulung & kipas karang */
+/** Bioma W4 · Laguna & Senja: mentari senja ungu-koral, ombak toska bergulung & kipas karang */
 export const IconBiomeLagoon: React.FC<CraftIconProps> = ({ size = 22, className }) => (
   <svg
     width={size}
@@ -1193,7 +1193,7 @@ export const IconBiomeLagoon: React.FC<CraftIconProps> = ({ size = 22, className
   </svg>
 );
 
-/** Bioma W5 — Puncak Kristal: gugusan tiga menara kristal kecubung berfaset & bintang emas */
+/** Bioma W5 · Puncak Kristal: gugusan tiga menara kristal kecubung berfaset & bintang emas */
 export const IconBiomeCrystal: React.FC<CraftIconProps> = ({ size = 22, className }) => (
   <svg
     width={size}
@@ -1561,3 +1561,144 @@ export const MapCompassRose: React.FC<MapCompassRoseProps> = ({
     </svg>
   );
 };
+
+// ============================================================================
+// IKON KUSTOM TAMBAHAN UNTUK COMBAT TOPBAR, SAVE MODAL, HINT & OUTCOME (ZERO EMOJI!)
+// ============================================================================
+
+/** Gulungan perkamen kalkulus & sempoa kuningan: tombol Akademik / Bukti Numerik */
+export const IconScrollAbacus: React.FC<CraftIconProps> = ({ size = 20, className }) => (
+  <svg width={size} height={size} viewBox="0 0 28 28" fill="none" className={iconClass(className)} aria-hidden="true">
+    <rect x="4" y="5" width="20" height="18" rx="4" fill="#fff6de" stroke={INK} strokeWidth="2.1" />
+    <rect x="3" y="4" width="22" height="4.8" rx="2.4" fill="#ffcf56" stroke={INK} strokeWidth="1.9" />
+    <circle cx="9.5" cy="6.4" r="1.7" fill="#e84a5f" stroke={INK} strokeWidth="1.1" />
+    <circle cx="14" cy="6.4" r="1.7" fill="#46b5f5" stroke={INK} strokeWidth="1.1" />
+    <circle cx="18.5" cy="6.4" r="1.7" fill="#42d69a" stroke={INK} strokeWidth="1.1" />
+    <path d="M9.5 12.2 H18.5 L13.2 16 L18.5 19.6 H9.5" stroke="#c92e4b" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/** Roda gigi kembar emas & merah muda: tombol Pengaturan */
+export const IconGearPair: React.FC<CraftIconProps> = ({ size = 20, className }) => (
+  <svg width={size} height={size} viewBox="0 0 28 28" fill="none" className={iconClass(className)} aria-hidden="true">
+    <g stroke={INK} strokeWidth="1.8" strokeLinejoin="round">
+      <path d="M10.5 4.2 L12.3 4.2 L12.8 6.3 A5.3 5.3 0 0 1 14.5 7 L16.3 5.8 L17.6 7.1 L16.4 8.9 A5.3 5.3 0 0 1 17.1 10.6 L19.2 11.1 L19.2 12.9 L17.1 13.4 A5.3 5.3 0 0 1 16.4 15.1 L17.6 16.9 L16.3 18.2 L14.5 17 A5.3 5.3 0 0 1 12.8 17.7 L12.3 19.8 L10.5 19.8 L10 17.7 A5.3 5.3 0 0 1 8.3 17 L6.5 18.2 L5.2 16.9 L6.4 15.1 A5.3 5.3 0 0 1 5.7 13.4 L3.6 12.9 L3.6 11.1 L5.7 10.6 A5.3 5.3 0 0 1 6.4 8.9 L5.2 7.1 L6.5 5.8 L8.3 7 A5.3 5.3 0 0 1 10 6.3 Z" fill="#ffcf56" />
+      <circle cx="11.4" cy="12" r="2.7" fill="#fffdf7" />
+      <circle cx="20.4" cy="19.6" r="4.6" fill="#ff85a8" />
+      <circle cx="20.4" cy="19.6" r="1.8" fill="#fffdf7" />
+    </g>
+  </svg>
+);
+
+/** Not musik madu-emas berkilau: tombol Musik Nyala */
+export const IconMusicNote: React.FC<CraftIconProps> = ({ size = 20, className }) => (
+  <svg width={size} height={size} viewBox="0 0 28 28" fill="none" className={iconClass(className)} aria-hidden="true">
+    <path d="M12 20 V7.2 L22.5 5.2 V17.5" stroke={INK} strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="M12 10.6 L22.5 8.6" stroke="#ffcf56" strokeWidth="2.4" strokeLinecap="round" />
+    <ellipse cx="9.2" cy="20.2" rx="4.2" ry="3.2" transform="rotate(-16 9.2 20.2)" fill="#ffcf56" stroke={INK} strokeWidth="2" />
+    <ellipse cx="19.7" cy="17.8" rx="4.2" ry="3.2" transform="rotate(-16 19.7 17.8)" fill="#ff85a8" stroke={INK} strokeWidth="2" />
+  </svg>
+);
+
+/** Not musik dibisukan dengan palang merah tegas: tombol Musik Bisu */
+export const IconMusicMuted: React.FC<CraftIconProps> = ({ size = 20, className }) => (
+  <svg width={size} height={size} viewBox="0 0 28 28" fill="none" className={iconClass(className)} aria-hidden="true">
+    <path d="M12 19.5 V7.5 L21.5 5.8 V17.2" stroke="#7d6e96" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+    <ellipse cx="9.4" cy="19.8" rx="3.8" ry="2.9" transform="rotate(-16 9.4 19.8)" fill="#c9bfd8" stroke={INK} strokeWidth="1.9" />
+    <ellipse cx="19" cy="17.5" rx="3.8" ry="2.9" transform="rotate(-16 19 17.5)" fill="#c9bfd8" stroke={INK} strokeWidth="1.9" />
+    <line x1="5" y1="5" x2="23" y2="23" stroke="#e0314b" strokeWidth="3.2" strokeLinecap="round" />
+    <line x1="5" y1="5" x2="23" y2="23" stroke={INK} strokeWidth="1.1" strokeLinecap="round" />
+  </svg>
+);
+
+/** Kunci putar kuningan melingkar: tombol Ulang Pertarungan / Ekspedisi */
+export const IconRewindKey: React.FC<CraftIconProps> = ({ size = 20, className }) => (
+  <svg width={size} height={size} viewBox="0 0 28 28" fill="none" className={iconClass(className)} aria-hidden="true">
+    <path d="M8 10.5 A7.8 7.8 0 1 1 7.2 17.8" stroke={INK} strokeWidth="4.6" strokeLinecap="round" />
+    <path d="M8 10.5 A7.8 7.8 0 1 1 7.2 17.8" stroke="#ffcf56" strokeWidth="2.4" strokeLinecap="round" />
+    <polygon points="4.5,6.2 12.2,9.8 6.4,14.2" fill="#ffcf56" stroke={INK} strokeWidth="1.8" strokeLinejoin="round" />
+    <circle cx="15" cy="14" r="3" fill="#fff4c4" stroke={INK} strokeWidth="1.7" />
+  </svg>
+);
+
+/** Bendera progres penjelajah merah-emas: Save Modal */
+export const IconFlagProgress: React.FC<CraftIconProps> = ({ size = 16, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={iconClass(className)} aria-hidden="true">
+    <line x1="6" y1="3.5" x2="6" y2="20.5" stroke={INK} strokeWidth="2.4" strokeLinecap="round" />
+    <path d="M6.8 4.8 L19.5 8.5 L6.8 13.4 Z" fill="#ee4b62" stroke={INK} strokeWidth="1.9" strokeLinejoin="round" />
+    <circle cx="6" cy="3.5" r="2" fill="#ffcf56" stroke={INK} strokeWidth="1.4" />
+  </svg>
+);
+
+/** Pedang mainan kayu bersilang: status Pertarungan Aktif di Save Modal */
+export const IconSwordCross: React.FC<CraftIconProps> = ({ size = 16, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={iconClass(className)} aria-hidden="true">
+    <path d="M5 19 L18.5 5.5 M19 19 L5.5 5.5" stroke={INK} strokeWidth="4.2" strokeLinecap="round" />
+    <path d="M5 19 L18.5 5.5 M19 19 L5.5 5.5" stroke="#d9e8ff" strokeWidth="2.1" strokeLinecap="round" />
+    <path d="M7.5 14 L10 16.5 M16.5 14 L14 16.5" stroke="#ffcf56" strokeWidth="2.8" strokeLinecap="round" />
+  </svg>
+);
+
+/** Jam saku kuningan mungil: stempel waktu Save Modal */
+export const IconClockMini: React.FC<CraftIconProps> = ({ size = 16, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={iconClass(className)} aria-hidden="true">
+    <circle cx="12" cy="13" r="8.2" fill="#fff6da" stroke={INK} strokeWidth="2" />
+    <rect x="10" y="2.5" width="4" height="2.6" rx="1" fill="#ffcf56" stroke={INK} strokeWidth="1.5" />
+    <path d="M12 13 V8.8 M12 13 L15.4 14.8" stroke={INK} strokeWidth="2.1" strokeLinecap="round" />
+    <circle cx="12" cy="13" r="1.4" fill="#e03b54" />
+  </svg>
+);
+
+/** Map folio krem terbuka: tombol Muat di Save Modal */
+export const IconFolderLoad: React.FC<CraftIconProps> = ({ size = 16, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={iconClass(className)} aria-hidden="true">
+    <path d="M3 7.5 C3 6.2 4 5.2 5.3 5.2 H9.6 L11.4 7.4 H18.7 C20 7.4 21 8.4 21 9.7 V17.5 C21 18.8 20 19.8 18.7 19.8 H5.3 C4 19.8 3 18.8 3 17.5 Z" fill="#ffd96e" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+    <path d="M3.5 11.2 H20.5" stroke={INK} strokeWidth="1.7" />
+  </svg>
+);
+
+/** Ikon tempat sampah mini: tombol Hapus Save */
+export const IconTrashBin: React.FC<CraftIconProps> = ({ size = 15, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={iconClass(className)} aria-hidden="true">
+    <path d="M5.5 7.5 H18.5 L17.3 19.5 C17.2 20.4 16.4 21 15.5 21 H8.5 C7.6 21 6.8 20.4 6.7 19.5 Z" fill="#ffb8c4" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+    <path d="M4 7.5 H20 M9.2 4.5 H14.8" stroke={INK} strokeWidth="2.1" strokeLinecap="round" />
+    <path d="M10 11 V17.5 M14 11 V17.5" stroke={INK} strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+);
+
+/** Mahkota emas kerajaan: Victory / Boss / Hero badge */
+export const IconCrownRoyal: React.FC<CraftIconProps> = ({ size = 22, className }) => (
+  <svg width={size} height={size} viewBox="0 0 32 28" fill="none" className={iconClass(className)} aria-hidden="true">
+    <path d="M4 22 L2.5 8.5 L10.5 14 L16 4.5 L21.5 14 L29.5 8.5 L28 22 Z" fill="#ffcf56" stroke={INK} strokeWidth="2.3" strokeLinejoin="round" />
+    <rect x="4" y="21.5" width="24" height="4" rx="2" fill="#e89e24" stroke={INK} strokeWidth="2" />
+    <circle cx="16" cy="15.8" r="2.6" fill="#e03150" stroke={INK} strokeWidth="1.4" />
+    <circle cx="8.6" cy="17" r="1.8" fill="#52c2ff" stroke={INK} strokeWidth="1.2" />
+    <circle cx="23.4" cy="17" r="1.8" fill="#4ee2b0" stroke={INK} strokeWidth="1.2" />
+  </svg>
+);
+
+/** Mahkota kardus retak miring: Game Over badge */
+export const IconCrownBroken: React.FC<CraftIconProps> = ({ size = 26, className }) => (
+  <svg width={size} height={size} viewBox="0 0 36 30" fill="none" className={iconClass(className)} aria-hidden="true">
+    <path d="M5 24 L3 10 L11.5 15 L15.5 6 L17.5 14 L15 24 Z" fill="#cfa072" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+    <path d="M19.5 24 L21 15 L23 7.5 L26.5 15.5 L33 11.5 L30.5 24 Z" fill="#b37f52" stroke={INK} strokeWidth="2.2" strokeLinejoin="round" />
+    <path d="M16.5 6 L19.2 13 L16.2 17.5 L19.5 25" stroke="#ff5c72" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
+/** Bohlam lentera bintang hangat: Hint Rekomendasi */
+export const IconSparkleBulb: React.FC<CraftIconProps> = ({ size = 18, className }) => (
+  <svg width={size} height={size} viewBox="0 0 26 26" fill="none" className={iconClass(className)} aria-hidden="true">
+    <path d="M13 3.5 C8.8 3.5 5.8 6.6 5.8 10.6 C5.8 13.1 7.2 15.1 9 16.5 V18.8 H17 V16.5 C18.8 15.1 20.2 13.1 20.2 10.6 C20.2 6.6 17.2 3.5 13 3.5 Z" fill="#ffe478" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+    <rect x="9.5" y="18.8" width="7" height="3.8" rx="1.6" fill="#d99626" stroke={INK} strokeWidth="1.8" />
+    <path d="M13 7.2 L14.1 10 L16.8 10.6 L14.1 11.4 L13 14.2 L11.9 11.4 L9.2 10.6 L11.9 10 Z" fill="#fffef5" />
+  </svg>
+);
+
+/** Perisai bintang kecil: badge Block / Perisai */
+export const IconShieldStar: React.FC<CraftIconProps> = ({ size = 16, className }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" className={iconClass(className)} aria-hidden="true">
+    <path d="M12 3 L19.5 6.2 V12.4 C19.5 16.8 16.2 20.2 12 21.6 C7.8 20.2 4.5 16.8 4.5 12.4 V6.2 Z" fill="#52c2ff" stroke={INK} strokeWidth="2" strokeLinejoin="round" />
+    <path d="M12 7.5 L13.4 10.8 L16.8 11.2 L14.1 13.4 L14.9 16.8 L12 14.9 L9.1 16.8 L9.9 13.4 L7.2 11.2 L10.6 10.8 Z" fill="#ffdf70" stroke={INK} strokeWidth="1.2" strokeLinejoin="round" />
+  </svg>
+);

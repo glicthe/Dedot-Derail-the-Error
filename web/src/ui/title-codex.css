@@ -1,0 +1,575 @@
+/* ==========================================================================
+   ROYAL ILLUSTRATED POP-UP CODEX - TitleScreen 6-Module Encyclopedia Modal
+   Physical theme: Royal plum velvet-leather cover, gilded filigree corners,
+   rotating golden astrolabe star crest, open storybook spread with 6 themed
+   illustrated module plates.
+   ========================================================================== */
+
+.codex-royal-backdrop {
+  background: radial-gradient(
+    circle at 50% 34%,
+    rgba(66, 32, 112, 0.56) 0%,
+    rgba(14, 7, 28, 0.84) 100%
+  );
+  backdrop-filter: blur(6px);
+  transition: opacity 0.22s ease;
+}
+
+.codex-royal-backdrop.phase-opening {
+  animation: codexBackdropIn 0.24s ease-out forwards;
+}
+
+.codex-royal-backdrop.phase-closing {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes codexBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ==================== OUTER ROYAL CODEX SHELL ==================== */
+
+.storybook-modal.royal-codex-modal {
+  position: relative;
+  width: min(872px, 95vw);
+  max-height: min(88vh, 748px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden !important;
+  padding: 0 !important;
+  border-radius: 26px;
+  border: 4px solid #2b163e;
+  background: #fff9eb;
+  box-shadow:
+    0 12px 0 #140c24,
+    0 30px 64px rgba(8, 4, 20, 0.72),
+    0 0 36px rgba(255, 207, 86, 0.16);
+  transform-origin: center bottom;
+  will-change: transform, opacity;
+}
+
+.royal-codex-modal.phase-opening {
+  animation: codexCoverLiftIn 0.42s cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
+}
+
+.royal-codex-modal.phase-open {
+  opacity: 1;
+  transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1);
+}
+
+.royal-codex-modal.phase-closing {
+  animation: codexCoverFoldOut 0.22s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+  pointer-events: none;
+}
+
+@keyframes codexCoverLiftIn {
+  0% {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(13deg) translateY(24px) scale(0.9);
+  }
+  68% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(-1.8deg) translateY(-4px) scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes codexCoverFoldOut {
+  0% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(11deg) translateY(18px) scale(0.91);
+  }
+}
+
+/* ==================== PINNED ROYAL PLUM & GOLD FILIGREE HEADER ==================== */
+
+.codex-royal-header {
+  position: relative;
+  flex-shrink: 0;
+  z-index: 6;
+  padding: 18px 22px 17px;
+  background:
+    radial-gradient(circle at 18% 0%, rgba(255, 214, 102, 0.2) 0%, transparent 46%),
+    radial-gradient(circle at 86% 100%, rgba(168, 108, 255, 0.2) 0%, transparent 46%),
+    linear-gradient(180deg, #562f94 0%, #3a1c6d 56%, #240f4a 100%);
+  border-bottom: 3.6px solid #2b163e;
+  box-shadow:
+    inset 0 2.5px 0 rgba(255, 232, 166, 0.28),
+    inset 0 -3px 0 rgba(255, 207, 86, 0.56),
+    0 7px 16px rgba(18, 8, 34, 0.28);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* Stitched gold filigree inner frame */
+.codex-royal-header::before {
+  content: '';
+  position: absolute;
+  inset: 7px;
+  border-radius: 17px 17px 6px 6px;
+  border: 1.8px dashed rgba(255, 218, 118, 0.5);
+  pointer-events: none;
+}
+
+/* Sparkling golden corner filigree stars */
+.codex-filigree-corner {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  pointer-events: none;
+  z-index: 4;
+  animation: codexCornerTwinkle 2.8s ease-in-out infinite;
+}
+
+.codex-filigree-corner.cf-tl { top: 9px; left: 10px; animation-delay: 0s; }
+.codex-filigree-corner.cf-tr { top: 9px; right: 10px; animation-delay: 0.7s; }
+.codex-filigree-corner.cf-bl { bottom: 8px; left: 10px; animation-delay: 1.4s; }
+.codex-filigree-corner.cf-br { bottom: 8px; right: 10px; animation-delay: 2.1s; }
+
+@keyframes codexCornerTwinkle {
+  0%, 100% { opacity: 0.72; transform: scale(0.94); }
+  50% { opacity: 1; transform: scale(1.12); }
+}
+
+.codex-header-brand {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  min-width: 0;
+  padding-left: 8px;
+}
+
+/* Miniature animated rotating golden Astrolabe Star Crest */
+.codex-astrolabe-crest {
+  position: relative;
+  flex-shrink: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #4e2a88 0%, #27114f 68%, #160832 100%);
+  border: 3px solid #ffcf56;
+  box-shadow:
+    0 0 0 2.5px #2b163e,
+    0 4px 0 #140c24,
+    0 0 18px rgba(255, 207, 86, 0.42);
+  display: grid;
+  place-items: center;
+}
+
+.codex-astrolabe-svg {
+  width: 48px;
+  height: 48px;
+  display: block;
+}
+
+.codex-astro-ring-outer {
+  transform-origin: 24px 24px;
+  animation: codexAstrolabeSpin 18s linear infinite;
+}
+
+.codex-astro-ring-inner {
+  transform-origin: 24px 24px;
+  animation: codexAstrolabeSpinRev 12s linear infinite;
+}
+
+.codex-astro-star {
+  transform-origin: 24px 24px;
+  animation: codexStarPulse 2.6s ease-in-out infinite;
+}
+
+@keyframes codexAstrolabeSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes codexAstrolabeSpinRev {
+  from { transform: rotate(360deg); }
+  to { transform: rotate(0deg); }
+}
+
+@keyframes codexStarPulse {
+  0%, 100% { transform: scale(0.95); }
+  50% { transform: scale(1.1); }
+}
+
+.codex-header-titles {
+  min-width: 0;
+}
+
+.codex-eyebrow-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2.5px 11px;
+  margin-bottom: 5px;
+  border-radius: 999px;
+  background: rgba(20, 8, 42, 0.68);
+  border: 1.6px solid rgba(255, 214, 102, 0.72);
+  color: #ffe594;
+  font-family: var(--font-display, sans-serif);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.storybook-modal.codex-royal-modal .codex-royal-header h2,
+.codex-royal-header h2 {
+  margin: 0;
+  font-family: var(--font-whimsy, var(--font-display, sans-serif));
+  font-size: clamp(20px, 2.5vw, 26px);
+  line-height: 1.15;
+  color: #fff9e6 !important;
+  text-shadow:
+    0 2.5px 0 #180834,
+    0 0 14px rgba(255, 207, 86, 0.28);
+}
+
+/* Pinned ruby wax-seal close button */
+.codex-wax-close {
+  position: relative;
+  z-index: 8;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 3px solid #2b163e;
+  background: radial-gradient(circle at 34% 28%, #ff7a8d 0%, #dc2d49 62%, #9a152c 100%);
+  color: #fff9e8;
+  display: grid;
+  place-items: center;
+  box-shadow:
+    inset 0 0 0 2.6px rgba(255, 224, 134, 0.54),
+    0 4px 0 #140c24;
+  transition: transform 0.22s cubic-bezier(0.34, 1.75, 0.64, 1), filter 0.14s ease;
+}
+
+.codex-wax-close:hover {
+  transform: scale(1.13) rotate(12deg);
+  filter: brightness(1.07);
+}
+
+.codex-wax-close:active {
+  transform: scale(0.93) translateY(2px);
+  box-shadow:
+    inset 0 0 0 2.6px rgba(255, 224, 134, 0.54),
+    0 1.5px 0 #140c24;
+}
+
+/* ==================== CLIPPED ILLUSTRATED BOOK SPREAD SCROLL BODY ==================== */
+
+.codex-scroll-body {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 20px 22px 22px;
+  background-color: #fffaf0;
+  /* Warm illustrated-book paper + central book-binding spine shadow + subtle dot grain */
+  background-image:
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      transparent 46.8%,
+      rgba(104, 62, 30, 0.08) 48.8%,
+      rgba(43, 22, 62, 0.17) 50%,
+      rgba(104, 62, 30, 0.08) 51.2%,
+      transparent 53.2%,
+      transparent 100%
+    ),
+    radial-gradient(rgba(154, 108, 56, 0.13) 1px, transparent 1.2px),
+    linear-gradient(180deg, #fffdf7 0%, #faf0db 64%, #f2e0be 100%);
+  background-size: 100% 100%, 20px 20px, 100% 100%;
+  box-shadow: inset 0 12px 16px -10px rgba(32, 16, 56, 0.3);
+}
+
+/* ==================== 6 BESPOKE ILLUSTRATED MODULE CARDS ==================== */
+
+.codex-modules-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 15px 18px;
+}
+
+.codex-module-card {
+  --card-accent-a: #3dd69b;
+  --card-accent-b: #167a56;
+  --card-pill-bg: #dff9ee;
+  --card-pill-ink: #0f573d;
+  --card-glow: rgba(45, 198, 138, 0.34);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border-radius: 20px;
+  border: 3px solid #2b163e;
+  background: linear-gradient(180deg, #fffefb 0%, #faeed7 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.88),
+    0 5px 0 #2b163e,
+    0 10px 20px rgba(43, 22, 62, 0.12);
+  overflow: hidden;
+  transition:
+    transform 0.24s cubic-bezier(0.34, 1.65, 0.64, 1),
+    box-shadow 0.22s ease;
+  cursor: default;
+}
+
+.royal-codex-modal.phase-opening .codex-module-card {
+  animation: codexCardPopIn 0.44s cubic-bezier(0.22, 1.38, 0.36, 1) calc(0.06s + var(--card-i, 0) * 0.05s) both;
+}
+
+@keyframes codexCardPopIn {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.94);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Stitched inner inset border */
+.codex-module-card::before {
+  content: '';
+  position: absolute;
+  inset: 14px 6px 6px 6px;
+  border-radius: 13px;
+  border: 1.7px dashed rgba(132, 92, 52, 0.34);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.codex-module-card:hover {
+  transform: translateY(-4px) scale(1.015);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.94),
+    0 8px 0 #2b163e,
+    0 0 22px var(--card-glow),
+    0 14px 26px rgba(43, 22, 62, 0.18);
+  z-index: 3;
+}
+
+/* Top storybook color accent band */
+.codex-card-band {
+  height: 10px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--card-accent-a) 0%, var(--card-accent-b) 100%);
+  border-bottom: 2.4px solid #2b163e;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.36);
+}
+
+.codex-card-inner {
+  position: relative;
+  z-index: 2;
+  padding: 13px 15px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.codex-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Framed miniature SVG emblem medallion */
+.codex-emblem-frame {
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--card-accent-a) 0%, var(--card-accent-b) 100%);
+  border: 2.6px solid #2b163e;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 248, 224, 0.42),
+    0 3px 0 #2b163e;
+  display: grid;
+  place-items: center;
+  transition: transform 0.28s cubic-bezier(0.34, 1.75, 0.64, 1);
+}
+
+.codex-module-card:hover .codex-emblem-frame {
+  transform: rotate(-6deg) scale(1.09);
+}
+
+.codex-emblem-svg {
+  width: 36px;
+  height: 36px;
+  display: block;
+}
+
+.codex-card-heading {
+  min-width: 0;
+  flex: 1;
+}
+
+.codex-card-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+
+.codex-mod-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe588 0%, #f0b12a 100%);
+  border: 1.8px solid #2b163e;
+  color: #2b163e;
+  font-family: var(--font-display, sans-serif);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.codex-floor-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--card-pill-bg);
+  border: 1.6px solid rgba(43, 22, 62, 0.45);
+  color: var(--card-pill-ink);
+  font-family: var(--font-display, sans-serif);
+  font-size: 10.8px;
+  font-weight: 800;
+}
+
+.codex-module-card h3 {
+  margin: 0;
+  font-family: var(--font-whimsy, var(--font-display, sans-serif));
+  font-size: 16px;
+  line-height: 1.2;
+  color: #2b163e;
+}
+
+.codex-module-card p {
+  margin: 0;
+  padding-top: 2px;
+  font-size: 13px;
+  line-height: 1.44;
+  color: #4a3d61;
+  font-weight: 700;
+}
+
+/* ==================== 6 DISTINCT STORYBOOK COLOR THEMES ==================== */
+
+.codex-module-card.theme-emerald {
+  --card-accent-a: #4be3a8;
+  --card-accent-b: #18825b;
+  --card-pill-bg: #dff8ee;
+  --card-pill-ink: #0f573d;
+  --card-glow: rgba(45, 206, 146, 0.42);
+}
+
+.codex-module-card.theme-crimson {
+  --card-accent-a: #ff6b80;
+  --card-accent-b: #c7203d;
+  --card-pill-bg: #ffe3e8;
+  --card-pill-ink: #91132a;
+  --card-glow: rgba(232, 62, 92, 0.4);
+}
+
+.codex-module-card.theme-sapphire {
+  --card-accent-a: #62caff;
+  --card-accent-b: #1e6fb8;
+  --card-pill-bg: #dff2ff;
+  --card-pill-ink: #12487a;
+  --card-glow: rgba(68, 174, 245, 0.42);
+}
+
+.codex-module-card.theme-violet {
+  --card-accent-a: #b685ff;
+  --card-accent-b: #6432b5;
+  --card-pill-bg: #efe3ff;
+  --card-pill-ink: #471d8a;
+  --card-glow: rgba(154, 98, 245, 0.42);
+}
+
+.codex-module-card.theme-amber {
+  --card-accent-a: #ffcf56;
+  --card-accent-b: #cc7612;
+  --card-pill-bg: #fff1cc;
+  --card-pill-ink: #804706;
+  --card-glow: rgba(242, 168, 42, 0.44);
+}
+
+.codex-module-card.theme-bismuth {
+  --card-accent-a: #f279c9;
+  --card-accent-b: #4e2ca8;
+  --card-pill-bg: #f6e3ff;
+  --card-pill-ink: #5a1c7d;
+  --card-glow: rgba(212, 98, 224, 0.44);
+}
+
+/* Slim gilded plum bottom cover edge */
+.codex-bottom-binding {
+  flex-shrink: 0;
+  height: 10px;
+  background: linear-gradient(90deg, #2a1254 0%, #4e2a8c 50%, #2a1254 100%);
+  border-top: 2.6px solid #2b163e;
+  box-shadow: inset 0 1.8px 0 rgba(255, 207, 86, 0.56);
+}
+
+@media (max-width: 680px) {
+  .codex-scroll-body {
+    padding: 16px 14px 18px;
+    background-image:
+      radial-gradient(rgba(154, 108, 56, 0.12) 1px, transparent 1.2px),
+      linear-gradient(180deg, #fffdf7 0%, #faf0db 64%, #f2e0be 100%);
+    background-size: 20px 20px, 100% 100%;
+  }
+
+  .codex-modules-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .codex-royal-header {
+    padding: 15px 16px 14px;
+  }
+
+  .codex-astrolabe-crest {
+    width: 46px;
+    height: 46px;
+  }
+
+  .codex-astrolabe-svg {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .codex-royal-backdrop,
+  .royal-codex-modal,
+  .codex-module-card,
+  .codex-filigree-corner,
+  .codex-astro-ring-outer,
+  .codex-astro-ring-inner,
+  .codex-astro-star {
+    animation: none !important;
+    transition: none !important;
+  }
+}

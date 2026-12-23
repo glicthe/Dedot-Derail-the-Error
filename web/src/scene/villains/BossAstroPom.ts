@@ -1,5 +1,5 @@
 /**
- * Wilayah 5 FINAL BOSS — KONDUKTOR ASTRO-POM (`optimization_boss`)
+ * Wilayah 5 FINAL BOSS · KONDUKTOR ASTRO-POM (`optimization_boss`)
  * Puncak Gunung Kristal Ametis · "Dedot: Derail the Error"
  *
  * Inspired by Alloy Mechatron King Pom-Pom + LIVE Switching 5-Constellation

@@ -91,7 +91,7 @@ const TWO_PI = Math.PI * 2;
  * lush continuous scalloped embroidery track with zero detached fragments.
  */
 const CLOUD_RECIPES: CloudRecipe[] = [
-  // Variant 0: Royal Crown Cumulus (8 lobes — lofty central dome & lush scalloped belly)
+  // Variant 0: Royal Crown Cumulus (8 lobes: lofty central dome & lush scalloped belly)
   {
     lobes: [
       { cx: 192, cy: 84, r: 54 },
@@ -112,7 +112,7 @@ const CLOUD_RECIPES: CloudRecipe[] = [
       { cx: 236, cy: 124, r: 28, a0: 1.45, a1: 2.75 },
     ],
   },
-  // Variant 1: Sweeping Trade-Wind Cumulus (9 lobes — elongated wind-swept crest + trailing curls)
+  // Variant 1: Sweeping Trade-Wind Cumulus (9 lobes: elongated wind-swept crest + trailing curls)
   {
     lobes: [
       { cx: 152, cy: 82, r: 52 },
@@ -134,7 +134,7 @@ const CLOUD_RECIPES: CloudRecipe[] = [
       { cx: 244, cy: 128, r: 26, a0: 1.2, a1: 2.65 },
     ],
   },
-  // Variant 2: Plump Storybook Puffball (7 lobes — soaring west turret & plush round pillows)
+  // Variant 2: Plump Storybook Puffball (7 lobes: soaring west turret & plush round pillows)
   {
     lobes: [
       { cx: 174, cy: 78, r: 54 },
@@ -154,7 +154,7 @@ const CLOUD_RECIPES: CloudRecipe[] = [
       { cx: 222, cy: 132, r: 30, a0: 1.5, a1: 2.75 },
     ],
   },
-  // Variant 3: Twin-Peak Sky Galleon (8 lobes — dual asymmetric peaks bridged by a dipped saddle)
+  // Variant 3: Twin-Peak Sky Galleon (8 lobes: dual asymmetric peaks bridged by a dipped saddle)
   {
     lobes: [
       { cx: 134, cy: 84, r: 48 },
@@ -175,7 +175,7 @@ const CLOUD_RECIPES: CloudRecipe[] = [
       { cx: 248, cy: 128, r: 30, a0: 1.4, a1: 2.75 },
     ],
   },
-  // Variant 4: Breezy Crescent Cumulus (8 lobes — diagonal wind-tilted sweep)
+  // Variant 4: Breezy Crescent Cumulus (8 lobes: diagonal wind-tilted sweep)
   {
     lobes: [
       { cx: 212, cy: 78, r: 52 },
@@ -196,7 +196,7 @@ const CLOUD_RECIPES: CloudRecipe[] = [
       { cx: 248, cy: 124, r: 28, a0: 1.5, a1: 2.7 },
     ],
   },
-  // Variant 5: Grand Celestial Billow (9 lobes — broad triple-crowned majesty)
+  // Variant 5: Grand Celestial Billow (9 lobes: broad triple-crowned majesty)
   {
     lobes: [
       { cx: 190, cy: 76, r: 50 },
@@ -456,7 +456,7 @@ const embroideredCloudStampCache = new Map<number, HTMLCanvasElement>();
 
 /**
  * Builds & caches one of the 6 luxury contour-stitched embroidered cloud stamps (380×236).
- * Computed ONCE per variant — subsequent frames blit in ~0.04 ms via a single `drawImage`!
+ * Computed ONCE per variant: subsequent frames blit in ~0.04 ms via a single `drawImage`!
  */
 function getEmbroideredCloudStamp(variant: number): HTMLCanvasElement {
   const key = ((variant % CLOUD_RECIPES.length) + CLOUD_RECIPES.length) % CLOUD_RECIPES.length;
@@ -741,24 +741,52 @@ function evalFrontierScallopY(
   elapsed: number,
   activeStage: number,
 ): number {
-  // For Stage 5 only (activeStage === 4), gently lift the far outer ocean flanks so the
-  // Stage 4 lighthouse (x=585, y=472) & outer lagoon stay crystal clear while 100% of Stage 5
-  // (x=720..1960, plus all peaks & northern coast) stays deeply blanketed!
   let base = frontierY;
+
   if (activeStage === 4) {
-    if (x < 730) {
-      const t = Math.max(0, Math.min(1, (730 - x) / 360));
-      base -= t * t * (3 - 2 * t) * 78;
-    } else if (x > 1950) {
-      const t = Math.max(0, Math.min(1, (x - 1950) / 360));
-      base -= t * t * (3 - 2 * t) * 74;
+    // Sculpt Stage 5 Bismuth canopy into a royal cloud-crown: blankets 100% of Bismuth summit
+    // (s5_boss castle, nameplate, peaks, orreries) while arching UPWARD cleanly on both flanks
+    // (up to -95px over x=842 and x=1774) so BOTH Laksamana Koral & Lady Nocturne enjoy 110+ px open sky!
+    if (x < 1040) {
+      const t = Math.max(0, Math.min(1, (1040 - x) / 195));
+      base -= t * t * (3 - 2 * t) * 145;
+    } else if (x > 1620) {
+      const t = Math.max(0, Math.min(1, (x - 1620) / 160));
+      base -= t * t * (3 - 2 * t) * 145;
+    }
+    const macroWave = Math.sin(x * 0.0052 + elapsed * 0.22) * 9;
+    const midWave = Math.cos(x * 0.0118 - elapsed * 0.18) * 5;
+    const scallop = Math.abs(Math.sin(x * 0.0205 + elapsed * 0.13)) * 8 - 4;
+    return base + macroWave + midWave + scallop;
+  }
+
+  if (activeStage === 3) {
+    // Gently lift Stage 4 outer flanks over W3 Baron Glacius (x=632) & Polygra Hex (x=1966) spires
+    if (x < 760) {
+      const t = Math.max(0, Math.min(1, (760 - x) / 190));
+      base -= t * t * (3 - 2 * t) * 28;
+    } else if (x > 1840) {
+      const t = Math.max(0, Math.min(1, (x - 1840) / 180));
+      base -= t * t * (3 - 2 * t) * 28;
+    }
+    const macroWave = Math.sin(x * 0.0048 + elapsed * 0.22) * 13;
+    const midWave = Math.cos(x * 0.0112 - elapsed * 0.18) * 8;
+    const scallop = Math.abs(Math.sin(x * 0.0205 + elapsed * 0.13)) * 12 - 6;
+    return base + macroWave + midWave + scallop;
+  }
+
+  if (activeStage === 2) {
+    // Gently lift Stage 3 east flank over El Solario (x=2048, y=1068) while blanketing Polygra Hex (y=768)
+    if (x > 1780) {
+      const t = Math.max(0, Math.min(1, (x - 1780) / 260));
+      base -= t * t * (3 - 2 * t) * 48;
     }
   }
 
-  const macroWave = Math.sin(x * 0.0048 + elapsed * 0.22) * 19;
-  const midWave = Math.cos(x * 0.0112 - elapsed * 0.18) * 13;
+  const macroWave = Math.sin(x * 0.0048 + elapsed * 0.22) * 17;
+  const midWave = Math.cos(x * 0.0112 - elapsed * 0.18) * 11;
   // Convex billowing scallop arches bulging southward (natural cumulus hem!)
-  const scallop = Math.abs(Math.sin(x * 0.0205 + elapsed * 0.13)) * 20 - 10;
+  const scallop = Math.abs(Math.sin(x * 0.0205 + elapsed * 0.13)) * 16 - 8;
   return base + macroWave + midWave + scallop;
 }
 
@@ -798,13 +826,14 @@ export function drawLuxuryEmbroideredCloudFog(
   if (activeStage >= 5 || cloudOpacity <= 0.02) return;
 
   const opacity = Math.max(0, Math.min(1, cloudOpacity));
-  const frontierY = STAGE_FOG_SOUTH_FRONTIER_Y[activeStage + 1] ?? 375;
+  const frontierY = STAGE_FOG_SOUTH_FRONTIER_Y[activeStage + 1] ?? 296;
 
   // Quick vertical frustum check: if camera is completely south of the fog frontier, skip!
   if (minY > frontierY + 260) return;
 
   const mistStamp = getMistPuffStamp();
   const riseOffset = (1 - opacity) * 34;
+  const canopyTopY = -96;
 
   // ==========================================================================
   // LAYER A: Organic Island-Hugging Sculpted Cloud-Sea Canopy (ZERO rectangular sea wall!)
@@ -825,8 +854,8 @@ export function drawLuxuryEmbroideredCloudFog(
 
   const traceCanopyShape = () => {
     ctx.beginPath();
-    ctx.moveTo(xStart, 10);
-    ctx.lineTo(xEnd, 10);
+    ctx.moveTo(xStart, canopyTopY);
+    ctx.lineTo(xEnd, canopyTopY);
     ctx.lineTo(xEnd, hemPts[hemPts.length - 1][1]);
     for (let i = hemPts.length - 1; i >= 1; i--) {
       const [x1, y1] = hemPts[i];
@@ -844,11 +873,12 @@ export function drawLuxuryEmbroideredCloudFog(
   ctx.globalAlpha = opacity * 0.72;
   for (let i = 0; i < EXPANDED_ISLAND_CLOUD_POLY.length; i += 2) {
     const [ex, ey] = EXPANDED_ISLAND_CLOUD_POLY[i];
-    if (ey > frontierY + 24) continue;
+    const localHemY = evalFrontierScallopY(ex, frontierY, elapsed, activeStage) - riseOffset;
+    if (ey > localHemY + 10) continue;
     if (ex < minX - 180 || ex > maxX + 180 || ey < minY - 180 || ey > maxY + 180) continue;
-    const puffR = 96 + ((i * 23) % 34);
+    const puffR = activeStage === 4 ? 72 + ((i * 19) % 24) : 92 + ((i * 23) % 30);
     const swayX = Math.sin(elapsed * 0.34 + i * 0.65) * 9 - pointerNormX * 6;
-    ctx.drawImage(mistStamp, ex + swayX - puffR, ey - riseOffset - puffR * 0.85, puffR * 2, puffR * 1.7);
+    ctx.drawImage(mistStamp, ex + swayX - puffR, ey - riseOffset - puffR * 0.85, puffR * 2, puffR * 1.6);
   }
   ctx.restore();
 
@@ -859,36 +889,37 @@ export function drawLuxuryEmbroideredCloudFog(
 
   // A1. Soft grounded cloud-sea cast shadow tucked just beneath the scalloped hem
   ctx.save();
-  ctx.globalAlpha = opacity * 0.18;
+  ctx.globalAlpha = opacity * 0.16;
   ctx.fillStyle = '#2b163e';
   ctx.beginPath();
-  ctx.moveTo(xStart, 10);
-  ctx.lineTo(xEnd, 10);
+  ctx.moveTo(xStart, canopyTopY);
+  ctx.lineTo(xEnd, canopyTopY);
+  const shadowDrop = activeStage === 4 ? 11 : 14;
   for (let i = hemPts.length - 1; i >= 0; i--) {
     const [hx, hy] = hemPts[i];
     if (i === hemPts.length - 1) {
-      ctx.lineTo(hx + 10, hy + 16);
+      ctx.lineTo(hx + 8, hy + shadowDrop);
     } else {
       const [nx, ny] = hemPts[i + 1];
-      const mx = (hx + nx) * 0.5 + 10;
-      const my = (hy + ny) * 0.5 + 22;
-      ctx.quadraticCurveTo(nx + 10, ny + 16, mx, my);
+      const mx = (hx + nx) * 0.5 + 8;
+      const my = (hy + ny) * 0.5 + shadowDrop + 5;
+      ctx.quadraticCurveTo(nx + 8, ny + shadowDrop, mx, my);
     }
   }
-  ctx.lineTo(xStart, hemPts[0][1] + 16);
+  ctx.lineTo(xStart, hemPts[0][1] + shadowDrop);
   ctx.closePath();
   ctx.fill();
   ctx.restore();
 
-  // A2. Soft luminous feathered mist puffs smoothing the southern scalloped hem (only over island!)
+  // A2. Soft luminous feathered mist puffs smoothing the southern scalloped hem (hugging hem cleanly!)
   ctx.save();
-  ctx.globalAlpha = opacity * 0.82;
+  ctx.globalAlpha = opacity * 0.78;
   for (let i = 0; i < hemPts.length; i += 2) {
     const [hx, hy] = hemPts[i];
     if (hx < minX - 180 || hx > maxX + 180 || hy < minY - 160 || hy > maxY + 160) continue;
-    const puffR = 92 + ((i * 29) % 38);
-    const swayX = Math.sin(elapsed * 0.45 + i * 0.7) * 10 - pointerNormX * 6;
-    ctx.drawImage(mistStamp, hx + swayX - puffR, hy - puffR * 0.72, puffR * 2, puffR * 1.56);
+    const puffR = activeStage === 4 ? 62 + ((i * 19) % 22) : 78 + ((i * 25) % 28);
+    const swayX = Math.sin(elapsed * 0.45 + i * 0.7) * 9 - pointerNormX * 6;
+    ctx.drawImage(mistStamp, hx + swayX - puffR, hy - puffR * 0.96, puffR * 2, puffR * 1.38);
   }
   ctx.restore();
 
@@ -896,7 +927,7 @@ export function drawLuxuryEmbroideredCloudFog(
   ctx.save();
   ctx.globalAlpha = Math.min(1, opacity * 1.06);
   traceCanopyShape();
-  const canopyGrad = ctx.createLinearGradient(0, 20, 0, frontierY + 55);
+  const canopyGrad = ctx.createLinearGradient(0, -32, 0, frontierY + 45);
   canopyGrad.addColorStop(0.0, '#e8eefc');
   canopyGrad.addColorStop(0.28, '#f3f5ff');
   canopyGrad.addColorStop(0.68, '#fffdf7');
@@ -1042,6 +1073,8 @@ export function drawLuxuryEmbroideredCloudFog(
     if (mx < minX - 24 || mx > maxX + 24 || my < minY - 24 || my > maxY + 24) continue;
 
     const twinkle = 0.45 + 0.55 * Math.sin(elapsed * m.speed + m.phase);
+    const localHemY = evalFrontierScallopY(mx, frontierY, elapsed, activeStage) - riseOffset;
+    if (my > localHemY - 22) continue;
     ctx.globalAlpha = opacity * twinkle * 0.88;
     drawEmbroideredGoldStar(ctx, mx, my, m.r * (0.7 + 0.35 * twinkle), elapsed * 0.35 + m.phase);
   }
@@ -1578,10 +1611,10 @@ export class LivingWorldController {
     for (let i = 0; i < 14; i++) {
       const isSummit = i >= 10;
       const isWestLagoon = !isSummit && i % 2 === 0;
-      const minX = isSummit ? 930 : isWestLagoon ? 470 : 1380;
-      const maxX = isSummit ? 1820 : isWestLagoon ? 1280 : 2120;
-      const minY = isSummit ? Math.max(150, this.continentMinY + 35) : 345;
-      const maxY = isSummit ? 345 : 570;
+      const minX = isSummit ? 960 : isWestLagoon ? 470 : 1380;
+      const maxX = isSummit ? 1700 : isWestLagoon ? 1280 : 2120;
+      const minY = isSummit ? Math.max(76, this.continentMinY + 34) : 345;
+      const maxY = isSummit ? 265 : 570;
       const period = 5.0 + rng() * 4.2;
       this.particles.push({
         kind: 'firefly',
@@ -1776,7 +1809,7 @@ export class LivingWorldController {
     const fogHeavy = cloudOpacity > 0.78;
     const fogFrontierY =
       activeStage < 5 && cloudOpacity > 0.4
-        ? (STAGE_FOG_SOUTH_FRONTIER_Y[activeStage + 1] ?? 375)
+        ? (STAGE_FOG_SOUTH_FRONTIER_Y[activeStage + 1] ?? 296)
         : -9999;
 
     // 1. Rotating NW Lighthouse Searchlight Beam (warm sweeping maritime glow!)

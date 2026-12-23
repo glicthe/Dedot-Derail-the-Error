@@ -1,9 +1,9 @@
 /**
- * Entitas Volumetrik 2.5D — "Dedot: Derail the Error"
+ * Entitas Volumetrik 2.5D · "Dedot: Derail the Error"
  * Seluruh tokoh digambar secara prosedural dengan shading volumetrik lembut,
  * rim-light hangat, serta animasi penuh (idle, attack/cast, hurt, death + efek lebur bara-emas).
  *
- * - Hero: Dedot — Ksatria Kardus berzirah & helm kardus berjambul merah, bersenjata
+ * - Hero: Dedot, Ksatria Kardus berzirah & helm kardus berjambul merah, bersenjata
  *   Busur-Tongkat Bintang Proyektor.
  * - 11 Villain Mainan Berbasis Bioma (terhubung langsung dengan 6 modul komputasi numerik):
  *   Wilayah 1: Choo-Choo Grim (Kereta Kayu Jahat), Kapten Nutcracker
@@ -191,7 +191,7 @@ function animKinematics(anim: NightmaryAnimKind, t: number, facing: 1 | -1): {
 }
 
 // ============================================================================
-// 1. HERO — BAYI CALX BERDIRI BERZIRAH KARDUS + BUSUR-TONGKAT BINTANG PROYEKTOR!
+// 1. HERO: BAYI CALX BERDIRI BERZIRAH KARDUS + BUSUR-TONGKAT BINTANG PROYEKTOR!
 // ============================================================================
 
 export function drawCardboardKnightBaby(
@@ -1142,7 +1142,7 @@ export function drawCardboardKnightBabyOverShoulder(
 }
 
 // ============================================================================
-// DISPATCHER 11 VILLAIN BERBASIS BIOMA — DEDOT: DERAIL THE ERROR
+// DISPATCHER 11 VILLAIN BERBASIS BIOMA · DEDOT: DERAIL THE ERROR
 // ============================================================================
 
 export function drawNightmaryEnemy(

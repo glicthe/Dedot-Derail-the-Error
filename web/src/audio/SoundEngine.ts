@@ -44,21 +44,21 @@ interface ThemeSequence {
 }
 
 const STAGE_THEMES: Record<number, ThemeSequence> = {
-  // 0: Title / Peta — Kotak musik malam tenang (D minor / F major)
+  // 0: Title / Peta: Kotak musik malam tenang (D minor / F major)
   0: {
     stepMs: 680,
     notes: [587.33, 698.46, 880.0, 698.46, 659.25, 587.33, 523.25, 659.25],
     bass: [146.83, 0, 0, 0, 130.81, 0, 0, 0],
     wave: 'sine',
   },
-  // 1: Stage 1 (Kamar Tidur & Benteng Selimut) — Twisted 3/4 Nursery Waltz
+  // 1: Stage 1 (Kamar Tidur & Benteng Selimut): Twisted 3/4 Nursery Waltz
   1: {
     stepMs: 470,
     notes: [587.33, 698.46, 880.0, 587.33, 698.46, 932.33, 523.25, 659.25, 783.99, 554.37, 659.25, 880.0],
     bass: [146.83, 0, 0, 116.54, 0, 0, 130.81, 0, 0, 110.0, 0, 0],
     wave: 'sine',
   },
-  // 2: Stage 2 (Ruang TV Statis) — Clockwork Toy March bertempo tik-tok!
+  // 2: Stage 2 (Ruang TV Statis): Clockwork Toy March bertempo tik-tok!
   2: {
     stepMs: 360,
     notes: [523.25, 622.25, 783.99, 622.25, 587.33, 739.99, 698.46, 493.88],
@@ -66,21 +66,21 @@ const STAGE_THEMES: Record<number, ThemeSequence> = {
     wave: 'triangle',
     tickBeat: true,
   },
-  // 3: Stage 3 (Loteng Musik Bulan Purnama) — Swirling Harmonic Carousel
+  // 3: Stage 3 (Loteng Musik Bulan Purnama): Swirling Harmonic Carousel
   3: {
     stepMs: 410,
     notes: [659.25, 783.99, 987.77, 1318.5, 1174.7, 987.77, 880.0, 739.99, 659.25, 880.0, 987.77, 739.99],
     bass: [164.81, 0, 0, 146.83, 0, 0, 130.81, 0, 0, 123.47, 0, 0],
     wave: 'sine',
   },
-  // 4: Stage 4 (Kamar Mandi Gelembung) — Eerie-Bouncy Bubble Marimba
+  // 4: Stage 4 (Kamar Mandi Gelembung): Eerie-Bouncy Bubble Marimba
   4: {
     stepMs: 380,
     notes: [493.88, 587.33, 739.99, 0, 880.0, 739.99, 659.25, 587.33],
     bass: [123.47, 0, 185.0, 146.83, 110.0, 0, 164.81, 146.83],
     wave: 'triangle',
   },
-  // 5: Stage 5 (BOSS KING MONKI) — Intense Driving Toybox Soulslike Orchestra!
+  // 5: Stage 5 (BOSS KING MONKI): Intense Driving Toybox Soulslike Orchestra!
   5: {
     stepMs: 255,
     notes: [587.33, 587.33, 698.46, 880.0, 830.61, 698.46, 659.25, 554.37, 587.33, 880.0, 932.33, 880.0, 783.99, 698.46, 659.25, 554.37],
@@ -605,6 +605,46 @@ class SoundEngine {
       this.playNoiseBurst(bus, 0.28, 2100, 1.1, 0.1, 'bandpass');
       this.playTone(bus, 'triangle', 587.33, 880, 0.22, 0.11, 0.02);
     }
+  }
+
+  /** Lonceng peri berkilau 4 nada yang khas & jelas saat hint rekomendasi idle muncul! */
+  public playHintNudge(): void {
+    const ctx = this.ensureContext();
+    const bus = this.uiBus;
+    if (!ctx || !bus || this.settings.muted) return;
+    // Glissando lonceng emas naik (E6 -> G#6 -> B6 -> E7) + shimmer lembut
+    const notes = [1318.5, 1661.2, 1975.5, 2637.0];
+    notes.forEach((freq, idx) => {
+      this.playTone(bus, 'sine', freq, freq * 1.006, 0.26, 0.11, idx * 0.065);
+      this.playTone(bus, 'triangle', freq * 0.5, freq * 0.5, 0.16, 0.045, idx * 0.065);
+    });
+  }
+
+  /** Bunyi jepitan kuningan papan klip + gulungan kertas blueprint saat Bukti Numerik dibuka/ditutup! */
+  public playClipboardScroll(opening: boolean): void {
+    const ctx = this.ensureContext();
+    const bus = this.uiBus;
+    if (!ctx || !bus || this.settings.muted) return;
+    if (opening) {
+      // Klik jepitan kuningan + manik sempoa kayu + gesekan gulungan perkamen membuka
+      this.playTone(bus, 'triangle', 880, 1320, 0.07, 0.11, 0);
+      this.playTone(bus, 'sine', 640, 960, 0.06, 0.08, 0.055);
+      this.playNoiseBurst(bus, 0.22, 1850, 1.35, 0.09, 'bandpass', 0.08);
+      this.playTone(bus, 'sine', 523.25, 783.99, 0.16, 0.06, 0.12);
+    } else {
+      // Gulungan menutup kembali + klik lembut
+      this.playNoiseBurst(bus, 0.16, 1500, 1.2, 0.08, 'bandpass', 0);
+      this.playTone(bus, 'triangle', 740, 440, 0.09, 0.08, 0.11);
+    }
+  }
+
+  /** Suara konfirmasi lembut saat kotak dialog konfirmasi ulang muncul. */
+  public playConfirmPrompt(): void {
+    const ctx = this.ensureContext();
+    const bus = this.uiBus;
+    if (!ctx || !bus || this.settings.muted) return;
+    this.playTone(bus, 'triangle', 440, 587.33, 0.11, 0.1, 0);
+    this.playTone(bus, 'sine', 587.33, 493.88, 0.14, 0.08, 0.08);
   }
 }
 

@@ -1,0 +1,1679 @@
+/* ==========================================================================
+   PAPAN KLIP SEMPOA & GULUNGAN BLUEPRINT KALKULUS · AcademicModal & MathNotation
+   Tema: Kerajinan Storybook Kayu Kenari + Kuningan + Perkamen Kertas Grafik Biru
+   ========================================================================== */
+
+/* ==================== BACKDROP & FASE CHOREOGRAPHY ==================== */
+
+.ac-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 126;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 2.2vh, 24px) clamp(12px, 2vw, 24px);
+  background: radial-gradient(circle at 50% 32%, rgba(36, 22, 62, 0.56) 0%, rgba(12, 7, 24, 0.78) 100%);
+  backdrop-filter: blur(6px);
+  pointer-events: auto;
+  transition: opacity 0.24s ease;
+}
+
+.ac-backdrop.phase-fly-in {
+  animation: acBackdropIn 0.26s ease-out forwards;
+}
+
+.ac-backdrop.phase-fly-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@keyframes acBackdropIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ==================== RAKITAN UTAMA PAPAN KLIP ==================== */
+
+.ac-clipboard-rig {
+  position: relative;
+  width: min(1060px, 95vw);
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+  transform-origin: center top;
+  will-change: transform, opacity;
+}
+
+.ac-clipboard-rig.phase-fly-in {
+  animation: acRigFlyIn 0.26s cubic-bezier(0.22, 1.32, 0.36, 1) forwards;
+}
+
+.ac-clipboard-rig.phase-clip-snap {
+  animation: acRigSnapBump 0.18s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+.ac-clipboard-rig.phase-unroll,
+.ac-clipboard-rig.phase-open {
+  opacity: 1;
+  transform: translateY(0) scale(1) rotate(0deg);
+}
+
+.ac-clipboard-rig.phase-roll-up {
+  opacity: 1;
+  transform: translateY(-4px) scale(0.99);
+  transition: transform 0.24s ease;
+}
+
+.ac-clipboard-rig.phase-fly-out {
+  animation: acRigFlyOut 0.22s cubic-bezier(0.55, 0.06, 0.68, 0.19) forwards;
+  pointer-events: none;
+}
+
+@keyframes acRigFlyIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-84px) scale(0.86) rotate(-2.4deg);
+  }
+  72% {
+    opacity: 1;
+    transform: translateY(6px) scale(1.015) rotate(0.5deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+}
+
+@keyframes acRigSnapBump {
+  0% { transform: translateY(0) scale(1); }
+  45% { transform: translateY(3px) scale(1.008, 0.992); }
+  100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes acRigFlyOut {
+  0% {
+    opacity: 1;
+    transform: translateY(-4px) scale(0.99) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-96px) scale(0.84) rotate(2.8deg);
+  }
+}
+
+/* ==================== JEPITAN KUNINGAN PEGAS (ALLIGATOR CLIP) ==================== */
+
+.ac-brass-clip-wrap {
+  position: relative;
+  z-index: 12;
+  margin-bottom: -24px;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 8px rgba(10, 5, 22, 0.45));
+}
+
+.ac-brass-clip-svg {
+  display: block;
+  width: 158px;
+  height: 54px;
+  overflow: visible;
+}
+
+.ac-clip-handle {
+  transform-origin: 79px 26px;
+  transition: transform 0.18s cubic-bezier(0.34, 1.65, 0.64, 1);
+}
+
+.ac-clip-jaw {
+  transform-origin: 79px 38px;
+  transition: transform 0.18s cubic-bezier(0.34, 1.65, 0.64, 1);
+}
+
+.ac-clip-glint {
+  opacity: 0;
+  transform-origin: 112px 16px;
+}
+
+/* Saat fase clip-snap: jepitan membuka sebentar lalu MENJEPIT tegas + kilau emas! */
+.ac-clipboard-rig.phase-fly-in .ac-clip-handle {
+  transform: translateY(-4px) scaleY(1.08);
+}
+
+.ac-clipboard-rig.phase-clip-snap .ac-clip-handle {
+  animation: acClipSnapHandle 0.18s cubic-bezier(0.25, 1.5, 0.5, 1) forwards;
+}
+
+.ac-clipboard-rig.phase-clip-snap .ac-clip-jaw {
+  animation: acClipSnapJaw 0.18s cubic-bezier(0.25, 1.5, 0.5, 1) forwards;
+}
+
+.ac-clipboard-rig.phase-clip-snap .ac-clip-glint,
+.ac-clipboard-rig.phase-unroll .ac-clip-glint {
+  animation: acClipGlintFlash 0.42s ease-out forwards;
+}
+
+.ac-clipboard-rig.phase-roll-up .ac-clip-handle {
+  transform: translateY(-5px) scaleY(1.1);
+}
+
+@keyframes acClipSnapHandle {
+  0% { transform: translateY(-6px) scaleY(1.12); }
+  50% { transform: translateY(2px) scaleY(0.92); }
+  100% { transform: translateY(0) scaleY(1); }
+}
+
+@keyframes acClipSnapJaw {
+  0% { transform: translateY(-3px); }
+  55% { transform: translateY(1.5px); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes acClipGlintFlash {
+  0% { opacity: 0; transform: scale(0.3) rotate(-25deg); }
+  38% { opacity: 1; transform: scale(1.15) rotate(8deg); }
+  100% { opacity: 0; transform: scale(0.5) rotate(32deg); }
+}
+
+/* ==================== BILAH KEPALA KAYU KENARI & SEMPOA ==================== */
+
+.ac-wood-bar {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  padding: 15px 18px 12px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 224, 176, 0.045) 0 18px,
+      rgba(28, 12, 6, 0.07) 18px 36px
+    ),
+    linear-gradient(180deg, #9a5d32 0%, #784321 52%, #592e14 100%);
+  border: 3.4px solid var(--ink);
+  border-radius: 22px 22px 14px 14px;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 223, 168, 0.35),
+    inset 0 -3px 0 rgba(22, 9, 4, 0.48),
+    0 6px 0 #170e26,
+    0 14px 26px rgba(8, 4, 18, 0.52);
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) auto auto;
+  align-items: center;
+  gap: 14px;
+}
+
+/* 4 Paku keling kuningan di sudut papan kayu */
+.ac-rivet {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6c9 0%, #f5c044 52%, #9a6312 100%);
+  border: 2px solid var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+
+.ac-rivet.r-tl { top: 8px; left: 10px; }
+.ac-rivet.r-tr { top: 8px; right: 10px; }
+.ac-rivet.r-bl { bottom: 7px; left: 10px; }
+.ac-rivet.r-br { bottom: 7px; right: 10px; }
+
+.ac-header-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding-left: 10px;
+}
+
+.ac-emblem-disc {
+  flex-shrink: 0;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fffef8 0%, #ffeab8 78%, #e9ba52 100%);
+  border: 2.8px solid var(--ink);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    0 3px 0 rgba(20, 11, 34, 0.65);
+  display: grid;
+  place-items: center;
+}
+
+.ac-title-stack {
+  min-width: 0;
+}
+
+.ac-eyebrow-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(24, 14, 42, 0.56);
+  border: 1.5px solid rgba(255, 207, 86, 0.62);
+  color: #ffe38e;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ac-title-stack h2 {
+  margin: 3px 0 0;
+  font-family: var(--font-whimsy);
+  font-size: clamp(17px, 2vw, 22px);
+  line-height: 1.12;
+  color: #fffaf0;
+  text-shadow: 0 2px 0 #2b163e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==================== JENDELA SEMPOA 2 BATANG KUNINGAN INTERAKTIF ==================== */
+
+.ac-abacus-rack {
+  position: relative;
+  width: 244px;
+  height: 52px;
+  padding: 4px 10px;
+  background: linear-gradient(180deg, #32190c 0%, #462413 55%, #2b1409 100%);
+  border: 2.6px solid var(--ink);
+  border-radius: 13px;
+  box-shadow:
+    inset 0 3px 6px rgba(0, 0, 0, 0.55),
+    0 2px 0 rgba(255, 218, 152, 0.24);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  cursor: pointer;
+  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.15s ease;
+}
+
+.ac-abacus-rack:hover {
+  filter: brightness(1.07);
+  transform: translateY(-1px);
+}
+
+.ac-abacus-rack:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.ac-abacus-rod {
+  position: relative;
+  height: 18px;
+  display: flex;
+  align-items: center;
+}
+
+.ac-rod-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  transform: translateY(-50%);
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fff4be 0%, #e5ad33 55%, #8a560f 100%);
+  border: 1px solid #1f1630;
+}
+
+.ac-bead {
+  position: absolute;
+  top: 50%;
+  width: 19px;
+  height: 15px;
+  margin-top: -7.5px;
+  border-radius: 8px;
+  border: 2px solid #1f1630;
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.45),
+    inset 0 -2px 0 rgba(24, 12, 36, 0.28),
+    0 2px 2px rgba(0, 0, 0, 0.38);
+  transition: transform 0.42s cubic-bezier(0.34, 1.52, 0.64, 1);
+  will-change: transform;
+}
+
+.ac-bead.bead-crimson { background: linear-gradient(180deg, #ff6c82 0%, #e5314e 65%, #a81c34 100%); }
+.ac-bead.bead-gold    { background: linear-gradient(180deg, #fff1a6 0%, #ffcf56 62%, #d18d19 100%); }
+.ac-bead.bead-sky     { background: linear-gradient(180deg, #9be0ff 0%, #4cb2f8 62%, #2374bd 100%); }
+.ac-bead.bead-mint    { background: linear-gradient(180deg, #92f8cd 0%, #3ed19b 62%, #1d8a64 100%); }
+.ac-bead.bead-violet  { background: linear-gradient(180deg, #d2b3ff 0%, #9b6ee6 62%, #603aa6 100%); }
+
+/* Tombol tutup papan klip */
+.ac-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 8px;
+}
+
+.ac-close-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #fffdf8 0%, #ffe6a8 100%);
+  border: 2.8px solid var(--ink);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    0 3px 0 #180d28;
+  display: grid;
+  place-items: center;
+  transition: transform 0.16s cubic-bezier(0.34, 1.65, 0.64, 1), background 0.15s ease;
+}
+
+.ac-close-btn:hover {
+  background: linear-gradient(180deg, #fff1f3 0%, #ffc4cf 100%);
+  transform: scale(1.09) rotate(6deg);
+}
+
+.ac-close-btn:active {
+  transform: translateY(2px) scale(0.96);
+  box-shadow: 0 1px 0 #180d28;
+}
+
+/* ==================== GULUNGAN PERKAMEN BLUEPRINT KALKULUS ==================== */
+
+.ac-scroll-shell {
+  position: relative;
+  z-index: 6;
+  width: calc(100% - 26px);
+  margin-top: -6px;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  transform-origin: center top;
+  will-change: max-height, opacity, transform;
+}
+
+.ac-scroll-shell.phase-fly-in,
+.ac-scroll-shell.phase-clip-snap {
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ac-scroll-shell.phase-unroll {
+  max-height: 74vh;
+  opacity: 1;
+  transition: max-height 0.36s cubic-bezier(0.22, 1.12, 0.36, 1), opacity 0.14s ease;
+}
+
+.ac-scroll-shell.phase-open {
+  max-height: 74vh;
+  opacity: 1;
+}
+
+.ac-scroll-shell.phase-roll-up {
+  max-height: 0;
+  opacity: 0.35;
+  transition: max-height 0.25s cubic-bezier(0.55, 0.06, 0.68, 0.19), opacity 0.22s ease;
+  pointer-events: none;
+}
+
+.ac-scroll-shell.phase-fly-out {
+  max-height: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ac-parchment {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px 22px 18px 26px;
+  /* Kertas krem blueprint kalkulus + kisi grafik biru lembut + garis margin catatan */
+  background-color: #fffaf0;
+  background-image:
+    linear-gradient(90deg, transparent 0, transparent 15px, rgba(217, 56, 74, 0.14) 15px, rgba(217, 56, 74, 0.14) 16.5px, transparent 16.5px),
+    linear-gradient(to right, rgba(64, 118, 188, 0.11) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(64, 118, 188, 0.11) 1px, transparent 1px),
+    linear-gradient(to right, rgba(64, 118, 188, 0.065) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(64, 118, 188, 0.065) 1px, transparent 1px),
+    linear-gradient(180deg, #fffdf7 0%, #fdf4e3 64%, #f6e7cc 100%);
+  background-size:
+    100% 100%,
+    90px 90px,
+    90px 90px,
+    18px 18px,
+    18px 18px,
+    100% 100%;
+  border-left: 3.2px solid var(--ink);
+  border-right: 3.2px solid var(--ink);
+  box-shadow:
+    inset 0 12px 16px -10px rgba(31, 22, 48, 0.28),
+    inset 0 -10px 14px -10px rgba(88, 52, 22, 0.22),
+    0 18px 42px rgba(8, 4, 18, 0.56);
+  color: var(--ink);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(110, 60, 30, 0.45) rgba(246, 231, 204, 0.6);
+}
+
+.ac-parchment::-webkit-scrollbar {
+  width: 8px;
+}
+
+.ac-parchment::-webkit-scrollbar-thumb {
+  background: rgba(110, 60, 30, 0.42);
+  border-radius: 999px;
+  border: 2px solid #fdf4e3;
+}
+
+/* Watermark simbol matematika pudar melayang lembut di sudut perkamen */
+.ac-watermark-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.ac-wm {
+  position: absolute;
+  font-family: 'Cambria Math', 'Georgia', 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 700;
+  color: rgba(54, 88, 152, 0.075);
+  user-select: none;
+}
+
+.ac-wm.wm-int   { top: 18px; right: 24px; font-size: 92px; transform: rotate(8deg); }
+.ac-wm.wm-sigma { bottom: 26px; left: 26px; font-size: 84px; transform: rotate(-10deg); }
+.ac-wm.wm-delta { top: 48%; left: 48%; font-size: 74px; transform: translate(-50%, -50%) rotate(5deg); }
+.ac-wm.wm-pi    { bottom: 18px; right: 42px; font-size: 68px; transform: rotate(-6deg); }
+
+/* ==================== TABUNG GULUNGAN BAWAH BERUJUNG KUNINGAN ==================== */
+
+.ac-bottom-roller {
+  position: relative;
+  z-index: 8;
+  width: calc(100% - 10px);
+  height: 24px;
+  margin-top: -5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: transform 0.22s cubic-bezier(0.34, 1.45, 0.64, 1);
+}
+
+.ac-bottom-roller.phase-fly-in,
+.ac-bottom-roller.phase-clip-snap {
+  transform: translateY(-2px) scaleX(0.985);
+}
+
+.ac-bottom-roller.phase-unroll .ac-roller-tube {
+  animation: acRollerSpin 0.36s ease-out;
+}
+
+.ac-bottom-roller.phase-roll-up .ac-roller-tube {
+  animation: acRollerSpin 0.25s ease-in reverse;
+}
+
+@keyframes acRollerSpin {
+  0% { filter: brightness(0.95); background-position: 0 0; }
+  50% { filter: brightness(1.08); background-position: 0 12px; }
+  100% { filter: brightness(1); background-position: 0 0; }
+}
+
+.ac-roller-tube {
+  position: relative;
+  width: calc(100% - 14px);
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #fffdf8 0%, #f5e5c6 38%, #dec293 74%, #b59262 100%);
+  border: 3px solid var(--ink);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    0 5px 0 #170e26,
+    0 12px 22px rgba(8, 4, 18, 0.5);
+}
+
+.ac-roller-cap {
+  position: absolute;
+  top: 50%;
+  width: 24px;
+  height: 22px;
+  transform: translateY(-50%);
+  border-radius: 7px;
+  background: linear-gradient(180deg, #fff1a8 0%, #e9b23a 48%, #9b6214 100%);
+  border: 2.8px solid var(--ink);
+  box-shadow: 0 3px 0 #170e26;
+}
+
+.ac-roller-cap.cap-left { left: -4px; }
+.ac-roller-cap.cap-right { right: -4px; }
+
+/* ==================== SUB-HEADER PITA SISTEM MUSUH & NAVIGASI TAB ==================== */
+
+.ac-context-strip {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 9px 13px;
+  margin-bottom: 14px;
+  background: rgba(255, 253, 247, 0.88);
+  border: 2.2px solid rgba(31, 22, 48, 0.86);
+  border-radius: 14px;
+  box-shadow: 0 3px 0 rgba(31, 22, 48, 0.14);
+}
+
+.ac-enemy-summary {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ac-stage-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #2b1d45;
+  color: #ffe388;
+  border: 1.8px solid var(--ink);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.ac-enemy-name {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ac-enemy-eq-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 11px;
+  border-radius: 10px;
+  background: #eef6ff;
+  border: 1.8px solid #3c6ea8;
+  color: #17335c;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.ac-meta-counters {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ac-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff5d6;
+  border: 1.6px solid rgba(31, 22, 48, 0.55);
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Pengalih mode tampilan (Split / Bukti / Kronologi) */
+.ac-view-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  background: #efe2c6;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+}
+
+.ac-tab-btn {
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 1.6px solid transparent;
+  background: transparent;
+  color: var(--ink-mid);
+  font-family: var(--font-display);
+  font-size: 11.8px;
+  font-weight: 700;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.14s ease;
+}
+
+.ac-tab-btn:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.ac-tab-btn.is-active {
+  background: var(--gold);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: 0 2px 0 rgba(31, 22, 48, 0.35);
+}
+
+/* ==================== LAYOUT 2 KOLOM BELAJAR ==================== */
+
+.ac-study-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.ac-study-grid.mode-single {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ac-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  background: rgba(255, 252, 245, 0.84);
+  border: 2.4px solid rgba(31, 22, 48, 0.85);
+  border-radius: 18px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    0 4px 0 rgba(31, 22, 48, 0.14);
+}
+
+.ac-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 2px dashed rgba(31, 22, 48, 0.24);
+}
+
+.ac-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+/* Pil kategori metode numerik berkode warna */
+.ac-method-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  border: 2px solid var(--ink);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 2px 0 rgba(31, 22, 48, 0.35);
+}
+
+.ac-method-pill.tone-root   { background: #ffd2da; color: #7c1427; }
+.ac-method-pill.tone-series { background: #e6d6ff; color: #3d1d78; }
+.ac-method-pill.tone-integ  { background: #cdeaff; color: #124878; }
+.ac-method-pill.tone-deriv  { background: #c9f5ee; color: #0f574b; }
+.ac-method-pill.tone-ode    { background: #c8f7df; color: #11593c; }
+.ac-method-pill.tone-optim  { background: #ffe7a6; color: #6e4506; }
+.ac-method-pill.tone-mod    { background: #e8e2f4; color: #362854; }
+
+/* Peringatan Guard / Divergensi */
+.ac-guard-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 12px;
+  background: #fdebed;
+  border: 2.2px solid var(--crimson);
+  border-radius: 13px;
+  color: var(--crimson-dk);
+  font-size: 12.6px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.ac-guard-icon {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ==================== GRAND TEXTBOOK FORMULA SLATE (`PrettyFormulaDisplay`) ==================== */
+
+.mf-slate {
+  position: relative;
+  padding: 18px 20px 14px;
+  border-radius: 16px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(114, 92, 186, 0.24) 0%, transparent 70%),
+    linear-gradient(155deg, #24193d 0%, #170f2b 100%);
+  border: 2.8px solid var(--ink);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 145, 0.24),
+    0 5px 0 rgba(20, 12, 36, 0.42);
+  color: #fffdf7;
+  overflow-x: auto;
+}
+
+/* 4 Siku kuningan berukir di sudut papan tulis rumus */
+.mf-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: #ffcf56;
+  border-style: solid;
+  pointer-events: none;
+  opacity: 0.88;
+}
+
+.mf-c-tl { top: 7px; left: 7px; border-width: 2.4px 0 0 2.4px; border-radius: 4px 0 0 0; }
+.mf-c-tr { top: 7px; right: 7px; border-width: 2.4px 2.4px 0 0; border-radius: 0 4px 0 0; }
+.mf-c-bl { bottom: 7px; left: 7px; border-width: 0 0 2.4px 2.4px; border-radius: 0 0 0 4px; }
+.mf-c-br { bottom: 7px; right: 7px; border-width: 0 2.4px 2.4px 0; border-radius: 0 0 4px 0; }
+
+.mf-equation-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60px;
+  padding: 4px 6px;
+  font-family: 'Cambria Math', 'Georgia', 'Times New Roman', serif;
+  font-size: clamp(19px, 2.15vw, 24px);
+  line-height: 1.25;
+}
+
+.mf-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.mf-line-wrap {
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  gap: 5px;
+  font-size: 0.84em;
+}
+
+.mf-line-fallback {
+  font-size: 18px;
+  color: #ffe388;
+}
+
+.mf-lhs {
+  color: #ffe27a;
+  font-weight: 700;
+}
+
+.mf-var {
+  font-style: italic;
+  color: #fffdf7;
+}
+
+.mf-lhs var,
+var.mf-lhs {
+  font-style: italic;
+  color: #ffe27a;
+}
+
+.mf-accent,
+var.mf-accent {
+  color: #7ae2ff;
+}
+
+var.mf-accent {
+  font-style: italic;
+}
+
+.mf-mint,
+var.mf-mint {
+  color: #79f5c2;
+}
+
+var.mf-mint {
+  font-style: italic;
+}
+
+.mf-coral {
+  color: #ff9ab2;
+}
+
+.mf-fn {
+  font-style: normal;
+  font-weight: 600;
+  color: #d6c8ff;
+}
+
+.mf-eq {
+  color: #ffd76a;
+  font-weight: 700;
+  margin: 0 2px;
+}
+
+.mf-op {
+  color: #d4cae8;
+  margin: 0 2px;
+}
+
+.mf-term {
+  display: inline-block;
+  white-space: nowrap;
+}
+
+.mf-slate sub,
+.mf-term sub,
+.mf-lhs sub {
+  font-size: 0.62em;
+  line-height: 0;
+  position: relative;
+  top: 0.34em;
+  vertical-align: baseline;
+  font-style: normal;
+}
+
+.mf-slate sup,
+.mf-term sup {
+  font-size: 0.62em;
+  line-height: 0;
+  position: relative;
+  top: -0.44em;
+  vertical-align: baseline;
+}
+
+.mf-bracket {
+  font-size: 1.32em;
+  font-weight: 400;
+  color: #b7a8db;
+  line-height: 1;
+}
+
+/* Pecahan bertumpuk sejati ukuran buku teks */
+.mf-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: 0 3px;
+  font-size: 0.88em;
+  line-height: 1.18;
+}
+
+.mf-num {
+  padding: 0 6px 4px;
+  display: inline-block;
+  white-space: nowrap;
+  text-align: center;
+}
+
+.mf-bar {
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 253, 247, 0.86);
+}
+
+.mf-frac.is-accent .mf-bar {
+  background: linear-gradient(90deg, #ffcf56 0%, #7ae2ff 100%);
+}
+
+.mf-den {
+  padding: 4px 6px 0;
+  display: inline-block;
+  white-space: nowrap;
+  text-align: center;
+}
+
+/* Operator besar Integral ∫ dan Sigma Σ dengan batas atas & bawah */
+.mf-bigop {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 0.92;
+  margin: 0 3px;
+}
+
+.mf-bigop.is-sigma .mf-bigsym {
+  font-size: 1.65em;
+  font-style: normal;
+  color: #ffcf56;
+  line-height: 0.94;
+}
+
+.mf-bigop.is-integral {
+  position: relative;
+  padding: 0 3px;
+}
+
+.mf-bigop.is-integral .mf-bigsym {
+  font-size: 1.95em;
+  font-style: normal;
+  color: #ffcf56;
+  line-height: 0.82;
+}
+
+.mf-lim-top,
+.mf-lim-bot {
+  font-size: 0.54em;
+  line-height: 1.05;
+  color: #7ae2ff;
+  font-family: 'Cambria Math', 'Georgia', serif;
+}
+
+.mf-mini-sigma {
+  font-size: 1.08em;
+  color: #ffcf56;
+  margin: 0 2px;
+}
+
+.mf-cond-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(121, 245, 194, 0.14);
+  border: 1.5px solid rgba(121, 245, 194, 0.45);
+  font-size: 0.68em;
+  color: #e6fff4;
+}
+
+.mf-cond-label {
+  font-family: var(--font-display);
+  font-size: 0.82em;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #79f5c2;
+}
+
+/* Kurung kurawal piecewise untuk Simulated Annealing */
+.mf-piecewise {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mf-brace {
+  font-size: 2.35em;
+  font-weight: 300;
+  line-height: 0.86;
+  color: #ffcf56;
+}
+
+.mf-cases {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.78em;
+}
+
+.mf-case-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mf-exp-term {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mf-case-cond {
+  font-family: var(--font-body);
+  font-size: 0.82em;
+  color: #c9bfe0;
+}
+
+.mf-legend {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 224, 150, 0.24);
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 11.8px;
+  font-weight: 600;
+  color: #d6ccf0;
+  line-height: 1.38;
+}
+
+.mf-legend .m-var,
+.mf-legend .m-num,
+.mf-legend .m-greek {
+  color: #fff6d6;
+}
+
+/* ==================== TIPOGRAFI MATEMATIKA INLINE (`MathInline`) ==================== */
+
+.math-inline {
+  font-variant-numeric: tabular-nums;
+}
+
+.m-var {
+  font-family: 'Cambria Math', 'Georgia', 'Times New Roman', serif;
+  font-style: italic;
+  font-weight: 700;
+  padding-right: 0.04em;
+}
+
+.m-bigo {
+  font-family: 'Cambria Math', 'Georgia', serif;
+  font-style: italic;
+  font-weight: 700;
+}
+
+.m-fn {
+  font-family: 'Cambria Math', 'Georgia', serif;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  padding-left: 0.12em;
+}
+
+.m-eq-inline {
+  font-weight: 700;
+}
+
+.m-greek {
+  font-family: 'Cambria Math', 'Georgia', serif;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.m-num {
+  font-family: var(--font-mono);
+  font-size: 0.94em;
+  font-weight: 700;
+}
+
+.m-scripted,
+.m-pow-group,
+.m-sci,
+.m-delta-e,
+.m-sum-inline {
+  display: inline;
+  white-space: nowrap;
+}
+
+.m-sub {
+  font-family: 'Cambria Math', 'Georgia', serif;
+  font-size: 0.72em;
+  line-height: 0;
+  vertical-align: sub;
+  font-weight: 700;
+}
+
+.m-sup {
+  font-family: 'Cambria Math', 'Georgia', serif;
+  font-size: 0.72em;
+  line-height: 0;
+  vertical-align: super;
+  font-weight: 700;
+}
+
+.m-prime {
+  font-family: 'Cambria Math', 'Georgia', serif;
+  font-style: normal;
+  font-weight: 700;
+}
+
+.m-times {
+  margin: 0 2px;
+  font-weight: 700;
+}
+
+.m-dot {
+  margin: 0 3px;
+  font-weight: 800;
+}
+
+.m-op {
+  margin: 0 2px;
+  font-weight: 700;
+}
+
+.m-arrow {
+  margin: 0 4px;
+  font-weight: 800;
+  color: #b22a40;
+}
+
+.mf-legend .m-arrow {
+  color: #ffcf56;
+}
+
+.m-minus-bin {
+  font-weight: 700;
+}
+
+.m-minus-unary {
+  font-weight: 700;
+}
+
+.m-abs-bar {
+  font-family: 'Cambria Math', 'Georgia', serif;
+  font-weight: 700;
+  padding: 0 1px;
+}
+
+.m-sigma {
+  font-family: 'Cambria Math', 'Georgia', serif;
+  font-size: 1.08em;
+  font-weight: 700;
+}
+
+.m-sqrt {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.m-sqrt-sym {
+  font-family: 'Cambria Math', 'Georgia', serif;
+  font-size: 1.06em;
+  font-weight: 700;
+  margin-right: 1px;
+}
+
+.m-sqrt-rad {
+  border-top: 1.6px solid currentColor;
+  padding: 0 2px;
+  line-height: 1.15;
+}
+
+/* Pecahan bertumpuk sejati untuk rumus & langkah inline */
+.m-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  margin: -3px 3px;
+  font-size: 0.84em;
+  line-height: 1.08;
+}
+
+.m-num-top {
+  padding: 0 4px 1.5px;
+  border-bottom: 1.5px solid currentColor;
+  text-align: center;
+}
+
+.m-den-bot {
+  padding: 1.5px 4px 0;
+  text-align: center;
+}
+
+.m-op-d {
+  font-family: 'Cambria Math', 'Georgia', serif;
+  font-style: normal;
+  font-weight: 700;
+}
+
+/* ==================== UBIN STATISTIK HASIL & METER KONVERGENSI ==================== */
+
+.ac-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(102px, 1fr));
+  gap: 7px;
+}
+
+.ac-stat-tile {
+  padding: 8px 11px;
+  border-radius: 13px;
+  border: 2px solid var(--ink);
+  box-shadow: 0 3px 0 rgba(31, 22, 48, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ac-stat-tile.tile-x      { background: linear-gradient(180deg, #eef7ff 0%, #dceeff 100%); }
+.ac-stat-tile.tile-err    { background: linear-gradient(180deg, #fff1f3 0%, #ffe0e6 100%); }
+.ac-stat-tile.tile-err.is-ok { background: linear-gradient(180deg, #e8fff5 0%, #ccf7e5 100%); }
+.ac-stat-tile.tile-eps    { background: linear-gradient(180deg, #fff9e3 0%, #ffefc2 100%); }
+.ac-stat-tile.tile-val    { background: linear-gradient(180deg, #f4eeff 0%, #e7dcff 100%); }
+.ac-stat-tile.tile-shield { background: linear-gradient(180deg, #e5f7ff 0%, #c8ecff 100%); }
+
+.ac-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-mid);
+  line-height: 1.15;
+}
+
+.ac-stat-value {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+/* Meter Progres Konvergensi Galat -> Target ε */
+.ac-conv-card {
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: #fffdf7;
+  border: 2px solid rgba(31, 22, 48, 0.78);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ac-conv-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-mid);
+}
+
+.ac-conv-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1.8px solid var(--ink);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.ac-conv-badge.is-converged {
+  background: #42d6a4;
+  color: #0e3829;
+}
+
+.ac-conv-badge.is-approaching {
+  background: #ffcf56;
+  color: var(--ink);
+}
+
+.ac-conv-badge.is-far {
+  background: #ffd1d9;
+  color: #7d1527;
+}
+
+.ac-conv-track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: #e9dec7;
+  border: 2px solid var(--ink);
+  overflow: hidden;
+}
+
+.ac-conv-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s cubic-bezier(0.22, 1.2, 0.36, 1);
+}
+
+.ac-conv-fill.is-converged   { background: linear-gradient(90deg, #32c997 0%, #57e8b6 100%); }
+.ac-conv-fill.is-approaching { background: linear-gradient(90deg, #f3a629 0%, #ffdf6e 100%); }
+.ac-conv-fill.is-far         { background: linear-gradient(90deg, #d9384a 0%, #ff7a8a 100%); }
+
+.ac-conv-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.2px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+/* ==================== KARTU LANGKAH BERNOMOR ==================== */
+
+.ac-steps-block {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.ac-steps-caption {
+  font-family: var(--font-display);
+  font-size: 12.8px;
+  font-weight: 700;
+  color: var(--ink-mid);
+  margin: 0;
+}
+
+.ac-step-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ac-step-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 3px 0;
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #5c3a94;
+}
+
+.ac-step-divider::before,
+.ac-step-divider::after {
+  content: '';
+  flex: 1;
+  height: 1.5px;
+  background: rgba(92, 58, 148, 0.28);
+}
+
+.ac-step-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 9px 11px;
+  background: #fffdf8;
+  border: 1.8px solid rgba(31, 22, 48, 0.32);
+  border-radius: 12px;
+  box-shadow: 0 2px 0 rgba(31, 22, 48, 0.08);
+  font-size: 12.8px;
+  line-height: 1.55;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.ac-step-card.is-alert {
+  background: #fff2f4;
+  border-color: rgba(217, 56, 74, 0.65);
+}
+
+.ac-step-card.is-positive {
+  background: #effcf6;
+  border-color: rgba(42, 168, 122, 0.55);
+}
+
+.ac-step-num {
+  flex-shrink: 0;
+  min-width: 66px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #2b1d45;
+  color: #ffe388;
+  font-family: var(--font-display);
+  font-size: 10.6px;
+  font-weight: 700;
+  text-align: center;
+  margin-top: 2px;
+}
+
+.ac-step-body {
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.ac-inline-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  border: 1.4px solid var(--ink);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.ac-inline-tag.tag-danger   { background: #ffd0d8; color: #8c1227; }
+.ac-inline-tag.tag-warn     { background: #ffe5a3; color: #704306; }
+.ac-inline-tag.tag-success  { background: #bff5df; color: #10583c; }
+.ac-inline-tag.tag-neutral  { background: #e6e0f2; color: #362854; }
+
+/* Keadaan kosong sebelum kartu dimainkan */
+.ac-empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(255, 249, 236, 0.85);
+  border: 2px dashed rgba(31, 22, 48, 0.34);
+  text-align: center;
+}
+
+.ac-empty-state p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: var(--ink-mid);
+}
+
+/* ==================== PANEL KANAN: KRONOLOGI ITERASI PERTARUNGAN ==================== */
+
+.ac-log-count-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #f2e5cb;
+  border: 1.6px solid rgba(31, 22, 48, 0.55);
+  font-family: var(--font-display);
+  font-size: 11.4px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ac-timeline-scroll {
+  position: relative;
+  max-height: 455px;
+  overflow-y: auto;
+  padding: 4px 6px 6px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(110, 60, 30, 0.4) transparent;
+}
+
+.ac-timeline-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.ac-timeline-scroll::-webkit-scrollbar-thumb {
+  background: rgba(110, 60, 30, 0.38);
+  border-radius: 999px;
+}
+
+.ac-timeline-item {
+  position: relative;
+  display: flex;
+  gap: 10px;
+  padding: 9px 11px;
+  background: #fffdf8;
+  border: 1.8px solid rgba(31, 22, 48, 0.28);
+  border-left: 4.5px solid #8a64d6;
+  border-radius: 12px;
+  box-shadow: 0 2px 0 rgba(31, 22, 48, 0.08);
+  transition: transform 0.14s ease, border-color 0.14s ease;
+}
+
+.ac-timeline-item:hover {
+  transform: translateX(2px);
+}
+
+.ac-timeline-item.is-latest {
+  background: #fffbee;
+  border-color: rgba(199, 143, 24, 0.72);
+  box-shadow: 0 3px 10px rgba(255, 207, 86, 0.28);
+}
+
+.ac-timeline-item.cat-root   { border-left-color: #d9384a; }
+.ac-timeline-item.cat-series { border-left-color: #8b5cf6; }
+.ac-timeline-item.cat-integ  { border-left-color: #2f95e8; }
+.ac-timeline-item.cat-deriv  { border-left-color: #16a394; }
+.ac-timeline-item.cat-ode    { border-left-color: #27b87c; }
+.ac-timeline-item.cat-optim  { border-left-color: #e09619; }
+.ac-timeline-item.cat-turn   { border-left-color: #4a3d61; }
+.ac-timeline-item.cat-guard  { border-left-color: #c91f38; background: #fff4f6; }
+.ac-timeline-item.cat-win    { border-left-color: #1fb879; background: #ecfdf5; }
+.ac-timeline-item.cat-start  { border-left-color: #4b2d7d; }
+
+.ac-tl-index {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #f1e5cd;
+  border: 1.6px solid rgba(31, 22, 48, 0.45);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-mid);
+  display: grid;
+  place-items: center;
+  margin-top: 1px;
+}
+
+.ac-tl-content {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ac-tl-header {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.ac-tl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  font-family: var(--font-display);
+  font-size: 10.6px;
+  font-weight: 700;
+}
+
+.ac-tl-chip.cat-root   { background: #ffd4dc; color: #7a1225; }
+.ac-tl-chip.cat-series { background: #e8daff; color: #3e1e7a; }
+.ac-tl-chip.cat-integ  { background: #d0ebff; color: #12497a; }
+.ac-tl-chip.cat-deriv  { background: #c9f7ef; color: #0f564b; }
+.ac-tl-chip.cat-ode    { background: #caf7e1; color: #11583c; }
+.ac-tl-chip.cat-optim  { background: #ffe8a8; color: #6e4506; }
+.ac-tl-chip.cat-turn   { background: #e5dfef; color: #2b1f42; }
+.ac-tl-chip.cat-guard  { background: #ffccd5; color: #8c1125; }
+.ac-tl-chip.cat-win    { background: #48db9e; color: #0b3a27; }
+.ac-tl-chip.cat-start  { background: #ffdf7d; color: var(--ink); }
+
+.ac-latest-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--gold);
+  border: 1.3px solid var(--ink);
+  font-family: var(--font-display);
+  font-size: 9.8px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.ac-tl-body {
+  font-size: 12.3px;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-word;
+}
+
+/* Footer petunjuk pintasan papan ketik */
+.ac-parchment-foot {
+  position: relative;
+  z-index: 2;
+  margin-top: 12px;
+  padding-top: 9px;
+  border-top: 1.8px dashed rgba(31, 22, 48, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 11.6px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+
+.ac-kbd {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #fffdf8;
+  border: 1.5px solid rgba(31, 22, 48, 0.55);
+  box-shadow: 0 2px 0 rgba(31, 22, 48, 0.22);
+  font-family: var(--font-mono);
+  font-size: 10.6px;
+  color: var(--ink);
+}
+
+/* ==================== RESPONSIF & REDUCED MOTION ==================== */
+
+@media (max-width: 960px) {
+  .ac-wood-bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 13px 14px 10px;
+  }
+
+  .ac-abacus-rack {
+    display: none;
+  }
+
+  .ac-study-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ac-timeline-scroll {
+    max-height: 300px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ac-backdrop,
+  .ac-clipboard-rig,
+  .ac-clip-handle,
+  .ac-clip-jaw,
+  .ac-clip-glint,
+  .ac-scroll-shell,
+  .ac-bead,
+  .ac-conv-fill {
+    animation: none !important;
+    transition: none !important;
+  }
+}

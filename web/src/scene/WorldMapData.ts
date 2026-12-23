@@ -1,14 +1,15 @@
 /**
- * Data Geometri & Topologi Benua Storybook 2.5D — "Dedot: Derail the Error"
+ * Data Geometri & Topologi Benua Ludoria Storybook 2.5D: "Dedot: Derail the Error"
  *
- * Arsitektur peta benua storybook 2.5D:
+ * Arsitektur peta Benua Ludoria storybook 2.5D (5 Wilayah: Smaragdia, Heinos,
+ * Elponcho, Dalaguna Esteban, dan Bismuth):
  *  - Satu benua organik bergradasi lembut antar-bioma (ZERO garis batas kotak antar wilayah!)
- *  - 17 jalur rel kereta 100% PLANAR & ASIMETRIS MURNI (setiap jalur diukir unik sendiri —
+ *  - 17 jalur rel kereta 100% PLANAR & ASIMETRIS MURNI (setiap jalur diukir unik sendiri:
  *    ZERO mirror kiri-kanan, ZERO wesel silang tengah jalan, ZERO rel bertumpuk/bersilangan!)
  *  - Parameterisasi panjang busur (arc-length) presisi -> jarak bantalan rel 100% seragam (18 px)
  *  - 2 sungai meliuk ekstrem dengan jembatan batu otomatis HANYA pada titik penyeberangan sungai
  *  - 52 jenis prop unik khas tiap bioma dengan filter anti-tumpuk (prop-to-prop & infrastruktur)
- *    sehingga seluruh wilayah kaya cerita & merata tanpa klaster menumpuk atau area kosong!
+ *    sehingga seluruh wilayah Benua Ludoria kaya cerita & merata tanpa klaster menumpuk!
  */
 
 export const WORLD_W = 2600;
@@ -325,7 +326,7 @@ export function evalTrack(tr: ScenicTrack, t: number): { x: number; y: number; t
 // ============================================================================
 
 export const WORLD_STATIONS: Record<string, WorldStationSpec> = {
-  // Markas Awal — Teluk Kerajaan Selatan (Istana Agung Dedot!)
+  // Markas Awal: Teluk Kerajaan Selatan (Istana Agung Dedot!)
   [HOME_NODE_ID]: {
     id: HOME_NODE_ID,
     x: 1270,
@@ -334,7 +335,7 @@ export const WORLD_STATIONS: Record<string, WorldStationSpec> = {
     landmarkKind: 'toy_castle',
   },
 
-  // Wilayah 1 — Asimetris alami (barat lebih ke utara & tengah, timur lebih menjorok ke kebun pesisir)
+  // Wilayah 1: Asimetris alami (barat lebih ke utara & tengah, timur lebih menjorok ke kebun pesisir)
   s1_quad: {
     id: 's1_quad',
     x: 725,
@@ -350,7 +351,7 @@ export const WORLD_STATIONS: Record<string, WorldStationSpec> = {
     landmarkKind: 'spring_workshop',
   },
 
-  // Wilayah 2 — Tebing Kincir (agak selatan) · Sabana Oasis (sedikit timur) · Ngarai Merah (agak utara)
+  // Wilayah 2: Tebing Kincir (agak selatan) · Sabana Oasis (sedikit timur) · Ngarai Merah (agak utara)
   s2_cubic: {
     id: 's2_cubic',
     x: 512,
@@ -373,7 +374,7 @@ export const WORLD_STATIONS: Record<string, WorldStationSpec> = {
     landmarkKind: 'sandstone_clock',
   },
 
-  // Wilayah 3 — Punggung Salju · Lembah Maple (sedikit timur-selatan) · Tebing Terakota
+  // Wilayah 3: Punggung Salju · Lembah Maple (sedikit timur-selatan) · Tebing Terakota
   s3_harmonic: {
     id: 's3_harmonic',
     x: 632,
@@ -396,27 +397,27 @@ export const WORLD_STATIONS: Record<string, WorldStationSpec> = {
     landmarkKind: 'block_fortress',
   },
 
-  // Wilayah 4 — Laguna Koral (lebih rendah dekat teluk) & Teras Lavender (lebih tinggi di teras batu)
+  // Wilayah 4: Laguna Koral & Teras Lavender (terbuka luas di utara Sungai Kristal, bebas awan Bismuth!)
   s4_ode: {
     id: 's4_ode',
-    x: 858,
-    y: 496,
+    x: 842,
+    y: 536,
     regionId: 4,
     landmarkKind: 'bath_lighthouse',
   },
   s4_cubic: {
     id: 's4_cubic',
-    x: 1758,
-    y: 454,
+    x: 1774,
+    y: 526,
     regionId: 4,
     landmarkKind: 'prism_obelisk',
   },
 
-  // Wilayah 5 — Puncak Gunung Kristal Ametis Lord Somnus
+  // Wilayah 5 (Bismuth): Observatorium Kristal Bismuth Konduktor Astro-Pom di puncak utara luas
   s5_boss: {
     id: 's5_boss',
     x: 1326,
-    y: 252,
+    y: 178,
     regionId: 5,
     landmarkKind: 'somnus_citadel',
   },
@@ -520,7 +521,7 @@ export function distanceToNearestRiver(x: number, y: number): { dist: number; ri
 }
 
 // ============================================================================
-// 2. 17 JALUR REL ASIMETRIS MURNI (TIAP JALUR DIUKIR UNIK — ZERO MIRROR!)
+// 2. 17 JALUR REL ASIMETRIS MURNI (TIAP JALUR DIUKIR UNIK, ZERO MIRROR!)
 // ============================================================================
 
 function detectRiverBridges(samples: SplinePose[], totalLength: number): Array<[number, number]> {
@@ -647,7 +648,7 @@ export const PLANAR_TRACKS: ScenicTrack[] = [
     [2078, 1148],
   ]),
 
-  // Stage 2 -> Stage 3 (5 jalur 100% unik & BERLIKU-LIKU ALAMI — ZERO garis lurus & ZERO mirror!):
+  // Stage 2 -> Stage 3 (5 jalur 100% unik & BERLIKU-LIKU ALAMI: ZERO garis lurus & ZERO mirror!):
   // s2_cubic -> s3_harmonic: mendaki kaki pegunungan salju lewat kelokan S barat yang lega
   makeScenicTrack('s2_cubic', 's3_harmonic', 2, 3, [
     [434, 1072],
@@ -686,50 +687,52 @@ export const PLANAR_TRACKS: ScenicTrack[] = [
     [2036, 818],
   ]),
 
-  // Stage 3 -> Stage 4 (4 lintasan menyeberang Sungai Kristal — tiap jembatan beda sudut & pendekatan!):
+  // Stage 3 -> Stage 4 (4 lintasan menyeberang Sungai Kristal: tiap jembatan beda sudut & pendekatan!):
   // s3_harmonic -> s4_ode: memutar agak ke barat dekat tebing salju sebelum meluncur ke Jembatan Laguna
   makeScenicTrack('s3_harmonic', 's4_ode', 3, 4, [
     [584, 712],
-    [662, 654],
-    [694, 578],
-    [774, 558],
+    [664, 654],
+    [698, 578],
+    [768, 566],
   ]),
   // s3_ode -> s4_ode: menyusuri bukit maple barat lalu belok tajam menyeberang di tikungan tengah-barat
   makeScenicTrack('s3_ode', 's4_ode', 3, 4, [
     [1224, 824],
     [1128, 742],
-    [1086, 656],
-    [982, 608],
-    [946, 534],
+    [1082, 656],
+    [986, 612],
+    [924, 562],
   ]),
   // s3_ode -> s4_cubic: menanjak lebih jauh ke timur-laut dulu baru menyeberang miring ke Teras Lavender!
   makeScenicTrack('s3_ode', 's4_cubic', 3, 4, [
     [1466, 796],
     [1572, 746],
     [1594, 646],
-    [1642, 542],
-    [1688, 512],
+    [1648, 568],
+    [1704, 554],
   ]),
   // s3_quartic -> s4_cubic: menyapu timur-utara mendekati teluk lavender lalu memutar ke barat masuk Obelisk!
   makeScenicTrack('s3_quartic', 's4_cubic', 3, 4, [
     [2022, 694],
     [1948, 632],
-    [1932, 542],
-    [1848, 504],
+    [1928, 548],
+    [1854, 544],
   ]),
 
   // Stage 4 -> Stage 5 BOSS (barat mendaki lebar elegan, timur berliku zig-zag curam di tebing ametis!):
   makeScenicTrack('s4_ode', 's5_boss', 4, 5, [
-    [908, 408],
-    [1018, 354],
-    [1132, 358],
-    [1218, 286],
+    [876, 442],
+    [972, 376],
+    [1086, 352],
+    [1176, 272],
+    [1246, 212],
   ]),
   makeScenicTrack('s4_cubic', 's5_boss', 4, 5, [
-    [1728, 376],
-    [1602, 386],
-    [1526, 308],
-    [1432, 294],
+    [1756, 434],
+    [1642, 396],
+    [1578, 304],
+    [1466, 268],
+    [1404, 204],
   ]),
 ];
 
@@ -772,14 +775,14 @@ export function distanceToNearestTrack(x: number, y: number): number {
 // ============================================================================
 
 export const ISLAND_COASTLINE: Array<[number, number]> = [
-  [1240, 124],
-  [1365, 112],
-  [1495, 144],
-  [1625, 128],
-  [1760, 172],
-  [1858, 232],
-  [1932, 315],
-  [2050, 345],
+  [1238, 44],
+  [1368, 34],
+  [1500, 62],
+  [1634, 48],
+  [1778, 92],
+  [1882, 152],
+  [1954, 234],
+  [2064, 267],
   [2138, 425],
   [2172, 515],
   [2092, 588],
@@ -822,12 +825,12 @@ export const ISLAND_COASTLINE: Array<[number, number]> = [
   [468, 558],
   [445, 456],
   [508, 368],
-  [615, 345],
-  [702, 268],
-  [832, 245],
-  [948, 245],
-  [1045, 170],
-  [1140, 142],
+  [610, 266],
+  [690, 188],
+  [806, 162],
+  [934, 158],
+  [1036, 88],
+  [1134, 62],
 ];
 
 export const COASTAL_HARBORS: CoastalHarbor[] = [
@@ -901,7 +904,7 @@ export const COASTAL_ISLETS: CoastalIslet[] = [
     hasRock: true,
   },
   {
-    points: [[852, 152], [912, 138], [944, 174], [898, 202], [848, 184]],
+    points: [[694, 78], [754, 64], [786, 100], [740, 128], [690, 110]],
     topColor: '#b8c4ce',
     sideColor: '#697585',
     reefRadius: 56,
@@ -1080,8 +1083,8 @@ export const BIOME_COLOR_WASHES: BiomeColorWash[] = [
   {
     id: 'w4_nw_coral_lagoon',
     stage: 4,
-    cx: 855,
-    cy: 475,
+    cx: 850,
+    cy: 505,
     rx: 495,
     ry: 225,
     rotation: -0.08,
@@ -1093,8 +1096,8 @@ export const BIOME_COLOR_WASHES: BiomeColorWash[] = [
   {
     id: 'w4_ne_lavender_terrace',
     stage: 4,
-    cx: 1755,
-    cy: 465,
+    cx: 1765,
+    cy: 500,
     rx: 490,
     ry: 230,
     rotation: 0.08,
@@ -1107,9 +1110,9 @@ export const BIOME_COLOR_WASHES: BiomeColorWash[] = [
     id: 'w5_amethyst_summit',
     stage: 5,
     cx: 1345,
-    cy: 235,
-    rx: 560,
-    ry: 205,
+    cy: 170,
+    rx: 600,
+    ry: 195,
     rotation: 0,
     coreColor: '#7448ba',
     midColor: '#5c339c',
@@ -1136,19 +1139,19 @@ export interface WorldBiomePlaqueSpec {
 }
 
 /**
- * 5 Plakat Wilayah Bertema Bioma — sejajar seragam di sisi KIRI pulau tepat di samping
- * masing-masing wilayah (menyatu dengan kanvas peta, bisa di-hover & diklik langsung
- * menuju wilayahnya, dan otomatis hilang/tidak bisa diklik saat tertutup Kabut Awan!).
+ * 5 Plakat Wilayah Benua Ludoria Bertema Bioma, sejajar seragam di sisi KIRI pulau
+ * tepat di samping masing-masing wilayah (menyatu dengan kanvas peta, bisa di-hover &
+ * diklik langsung menuju wilayahnya, dan otomatis hilang/tidak bisa diklik saat tertutup Kabut Awan!).
  */
 export const WORLD_BIOME_PLAQUES: WorldBiomePlaqueSpec[] = [
   {
     stage: 5,
     x: -8,
-    y: 252,
+    y: 182,
     w: 356,
     h: 82,
-    coastAnchorX: 815,
-    title: 'Puncak Kristal',
+    coastAnchorX: 730,
+    title: 'Bismuth',
     subtitle: 'Modul X · BOSS',
     gradStart: '#492184',
     gradEnd: '#854fd6',
@@ -1159,12 +1162,12 @@ export const WORLD_BIOME_PLAQUES: WorldBiomePlaqueSpec[] = [
   },
   {
     stage: 4,
-    x: -8,
-    y: 482,
-    w: 356,
+    x: -2,
+    y: 518,
+    w: 368,
     h: 82,
-    coastAnchorX: 438,
-    title: 'Laguna & Senja',
+    coastAnchorX: 458,
+    title: 'Dalaguna Esteban',
     subtitle: 'Modul VI & VII · ELITE',
     gradStart: '#148580',
     gradEnd: '#7750c4',
@@ -1180,8 +1183,8 @@ export const WORLD_BIOME_PLAQUES: WorldBiomePlaqueSpec[] = [
     w: 356,
     h: 82,
     coastAnchorX: 205,
-    title: 'Salju & Maple',
-    subtitle: 'Modul II / V / VII',
+    title: 'Elponcho',
+    subtitle: 'Modul II / V / VII · Campuran',
     gradStart: '#3c84c6',
     gradEnd: '#d96926',
     rimColor: '#fff0d6',
@@ -1196,8 +1199,8 @@ export const WORLD_BIOME_PLAQUES: WorldBiomePlaqueSpec[] = [
     w: 356,
     h: 82,
     coastAnchorX: 226,
-    title: 'Kincir & Gurun',
-    subtitle: 'Modul II & III',
+    title: 'Heinos',
+    subtitle: 'Modul II & III · Transenden',
     gradStart: '#c46222',
     gradEnd: '#e8b03e',
     rimColor: '#fff2be',
@@ -1212,8 +1215,8 @@ export const WORLD_BIOME_PLAQUES: WorldBiomePlaqueSpec[] = [
     w: 356,
     h: 82,
     coastAnchorX: 378,
-    title: 'Padang Mainan',
-    subtitle: 'Modul III · Awal',
+    title: 'Smaragdia',
+    subtitle: 'Modul III · Gerbang Akar',
     gradStart: '#268a43',
     gradEnd: '#75cc45',
     rimColor: '#e8ffbe',
@@ -1223,33 +1226,34 @@ export const WORLD_BIOME_PLAQUES: WorldBiomePlaqueSpec[] = [
   },
 ];
 
+/** 5 Wilayah Benua Ludoria + Markas Awal Istana Agung Dedot */
 export const BIOME_REGIONS: RegionMeta[] = [
   {
     id: 5,
     stage: 5,
-    name: 'Puncak Kristal Senja',
-    subtitle: 'Takhta Lembah Ganda Optimasi',
+    name: 'Bismuth',
+    subtitle: 'Observatorium Kristal & Optimasi',
     moduleSummary: 'Modul X · BOSS',
-    center: { x: 1326, y: 252 },
-    labelPos: { x: 2065, y: 198 },
+    center: { x: 1326, y: 182 },
+    labelPos: { x: 2065, y: 146 },
     badgeColor: '#b82548',
   },
   {
     id: 4,
     stage: 4,
-    name: 'Laguna Koral & Senja',
+    name: 'Dalaguna Esteban',
     subtitle: 'Zona Elite PDB & Singularitas',
     moduleSummary: 'Modul VI & VII · ELITE',
-    center: { x: 1305, y: 475 },
-    labelPos: { x: 375, y: 342 },
+    center: { x: 1308, y: 515 },
+    labelPos: { x: 375, y: 382 },
     badgeColor: '#137870',
   },
   {
     id: 3,
     stage: 3,
-    name: 'Punggung Salju & Maple',
-    subtitle: 'Harmonik Fourier & Dinamika',
-    moduleSummary: 'Modul II / V / VII',
+    name: 'Elponcho',
+    subtitle: 'Harmonik Fourier, PDB & Orde-4',
+    moduleSummary: 'Modul II / V / VII · Campuran',
     center: { x: 1310, y: 805 },
     labelPos: { x: 185, y: 558 },
     badgeColor: '#6c38ba',
@@ -1257,9 +1261,9 @@ export const BIOME_REGIONS: RegionMeta[] = [
   {
     id: 2,
     stage: 2,
-    name: 'Ngarai Kincir & Gurun',
-    subtitle: 'Gelombang & Akar Transenden',
-    moduleSummary: 'Modul II & III',
+    name: 'Heinos',
+    subtitle: 'Gelombang & Kurva Transenden',
+    moduleSummary: 'Modul II & III · Transenden',
     center: { x: 1280, y: 1115 },
     labelPos: { x: 2365, y: 1240 },
     badgeColor: '#1c6ab0',
@@ -1267,9 +1271,9 @@ export const BIOME_REGIONS: RegionMeta[] = [
   {
     id: 1,
     stage: 1,
-    name: 'Lembah Padang Mainan',
+    name: 'Smaragdia',
     subtitle: 'Gerbang Akar Non-Linier',
-    moduleSummary: 'Modul III · Awal',
+    moduleSummary: 'Modul III · Gerbang Akar',
     center: { x: 1280, y: 1475 },
     labelPos: { x: 360, y: 1650 },
     badgeColor: '#d9721e',
@@ -1278,7 +1282,7 @@ export const BIOME_REGIONS: RegionMeta[] = [
     id: 0,
     stage: 0,
     name: 'Istana Agung Dedot',
-    subtitle: 'Stasiun Keberangkatan Utama',
+    subtitle: 'Stasiun Keberangkatan Benua Ludoria',
     moduleSummary: 'Markas Awal',
     center: { x: 1270, y: 1685 },
     labelPos: { x: 1270, y: 1945 },
@@ -1297,7 +1301,7 @@ export const OCEAN_VESSELS: OceanVessel[] = [
   { kind: 'tugboat', x: 2372, y: 492, scale: 1.04, variant: 0, dir: -1, patrolAmp: 22, phase: 3.1 },
   { kind: 'sloop', x: 248, y: 1315, scale: 0.92, variant: 3, dir: 1, patrolAmp: 22, phase: 4.2 },
   { kind: 'origami', x: 2450, y: 1435, scale: 0.94, variant: 1, dir: -1, patrolAmp: 22, phase: 5.0 },
-  { kind: 'caravel', x: 645, y: 192, scale: 0.92, variant: 2, dir: 1, patrolAmp: 25, phase: 0.8 },
+  { kind: 'caravel', x: 548, y: 186, scale: 0.92, variant: 2, dir: 1, patrolAmp: 25, phase: 0.8 },
 ];
 
 // ============================================================================
@@ -1306,7 +1310,7 @@ export const OCEAN_VESSELS: OceanVessel[] = [
 
 const RAW_WORLD_PROPS: WorldProp[] = [
   // =========================================================================
-  // WILAYAH 0 — Teluk Pantai Emas & Taman Istana Agung Dedot
+  // WILAYAH 0: Teluk Pantai Emas & Taman Istana Agung Dedot
   // =========================================================================
   { kind: 'beach_umbrella', x: 1020, y: 1806, scale: 1.06, variant: 0, regionStage: 0 },
   { kind: 'sandcastle', x: 1138, y: 1812, scale: 1.08, variant: 0, regionStage: 0 },
@@ -1329,7 +1333,7 @@ const RAW_WORLD_PROPS: WorldProp[] = [
   { kind: 'bush', x: 1208, y: 1792, scale: 0.92, variant: 0, regionStage: 0 },
 
   // =========================================================================
-  // WILAYAH 1 — Desa Padang Mainan, Pasar Desa, Sumur & Kebun Semanggi
+  // WILAYAH 1 (Smaragdia): Desa Padang Hijau, Pasar Desa, Sumur & Kebun Semanggi
   // =========================================================================
   { kind: 'market_stall', x: 1072, y: 1546, scale: 1.08, variant: 0, regionStage: 1 },
   { kind: 'wooden_well', x: 1206, y: 1502, scale: 1.06, variant: 0, regionStage: 1 },
@@ -1369,10 +1373,10 @@ const RAW_WORLD_PROPS: WorldProp[] = [
   { kind: 'bush', x: 696, y: 1562, scale: 0.95, variant: 1, regionStage: 1 },
 
   // =========================================================================
-  // WILAYAH 2 — Bukit Kincir · Sabana Jam Matahari · Gurun Ngarai Merah
+  // WILAYAH 2 (Heinos): Bukit Kincir · Sabana Jam Matahari · Gurun Ngarai Merah
   // (Merata penuh dari barat ke timur, ZERO tumpukan batu!)
   // =========================================================================
-  // 2A. Bukit Kincir Barat (sekitar Volt-Bot 99 & jembatan barat)
+  // 2A. Bukit Kincir Barat (sekitar Zephyrion IX & jembatan barat)
   { kind: 'windmill', x: 342, y: 1142, scale: 1.12, variant: 0, regionStage: 2 },
   { kind: 'water_tower', x: 678, y: 1054, scale: 1.06, variant: 0, regionStage: 2 },
   { kind: 'cottage', x: 378, y: 1236, scale: 0.94, variant: 2, regionStage: 2 },
@@ -1419,7 +1423,7 @@ const RAW_WORLD_PROPS: WorldProp[] = [
   { kind: 'fossil_rib', x: 2044, y: 1298, scale: 0.94, variant: 1, flip: true, regionStage: 2 },
 
   // =========================================================================
-  // WILAYAH 3 — Pegunungan Salju Alpin · Lembah Maple Gugur · Tebing Amber
+  // WILAYAH 3 (Elponcho): Pegunungan Salju Alpin · Lembah Maple Gugur · Tebing Amber
   // =========================================================================
   // 3A. Pegunungan Salju Barat (Chalet Alpin, Igloo Bercahaya, Boneka Salju, Puncak & Cemara!)
   { kind: 'snow_peak', x: 326, y: 716, scale: 1.3, variant: 0, regionStage: 3 },
@@ -1466,7 +1470,7 @@ const RAW_WORLD_PROPS: WorldProp[] = [
   { kind: 'moss_crag', x: 2208, y: 858, scale: 1.02, variant: 2, regionStage: 3 },
 
   // =========================================================================
-  // WILAYAH 4 — Teluk Laguna Koral (Barat) & Teras Lavender Senja (Timur)
+  // WILAYAH 4 (Dalaguna Esteban): Teluk Laguna Koral (Barat) & Teras Lavender Senja (Timur)
   // =========================================================================
   // 4A. Laguna Koral Barat (Mercusuar, Paviliun Koral, Kerang Raksasa Bermutiara, Kristal Aqua!)
   { kind: 'lighthouse', x: 582, y: 472, scale: 1.24, variant: 0, regionStage: 4 },
@@ -1474,12 +1478,12 @@ const RAW_WORLD_PROPS: WorldProp[] = [
   { kind: 'giant_seashell', x: 642, y: 544, scale: 1.12, variant: 0, regionStage: 4 },
   { kind: 'giant_seashell', x: 1018, y: 472, scale: 1.04, variant: 1, flip: true, regionStage: 4 },
   { kind: 'fairy_tree', x: 668, y: 378, scale: 1.12, variant: 0, regionStage: 4 },
-  { kind: 'fairy_tree', x: 846, y: 318, scale: 1.02, variant: 1, regionStage: 4 },
+  { kind: 'fairy_tree', x: 844, y: 344, scale: 1.02, variant: 1, regionStage: 4 },
   { kind: 'fairy_tree', x: 1126, y: 422, scale: 1.06, variant: 0, regionStage: 4 },
   { kind: 'snow_pine', x: 512, y: 534, scale: 1.02, variant: 0, regionStage: 4 },
   { kind: 'crystal_aqua', x: 1106, y: 516, scale: 1.16, variant: 0, regionStage: 4 },
   { kind: 'crystal_aqua', x: 1212, y: 492, scale: 1.02, variant: 1, regionStage: 4 },
-  { kind: 'crystal_aqua', x: 754, y: 526, scale: 0.98, variant: 0, regionStage: 4 },
+  { kind: 'crystal_aqua', x: 792, y: 438, scale: 0.98, variant: 0, regionStage: 4 },
   { kind: 'mushroom', x: 632, y: 428, scale: 0.98, variant: 1, regionStage: 4 },
 
   // 4B. Teras Lavender Senja Timur (Observatorium Bintang, Lentera Lavender, Monolit & Pohon Lavender!)
@@ -1491,27 +1495,27 @@ const RAW_WORLD_PROPS: WorldProp[] = [
   { kind: 'ruin_arch', x: 1296, y: 446, scale: 1.04, variant: 1, regionStage: 4 },
   { kind: 'lavender_tree', x: 1586, y: 512, scale: 1.08, variant: 1, regionStage: 4 },
   { kind: 'lavender_tree', x: 2058, y: 508, scale: 1.12, variant: 0, regionStage: 4 },
-  { kind: 'lavender_tree', x: 1906, y: 534, scale: 0.98, variant: 1, regionStage: 4 },
+  { kind: 'lavender_tree', x: 1998, y: 524, scale: 0.98, variant: 1, regionStage: 4 },
   { kind: 'lavender_tree', x: 1872, y: 344, scale: 1.04, variant: 0, regionStage: 4 },
   { kind: 'crystal_purple', x: 1446, y: 398, scale: 1.1, variant: 0, regionStage: 4 },
   { kind: 'crystal_purple', x: 2046, y: 394, scale: 1.16, variant: 1, flip: true, regionStage: 4 },
   { kind: 'crystal_purple', x: 2116, y: 462, scale: 0.96, variant: 0, regionStage: 4 },
 
   // =========================================================================
-  // WILAYAH 5 — Puncak Gunung Kristal Ametis Lord Somnus (Megah & Penuh Detail!)
+  // WILAYAH 5 (Bismuth): Observatorium Kristal Bismuth Konduktor Astro-Pom (Megah & Penuh Detail!)
   // =========================================================================
-  { kind: 'celestial_orrery', x: 1126, y: 274, scale: 1.12, variant: 0, regionStage: 5 },
-  { kind: 'celestial_orrery', x: 1516, y: 222, scale: 1.08, variant: 1, flip: true, regionStage: 5 },
-  { kind: 'amethyst_spire', x: 1022, y: 238, scale: 1.24, variant: 0, regionStage: 5 },
-  { kind: 'amethyst_spire', x: 1652, y: 234, scale: 1.24, variant: 1, flip: true, regionStage: 5 },
-  { kind: 'amethyst_peak', x: 1152, y: 182, scale: 1.06, variant: 1, regionStage: 5 },
-  { kind: 'amethyst_peak', x: 1528, y: 178, scale: 1.06, variant: 0, regionStage: 5 },
-  { kind: 'crystal_purple', x: 948, y: 288, scale: 1.24, variant: 0, regionStage: 5 },
-  { kind: 'crystal_purple', x: 1736, y: 278, scale: 1.24, variant: 1, flip: true, regionStage: 5 },
-  { kind: 'lavender_lantern', x: 1202, y: 318, scale: 1.04, variant: 0, regionStage: 5 },
-  { kind: 'lavender_lantern', x: 1468, y: 318, scale: 1.04, variant: 1, regionStage: 5 },
-  { kind: 'crystal_monolith', x: 1026, y: 326, scale: 0.98, variant: 1, regionStage: 5 },
-  { kind: 'crystal_monolith', x: 1662, y: 316, scale: 0.98, variant: 0, flip: true, regionStage: 5 },
+  { kind: 'celestial_orrery', x: 1126, y: 202, scale: 1.12, variant: 0, regionStage: 5 },
+  { kind: 'celestial_orrery', x: 1516, y: 150, scale: 1.08, variant: 1, flip: true, regionStage: 5 },
+  { kind: 'amethyst_spire', x: 1022, y: 166, scale: 1.24, variant: 0, regionStage: 5 },
+  { kind: 'amethyst_spire', x: 1652, y: 162, scale: 1.24, variant: 1, flip: true, regionStage: 5 },
+  { kind: 'amethyst_peak', x: 1152, y: 108, scale: 1.06, variant: 1, regionStage: 5 },
+  { kind: 'amethyst_peak', x: 1528, y: 106, scale: 1.06, variant: 0, regionStage: 5 },
+  { kind: 'crystal_purple', x: 964, y: 216, scale: 1.24, variant: 0, regionStage: 5 },
+  { kind: 'crystal_purple', x: 1678, y: 198, scale: 1.24, variant: 1, flip: true, regionStage: 5 },
+  { kind: 'lavender_lantern', x: 1224, y: 268, scale: 1.04, variant: 0, regionStage: 5 },
+  { kind: 'lavender_lantern', x: 1512, y: 238, scale: 1.04, variant: 1, regionStage: 5 },
+  { kind: 'crystal_monolith', x: 1054, y: 248, scale: 0.98, variant: 1, regionStage: 5 },
+  { kind: 'crystal_monolith', x: 1618, y: 240, scale: 0.98, variant: 0, flip: true, regionStage: 5 },
 ];
 
 const TINY_GROUND_KINDS = new Set<PropKind>([
@@ -1601,27 +1605,27 @@ function buildBalancedProps(raw: WorldProp[]): WorldProp[] {
 export const WORLD_PROPS: WorldProp[] = buildBalancedProps(RAW_WORLD_PROPS);
 
 // ============================================================================
-// 7. SELIMUT AWAN SULAMAN EMAS ORGANIK (38 AWAN INDIVIDUAL BERLAPIS, 100% COVER!)
+// 7. SELIMUT AWAN SULAMAN EMAS ORGANIK (55 AWAN INDIVIDUAL BERLAPIS, 100% PENUH & MERATA!)
 // ============================================================================
 
 export const STAGE_FOG_SOUTH_FRONTIER_Y: Record<number, number> = {
-  2: 1265,
-  3: 945,
-  4: 655,
-  5: 375,
+  2: 1248,
+  3: 928,
+  4: 626,
+  5: 296,
 };
 
 export const CLOUD_FOG_PUFFS: CloudFogPuff[] = [
   // Stage 2 Canopy
   { stage: 2, x: 340, y: 1135, scale: 1.65, variant: 0, driftSpeed: 0.34, driftAmp: 18, driftPhase: 0.2, layer: 'back' },
   { stage: 2, x: 645, y: 1090, scale: 1.82, variant: 2, flip: true, driftSpeed: 0.28, driftAmp: 15, driftPhase: 1.1, layer: 'mid' },
-  { stage: 2, x: 955, y: 1168, scale: 1.68, variant: 4, driftSpeed: 0.42, driftAmp: 21, driftPhase: 1.9, layer: 'front' },
+  { stage: 2, x: 955, y: 1164, scale: 1.66, variant: 4, driftSpeed: 0.42, driftAmp: 21, driftPhase: 1.9, layer: 'front' },
   { stage: 2, x: 1265, y: 1112, scale: 1.92, variant: 1, driftSpeed: 0.30, driftAmp: 16, driftPhase: 2.7, layer: 'mid' },
-  { stage: 2, x: 1585, y: 1176, scale: 1.74, variant: 5, flip: true, driftSpeed: 0.38, driftAmp: 19, driftPhase: 3.4, layer: 'front' },
+  { stage: 2, x: 1585, y: 1170, scale: 1.72, variant: 5, flip: true, driftSpeed: 0.38, driftAmp: 19, driftPhase: 3.4, layer: 'front' },
   { stage: 2, x: 1895, y: 1102, scale: 1.86, variant: 3, driftSpeed: 0.31, driftAmp: 17, driftPhase: 4.2, layer: 'mid' },
   { stage: 2, x: 2215, y: 1092, scale: 1.78, variant: 0, flip: true, driftSpeed: 0.36, driftAmp: 18, driftPhase: 5.1, layer: 'front' },
-  { stage: 2, x: 475, y: 1205, scale: 1.48, variant: 3, flip: true, driftSpeed: 0.44, driftAmp: 22, driftPhase: 0.9, layer: 'front' },
-  { stage: 2, x: 2075, y: 1185, scale: 1.52, variant: 4, driftSpeed: 0.40, driftAmp: 20, driftPhase: 2.2, layer: 'front' },
+  { stage: 2, x: 475, y: 1196, scale: 1.46, variant: 3, flip: true, driftSpeed: 0.44, driftAmp: 22, driftPhase: 0.9, layer: 'front' },
+  { stage: 2, x: 2075, y: 1178, scale: 1.50, variant: 4, driftSpeed: 0.40, driftAmp: 20, driftPhase: 2.2, layer: 'front' },
 
   // Interstitial Bridge W2-W3
   { stage: 2, x: 460, y: 975, scale: 1.72, variant: 5, driftSpeed: 0.30, driftAmp: 16, driftPhase: 1.4, layer: 'back' },
@@ -1631,32 +1635,53 @@ export const CLOUD_FOG_PUFFS: CloudFogPuff[] = [
   { stage: 2, x: 1935, y: 972, scale: 1.78, variant: 2, driftSpeed: 0.37, driftAmp: 19, driftPhase: 4.5, layer: 'back' },
   { stage: 2, x: 2230, y: 985, scale: 1.56, variant: 4, flip: true, driftSpeed: 0.31, driftAmp: 15, driftPhase: 1.7, layer: 'mid' },
 
-  // Stage 3 Canopy
-  { stage: 3, x: 315, y: 785, scale: 1.86, variant: 1, driftSpeed: 0.32, driftAmp: 16, driftPhase: 0.4, layer: 'mid' },
-  { stage: 3, x: 585, y: 848, scale: 1.72, variant: 4, flip: true, driftSpeed: 0.41, driftAmp: 20, driftPhase: 1.3, layer: 'front' },
-  { stage: 3, x: 865, y: 760, scale: 1.88, variant: 2, driftSpeed: 0.29, driftAmp: 15, driftPhase: 2.1, layer: 'back' },
-  { stage: 3, x: 1145, y: 842, scale: 1.80, variant: 5, driftSpeed: 0.37, driftAmp: 19, driftPhase: 2.9, layer: 'front' },
-  { stage: 3, x: 1435, y: 775, scale: 1.94, variant: 0, flip: true, driftSpeed: 0.31, driftAmp: 16, driftPhase: 3.8, layer: 'mid' },
-  { stage: 3, x: 1735, y: 838, scale: 1.76, variant: 3, driftSpeed: 0.43, driftAmp: 21, driftPhase: 4.5, layer: 'front' },
-  { stage: 3, x: 2035, y: 768, scale: 1.88, variant: 1, flip: true, driftSpeed: 0.33, driftAmp: 17, driftPhase: 5.3, layer: 'mid' },
-  { stage: 3, x: 2215, y: 826, scale: 1.56, variant: 4, flip: true, driftSpeed: 0.39, driftAmp: 18, driftPhase: 1.8, layer: 'front' },
-  { stage: 3, x: 425, y: 690, scale: 1.66, variant: 5, driftSpeed: 0.27, driftAmp: 14, driftPhase: 3.2, layer: 'back' },
+  // Stage 3 Canopy (cleanly clears all W2 castles including El Solario at x=2048, y=1068)
+  { stage: 3, x: 315, y: 785, scale: 1.84, variant: 1, driftSpeed: 0.32, driftAmp: 16, driftPhase: 0.4, layer: 'mid' },
+  { stage: 3, x: 585, y: 826, scale: 1.66, variant: 4, flip: true, driftSpeed: 0.41, driftAmp: 20, driftPhase: 1.3, layer: 'front' },
+  { stage: 3, x: 865, y: 758, scale: 1.86, variant: 2, driftSpeed: 0.29, driftAmp: 15, driftPhase: 2.1, layer: 'back' },
+  { stage: 3, x: 1145, y: 828, scale: 1.74, variant: 5, driftSpeed: 0.37, driftAmp: 19, driftPhase: 2.9, layer: 'front' },
+  { stage: 3, x: 1435, y: 774, scale: 1.90, variant: 0, flip: true, driftSpeed: 0.31, driftAmp: 16, driftPhase: 3.8, layer: 'mid' },
+  { stage: 3, x: 1735, y: 818, scale: 1.70, variant: 3, driftSpeed: 0.43, driftAmp: 21, driftPhase: 4.5, layer: 'front' },
+  { stage: 3, x: 2035, y: 760, scale: 1.78, variant: 1, flip: true, driftSpeed: 0.33, driftAmp: 17, driftPhase: 5.3, layer: 'mid' },
+  { stage: 3, x: 2215, y: 794, scale: 1.52, variant: 4, flip: true, driftSpeed: 0.39, driftAmp: 18, driftPhase: 1.8, layer: 'front' },
 
-  // Stage 4 Canopy
-  { stage: 4, x: 535, y: 498, scale: 1.86, variant: 2, driftSpeed: 0.35, driftAmp: 17, driftPhase: 0.7, layer: 'mid' },
-  { stage: 4, x: 825, y: 565, scale: 1.78, variant: 0, flip: true, driftSpeed: 0.40, driftAmp: 19, driftPhase: 1.6, layer: 'front' },
-  { stage: 4, x: 1125, y: 492, scale: 1.92, variant: 3, driftSpeed: 0.30, driftAmp: 15, driftPhase: 2.4, layer: 'mid' },
-  { stage: 4, x: 1425, y: 572, scale: 1.82, variant: 5, flip: true, driftSpeed: 0.42, driftAmp: 21, driftPhase: 3.3, layer: 'front' },
-  { stage: 4, x: 1725, y: 488, scale: 1.90, variant: 1, driftSpeed: 0.32, driftAmp: 16, driftPhase: 4.1, layer: 'mid' },
-  { stage: 4, x: 2035, y: 518, scale: 1.76, variant: 4, flip: true, driftSpeed: 0.37, driftAmp: 18, driftPhase: 5.0, layer: 'front' },
-  { stage: 4, x: 675, y: 398, scale: 1.62, variant: 5, driftSpeed: 0.28, driftAmp: 14, driftPhase: 2.0, layer: 'back' },
-  { stage: 4, x: 1945, y: 398, scale: 1.64, variant: 2, flip: true, driftSpeed: 0.29, driftAmp: 14, driftPhase: 4.6, layer: 'back' },
+  // Interstitial Bridge W3-W4 (clears automatically once W3 is unlocked!)
+  { stage: 3, x: 425, y: 682, scale: 1.66, variant: 5, driftSpeed: 0.27, driftAmp: 14, driftPhase: 3.2, layer: 'back' },
+  { stage: 3, x: 915, y: 668, scale: 1.68, variant: 2, flip: true, driftSpeed: 0.30, driftAmp: 15, driftPhase: 0.9, layer: 'back' },
+  { stage: 3, x: 1385, y: 658, scale: 1.76, variant: 4, driftSpeed: 0.28, driftAmp: 14, driftPhase: 2.5, layer: 'back' },
+  { stage: 3, x: 1855, y: 666, scale: 1.68, variant: 0, flip: true, driftSpeed: 0.32, driftAmp: 16, driftPhase: 4.1, layer: 'back' },
 
-  // Stage 5 Summit Canopy
-  { stage: 5, x: 965, y: 262, scale: 1.78, variant: 3, flip: true, driftSpeed: 0.33, driftAmp: 16, driftPhase: 0.5, layer: 'mid' },
-  { stage: 5, x: 1235, y: 215, scale: 2.04, variant: 1, driftSpeed: 0.26, driftAmp: 14, driftPhase: 1.7, layer: 'back' },
-  { stage: 5, x: 1515, y: 224, scale: 1.98, variant: 0, flip: true, driftSpeed: 0.29, driftAmp: 15, driftPhase: 2.8, layer: 'mid' },
-  { stage: 5, x: 1765, y: 268, scale: 1.74, variant: 4, driftSpeed: 0.36, driftAmp: 18, driftPhase: 3.9, layer: 'front' },
-  { stage: 5, x: 1125, y: 318, scale: 1.72, variant: 5, driftSpeed: 0.41, driftAmp: 20, driftPhase: 4.7, layer: 'front' },
-  { stage: 5, x: 1445, y: 324, scale: 1.76, variant: 2, flip: true, driftSpeed: 0.38, driftAmp: 19, driftPhase: 1.2, layer: 'front' },
+  // Stage 4 Lower Canopy (blankets shifted W4 stations cleanly while clearing W3 rooftops!)
+  { stage: 4, x: 535, y: 492, scale: 1.78, variant: 2, driftSpeed: 0.35, driftAmp: 17, driftPhase: 0.7, layer: 'mid' },
+  { stage: 4, x: 835, y: 536, scale: 1.66, variant: 0, flip: true, driftSpeed: 0.40, driftAmp: 19, driftPhase: 1.6, layer: 'front' },
+  { stage: 4, x: 1125, y: 486, scale: 1.88, variant: 3, driftSpeed: 0.30, driftAmp: 15, driftPhase: 2.4, layer: 'mid' },
+  { stage: 4, x: 1425, y: 548, scale: 1.72, variant: 5, flip: true, driftSpeed: 0.42, driftAmp: 21, driftPhase: 3.3, layer: 'front' },
+  { stage: 4, x: 1755, y: 516, scale: 1.72, variant: 1, driftSpeed: 0.32, driftAmp: 16, driftPhase: 4.1, layer: 'mid' },
+  { stage: 4, x: 2025, y: 494, scale: 1.56, variant: 4, flip: true, driftSpeed: 0.37, driftAmp: 18, driftPhase: 5.0, layer: 'front' },
+
+  // Interstitial Bridge W4-W5 (fills 100% of the gap between W4 and W5 when W4 is locked, and vanishes cleanly when W4 unlocks!)
+  { stage: 4, x: 615, y: 386, scale: 1.64, variant: 5, driftSpeed: 0.28, driftAmp: 14, driftPhase: 2.0, layer: 'back' },
+  { stage: 4, x: 875, y: 356, scale: 1.76, variant: 1, flip: true, driftSpeed: 0.34, driftAmp: 16, driftPhase: 0.6, layer: 'mid' },
+  { stage: 4, x: 1135, y: 378, scale: 1.82, variant: 4, driftSpeed: 0.38, driftAmp: 18, driftPhase: 3.1, layer: 'front' },
+  { stage: 4, x: 1375, y: 334, scale: 1.86, variant: 0, flip: true, driftSpeed: 0.31, driftAmp: 15, driftPhase: 1.4, layer: 'mid' },
+  { stage: 4, x: 1615, y: 376, scale: 1.80, variant: 2, driftSpeed: 0.39, driftAmp: 18, driftPhase: 4.8, layer: 'front' },
+  { stage: 4, x: 1855, y: 354, scale: 1.74, variant: 3, flip: true, driftSpeed: 0.33, driftAmp: 16, driftPhase: 2.3, layer: 'mid' },
+  { stage: 4, x: 2035, y: 396, scale: 1.54, variant: 5, driftSpeed: 0.29, driftAmp: 14, driftPhase: 4.6, layer: 'back' },
+
+  // Upper W4 Shoulder Billows (fills NW and NE flanks beside Bismuth when W4 is locked, clears cleanly when W4 unlocks!)
+  { stage: 4, x: 748, y: 262, scale: 1.58, variant: 0, driftSpeed: 0.30, driftAmp: 15, driftPhase: 1.9, layer: 'back' },
+  { stage: 4, x: 968, y: 256, scale: 1.66, variant: 2, flip: true, driftSpeed: 0.35, driftAmp: 17, driftPhase: 3.7, layer: 'mid' },
+  { stage: 4, x: 1732, y: 256, scale: 1.66, variant: 4, driftSpeed: 0.34, driftAmp: 16, driftPhase: 0.9, layer: 'mid' },
+  { stage: 4, x: 1938, y: 268, scale: 1.52, variant: 1, flip: true, driftSpeed: 0.31, driftAmp: 15, driftPhase: 5.1, layer: 'back' },
+
+  // Stage 5 Summit Canopy (lush royal crown blanketing 100% of Bismuth while keeping 140+ px clear sky above W4!)
+  { stage: 5, x: 895, y: 152, scale: 1.38, variant: 2, driftSpeed: 0.31, driftAmp: 14, driftPhase: 2.4, layer: 'back' },
+  { stage: 5, x: 1055, y: 156, scale: 1.48, variant: 3, flip: true, driftSpeed: 0.33, driftAmp: 15, driftPhase: 0.5, layer: 'back' },
+  { stage: 5, x: 1245, y: 112, scale: 1.64, variant: 1, driftSpeed: 0.26, driftAmp: 13, driftPhase: 1.7, layer: 'back' },
+  { stage: 5, x: 1475, y: 118, scale: 1.60, variant: 0, flip: true, driftSpeed: 0.29, driftAmp: 14, driftPhase: 2.8, layer: 'mid' },
+  { stage: 5, x: 1645, y: 158, scale: 1.44, variant: 4, driftSpeed: 0.36, driftAmp: 15, driftPhase: 3.9, layer: 'mid' },
+  { stage: 5, x: 1785, y: 154, scale: 1.38, variant: 5, flip: true, driftSpeed: 0.32, driftAmp: 14, driftPhase: 1.1, layer: 'back' },
+  { stage: 5, x: 1325, y: 176, scale: 1.54, variant: 0, driftSpeed: 0.28, driftAmp: 14, driftPhase: 2.1, layer: 'back' },
+  { stage: 5, x: 1175, y: 214, scale: 1.46, variant: 5, driftSpeed: 0.40, driftAmp: 16, driftPhase: 4.7, layer: 'front' },
+  { stage: 5, x: 1455, y: 218, scale: 1.48, variant: 2, flip: true, driftSpeed: 0.38, driftAmp: 16, driftPhase: 1.2, layer: 'front' },
 ];

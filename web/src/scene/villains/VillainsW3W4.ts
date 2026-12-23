@@ -1,5 +1,5 @@
 /**
- * Full-Size 2.5D Animated Combat Villains — Wilayah 3 & Wilayah 4
+ * Full-Size 2.5D Animated Combat Villains · Wilayah 3 & Wilayah 4
  * "Dedot: Derail the Error"
  *
  * 1. Frosty Globe        (`elite_fourier`,     Wilayah 3 Pegunungan Salju Alpin)
@@ -69,7 +69,7 @@ function drawMapleLeaf(
 }
 
 // ============================================================================
-// 1. ELITE: FROSTY GLOBE (`elite_fourier` — Wilayah 3 Pegunungan Salju Alpin)
+// 1. ELITE: FROSTY GLOBE (`elite_fourier` · Wilayah 3 Pegunungan Salju Alpin)
 // ============================================================================
 
 export function drawSnowGlobeBoss(ctx: CanvasRenderingContext2D, st: NightmaryEntityState): void {
@@ -766,7 +766,7 @@ export function drawSnowGlobeBoss(ctx: CanvasRenderingContext2D, st: NightmaryEn
 }
 
 // ============================================================================
-// 2. MATRYOSHKA TRIO (`ode_swarm` — Wilayah 3 Lembah Hutan Maple)
+// 2. MATRYOSHKA TRIO (`ode_swarm` · Wilayah 3 Lembah Hutan Maple)
 // ============================================================================
 
 interface MiniDollPalette {
@@ -913,7 +913,7 @@ export function drawMatryoshkaBoss(ctx: CanvasRenderingContext2D, st: NightmaryE
 
   const bodySway = Math.sin(st.time * 2.2) * 0.03;
 
-  // Background mini-dolls (indices 2, 3 — outer flank behind Mother's skirt)
+  // Background mini-dolls (indices 2, 3: outer flank behind Mother's skirt)
   const miniSlots = [
     { x: -64, scale: 0.56, bg: false }, // 1: Left mid-front (always present!)
     { x: 66, scale: 0.52, bg: false },  // 2: Right mid-front
@@ -1256,7 +1256,7 @@ export function drawMatryoshkaBoss(ctx: CanvasRenderingContext2D, st: NightmaryE
 }
 
 // ============================================================================
-// 3. TANGRAM MORF (`quartic_root` — Wilayah 3 Tebing Amber)
+// 3. TANGRAM MORF (`quartic_root` · Wilayah 3 Tebing Amber)
 // ============================================================================
 
 export function drawTangramMorphBoss(ctx: CanvasRenderingContext2D, st: NightmaryEntityState): void {
@@ -1520,7 +1520,7 @@ export function drawTangramMorphBoss(ctx: CanvasRenderingContext2D, st: Nightmar
 }
 
 // ============================================================================
-// 4. ELITE: KAPAL OTOK-OTOK (`elite_ode` — Wilayah 4 Teluk Laguna Koral)
+// 4. ELITE: KAPAL OTOK-OTOK (`elite_ode` · Wilayah 4 Teluk Laguna Koral)
 // ============================================================================
 
 export function drawOtokBoatBoss(ctx: CanvasRenderingContext2D, st: NightmaryEntityState): void {
@@ -1954,7 +1954,7 @@ export function drawOtokBoatBoss(ctx: CanvasRenderingContext2D, st: NightmaryEnt
 }
 
 // ============================================================================
-// 5. ELITE: KOTAK MELODI (`elite_cubic_steep` — Wilayah 4 Teras Lavender Senja)
+// 5. ELITE: KOTAK MELODI (`elite_cubic_steep` · Wilayah 4 Teras Lavender Senja)
 // ============================================================================
 
 export function drawSpinningMusicBoxBoss(ctx: CanvasRenderingContext2D, st: NightmaryEntityState): void {

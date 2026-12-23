@@ -2,7 +2,7 @@
  * Luxury Terrain, Seamless Gradient Biomes, Extreme-Meandering Rivers & Living Ocean Artist
  * "Dedot: Derail the Error"
  *
- * 100% pure Canvas 2D — ZERO `shadowBlur`, ZERO `ctx.filter`, locked 60 FPS:
+ * 100% pure Canvas 2D: ZERO `shadowBlur`, ZERO `ctx.filter`, locked 60 FPS:
  *  - Seamless multi-stop radial biome washes (ZERO hard polygon borders or boxes between biomes!)
  *  - Sunlit 3D limestone/sandstone papercraft outer cliff extrusion ONLY on outer island shoreline
  *  - Dramatic extreme-meandering rivers with bend rapids, pebbles, reeds, waterfalls & plunge pools

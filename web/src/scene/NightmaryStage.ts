@@ -1,5 +1,5 @@
 /**
- * Panggung 2.5D "Nightmary Toybox" — 5 Ruangan Pseudo-3D Berbeda untuk Setiap Stage!
+ * Panggung 2.5D "Nightmary Toybox": 5 Ruangan Pseudo-3D Berbeda untuk Setiap Stage!
  * Terinspirasi langsung dari Nightmary Rhymes:
  *   - Stage 1 (dan Title): Kamar Tidur Utama & Benteng Selimut (lampu peri, rak buku + sulur, sofa ungu, karpet bintang)
  *   - Stage 2: Ruang TV Statis (layar TV biru berkedip, keranjang rotan, pintu roket kuning)
@@ -244,6 +244,7 @@ export class NightmaryStage {
   private enemyHitFlash = 0;
   private enemyBurnProgress = 0;
   private enemyBurning = false;
+  private victoryMeltTriggered = false;
 
   // Shockwave optis WebGL2
   private shockCenter: [number, number] = [0.5, 0.5];
@@ -346,6 +347,7 @@ export class NightmaryStage {
       soundEngine.setStageTheme(0);
       this.enemyBurning = false;
       this.enemyBurnProgress = 0;
+      this.victoryMeltTriggered = false;
       this.slashes = [];
       this.bolts = [];
       this.caliperFx = null;
@@ -380,14 +382,19 @@ export class NightmaryStage {
         (this.lastTrackedIter > 0 || combat.turn_number < this.lastTrackedTurn));
     const nextRoom = parseStageIndex(combat);
     this.combat = combat;
-    this.activeRoomId = nextRoom;
+    if (isNewEnemy || isCombatReset || !combat.is_victory) {
+      this.activeRoomId = nextRoom;
+    }
     if (this.mode === 'COMBAT') {
-      soundEngine.setStageTheme(nextRoom);
+      soundEngine.setStageTheme(this.activeRoomId);
     }
 
     if (isNewEnemy || isCombatReset) {
       this.enemyBurning = false;
       this.enemyBurnProgress = 0;
+      this.victoryMeltTriggered = false;
+      this.bolts = [];
+      this.slashes = [];
       this.heroAnim = { kind: 'idle', t: 0, dur: 1, fired: true };
       this.enemyAnim = { kind: 'idle', t: 0, dur: 1, fired: true };
       this.caliperFx = null;
@@ -407,11 +414,13 @@ export class NightmaryStage {
       const mType = String(combat.last_result.visual_geometry?.type ?? '');
       this.plotAnim = { active: !rm, t: rm ? 1 : 0, dur: 0.72, methodType: mType };
     }
+    if (!combat.is_victory) {
+      this.victoryMeltTriggered = false;
+    }
     this.lastTrackedTurn = combat.turn_number;
 
     if (combat.is_victory && !this.enemyBurning && !deferOutcomeAnim) {
-      this.enemyBurning = true;
-      this.enemyAnim = { kind: 'death', t: 0, dur: 1.4, fired: true };
+      this.triggerEnemyVictoryMelt(false);
     }
     if (combat.is_defeat && this.heroAnim.kind !== 'death' && !deferOutcomeAnim) {
       this.heroAnim = { kind: 'death', t: 0, dur: 1.1, fired: true };
@@ -679,6 +688,9 @@ export class NightmaryStage {
           color: '#ff4d63',
           large: true,
         });
+        if (event.victory || this.combat?.is_victory) {
+          this.triggerEnemyVictoryMelt(true);
+        }
         return;
       }
 
@@ -699,6 +711,9 @@ export class NightmaryStage {
               color: '#52e8bc',
               large: (event.block_gained ?? 0) >= 8,
             });
+            if (event.victory || this.combat?.is_victory) {
+              this.triggerEnemyVictoryMelt(true);
+            }
           },
         };
         return;
@@ -721,6 +736,9 @@ export class NightmaryStage {
               color: '#c792ff',
               large: mk === 'central_diff',
             });
+            if (event.victory || this.combat?.is_victory) {
+              this.triggerEnemyVictoryMelt(true);
+            }
           },
         };
         return;
@@ -800,7 +818,12 @@ export class NightmaryStage {
     }
 
     if (event.type === 'enemy_attack' || event.type === 'end_turn') {
-      if (event.skipped) return;
+      if (event.skipped) {
+        if (event.victory || this.combat?.is_victory) {
+          this.triggerEnemyVictoryMelt(true);
+        }
+        return;
+      }
       if (!this.heroAnim.fired && this.heroAnim.onAct) {
         this.heroAnim.fired = true;
         this.heroAnim.onAct();
@@ -872,6 +895,9 @@ export class NightmaryStage {
               if (event.defeat || event.is_defeat) {
                 soundEngine.playSpell('defeat');
               }
+              if (event.victory || this.combat?.is_victory) {
+                this.triggerEnemyVictoryMelt(true);
+              }
             },
           });
         },
@@ -879,12 +905,35 @@ export class NightmaryStage {
     }
   }
 
+  private triggerEnemyVictoryMelt(withImpactBurst = true): void {
+    if (this.victoryMeltTriggered) return;
+    this.victoryMeltTriggered = true;
+    this.enemyAnim = { kind: 'death', t: 0, dur: 1.5, fired: true };
+    this.enemyBurning = true;
+    this.enemyBurnProgress = Math.max(0.002, this.enemyBurnProgress);
+    this.heroAnim = { kind: 'victory', t: 0, dur: 1.05, fired: true };
+    soundEngine.playSpell('victory');
+    gameFeel.feedback('large', { flashColor: [1.0, 0.82, 0.38] });
+    if (withImpactBurst) {
+      const enemyMid = { x: this.enemyPos.x - 10, y: this.enemyPos.y - 96 * this.enemyPos.scale };
+      this.triggerShockwave(enemyMid.x, enemyMid.y, 0.94);
+      this.spawnBurst(enemyMid.x, enemyMid.y, 30, 280, 'ember');
+    }
+    this.onImpactPopup?.({
+      target: 'enemy',
+      text: '★ KONVERGEN · LEBUR! ★',
+      color: '#ffcf56',
+      large: true,
+    });
+  }
+
   private hitEnemy(
     event: CombatActionEvent,
     enemyMid: { x: number; y: number },
     color: string,
   ): void {
-    const heavy = Boolean(event.was_doubled || event.victory || event.shield_broken || event.is_uphill_jump);
+    const isVictoryHit = Boolean(event.victory || this.combat?.is_victory);
+    const heavy = Boolean(event.was_doubled || isVictoryHit || event.shield_broken || event.is_uphill_jump);
     this.enemyHitFlash = 1;
 
     this.slashes.push({
@@ -914,14 +963,8 @@ export class NightmaryStage {
     this.spawnBurst(enemyMid.x, enemyMid.y, heavy ? 36 : 22, heavy ? 300 : 225);
     if (heavy) this.triggerShockwave(enemyMid.x, enemyMid.y, 0.94);
 
-    if (event.victory) {
-      // Animasi MATI ambruk + EFEK LEBUR WebGL2 Bara-Emas!
-      this.enemyAnim = { kind: 'death', t: 0, dur: 1.45, fired: true };
-      this.enemyBurning = true;
-      this.heroAnim = { kind: 'victory', t: 0, dur: 1.05, fired: true };
-      soundEngine.playSpell('victory');
-      gameFeel.feedback('large', { flashColor: [1.0, 0.82, 0.38] });
-      this.onImpactPopup?.({ target: 'enemy', text: '★ KONVERGEN · LEBUR! ★', color: '#ffcf56', large: true });
+    if (isVictoryHit) {
+      this.triggerEnemyVictoryMelt(false);
       return;
     }
 
@@ -1559,7 +1602,7 @@ export class NightmaryStage {
     c.fill();
     c.stroke();
 
-    // Permukaan Slate Malam Dalam (`#1a2138 -> #121628`) — menjamin keterbacaan kurva f(x) maksimal!
+    // Permukaan Slate Malam Dalam (`#1a2138 -> #121628`), menjamin keterbacaan kurva f(x) maksimal!
     const bgG = c.createLinearGradient(x, y, x + w, y + h);
     bgG.addColorStop(0, '#1a2138');
     bgG.addColorStop(1, '#121628');
@@ -2970,7 +3013,7 @@ export class NightmaryStage {
   }
 
   /**
-   * Lapisan Latar Depan Parallax Cepat (z = 175) — berbeda sesuai ruangan!
+   * Lapisan Latar Depan Parallax Cepat (z = 175), berbeda sesuai ruangan!
    */
   private drawForegroundProps(c: CanvasRenderingContext2D): void {
     const drawBlock = (wx: number, wz: number, sz: number, col: string, ch: string) => {
@@ -3227,8 +3270,18 @@ export class NightmaryStage {
       }
     }
 
+    if (
+      this.combat?.is_victory &&
+      !this.enemyBurning &&
+      this.bolts.length === 0 &&
+      (this.heroAnim.fired || this.heroAnim.kind === 'idle')
+    ) {
+      this.triggerEnemyVictoryMelt(true);
+    }
+
     if (this.enemyBurning && this.enemyBurnProgress < 1) {
-      this.enemyBurnProgress = Math.min(1, this.enemyBurnProgress + dt * 0.68);
+      const burnRate = gameFeel.getSettings().reduceMotion ? 2.1 : 0.54;
+      this.enemyBurnProgress = Math.min(1, this.enemyBurnProgress + dt * burnRate);
       if (Math.random() < 0.72) {
         this.spawnBurst(
           this.enemyPos.x + (Math.random() - 0.5) * 95,

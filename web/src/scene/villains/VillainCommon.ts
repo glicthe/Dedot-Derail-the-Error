@@ -1,6 +1,6 @@
 /**
  * Shared Procedural Art Helpers, 7-Piece Morphing Tangram Solver, &
- * 5-Constellation Hologram Projector Engine — "Dedot: Derail the Error".
+ * 5-Constellation Hologram Projector Engine · "Dedot: Derail the Error".
  *
  * Dipakai bersama oleh:
  *  - Map Chibi & Main Menu Boss Carriages (`MenuDioramaArt.ts`)
@@ -173,7 +173,7 @@ export function drawGlowingButtonEye(
 }
 
 // ============================================================================
-// 1. REAL 7-PIECE MORPHING TANGRAM SOLVER (Wilayah 3 — Tangram Morf!)
+// 1. REAL 7-PIECE MORPHING TANGRAM SOLVER (Wilayah 3: Tangram Morf!)
 //    Smoothly morphs between 4 recognizable storybook silhouettes every ~3.2s:
 //    0: RUBAH (Fox) -> 1: BURUNG (Bird) -> 2: KUCING (Cat) -> 3: ROKET (Rocket)
 // ============================================================================
@@ -233,7 +233,7 @@ export const TANGRAM_FORMATIONS: TangramFormation[] = [
     ],
   },
   {
-    // 1. BURUNG TERBANG (Soaring Crane / Origami Bird — wide swept wings!)
+    // 1. BURUNG TERBANG (Soaring Crane / Origami Bird: wide swept wings!)
     name: 'BURUNG',
     eyeOffset: [0, 0],
     pieces: [
