@@ -84,7 +84,7 @@ def main() -> None:
                 min_size=(1120, 680),
                 resizable=True,
                 fullscreen=args.fullscreen,
-                background_color="#b8e2ff",
+                background_color="#8fd1fb",
             )
             webview.start(debug=False)
             httpd.shutdown()
@@ -94,7 +94,7 @@ def main() -> None:
             print(f"Jendela desktop pywebview tidak tersedia ({exc}); membuka fallback browser...")
 
     print(f"Dedot: Derail the Error berjalan di {url} (Ctrl+C untuk berhenti).")
-    time.sleep(0.35)
+    time.sleep(0.05)
     webbrowser.open(url)
     try:
         server_thread.join()

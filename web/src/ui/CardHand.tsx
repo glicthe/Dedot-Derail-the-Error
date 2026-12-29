@@ -13,6 +13,7 @@ interface CardHandProps {
   exhaustCount: number;
   disabled: boolean;
   highlightedIndices: number[];
+  hoveredCard?: CardData | null;
   nudgeRecommendation?: HintCardRecommendation | null;
   onDismissHintNudge?: () => void;
   onFocusNudgeCard?: (handIndex: number) => void;
@@ -52,7 +53,7 @@ const BookPageCard: React.FC<{
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, hover: false });
   const style = TYPE_STYLE[card.card_type] ?? TYPE_STYLE.Skill;
   const playable = card.can_play && !disabled && !isRipping;
-  const isElevated = isNudged || isHighlighted;
+  const isRecommended = isNudged || isHighlighted;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
     if (isRipping) return;
@@ -84,13 +85,14 @@ const BookPageCard: React.FC<{
   const transformStyle = isRipping
     ? undefined
     : tilt.hover
-      ? `translateY(-28px) scale(1.075) perspective(760px) rotateX(${tilt.rx.toFixed(1)}deg) rotateY(${tilt.ry.toFixed(1)}deg)`
-      : isElevated
-        ? `translateY(-22px) scale(1.055) rotate(${(baseAngle * 0.45).toFixed(2)}deg)`
-        : `rotate(${baseAngle}deg)`;
+      ? `translateY(-22px) scale(1.065) perspective(760px) rotateX(${tilt.rx.toFixed(1)}deg) rotateY(${tilt.ry.toFixed(1)}deg)`
+      : `rotate(${baseAngle}deg)`;
 
   return (
-    <div className={`book-page-slot side-${side} ${isElevated ? 'has-elevated-card' : ''}`}>
+    <div
+      className={`book-page-slot side-${side} ${isRecommended ? 'has-recommended-card' : ''}`}
+      onMouseLeave={handleMouseLeave}
+    >
       <button
         type="button"
         className={[
@@ -115,7 +117,6 @@ const BookPageCard: React.FC<{
         }
         onMouseEnter={handleMouseEnter}
         onMouseMove={handleMouseMove}
-        onMouseLeave={handleMouseLeave}
         onFocus={() => onHoverChange?.(true)}
         onBlur={() => onHoverChange?.(false)}
         onClick={() => {
@@ -137,7 +138,7 @@ const BookPageCard: React.FC<{
         <div className="card-foil-glint" />
 
         {/* Tag Emas Mengapung SARAN pada kartu yang direkomendasikan */}
-        {isElevated && !isRipping && (
+        {isRecommended && !isRipping && (
           <span className="card-saran-pill" aria-hidden="true">
             <IconSparkleBulb size={12} />
             <span>SARAN</span>
@@ -210,6 +211,7 @@ export const CardHand: React.FC<CardHandProps> = ({
   exhaustCount,
   disabled,
   highlightedIndices,
+  hoveredCard = null,
   nudgeRecommendation = null,
   onDismissHintNudge,
   onFocusNudgeCard,
@@ -235,6 +237,8 @@ export const CardHand: React.FC<CardHandProps> = ({
         ? nudgeRecommendation
         : null
       : null;
+
+  const activePreview = hoveredCard?.preview ?? null;
 
   const activeNudgeHandIndex = activeNudge?.hand_index ?? null;
   const activeNudgeCardId = activeNudge?.card_id ?? null;
@@ -289,6 +293,7 @@ export const CardHand: React.FC<CardHandProps> = ({
     const bounded = Math.max(0, Math.min(maxSpreadStart, Math.floor(targetStart / 2) * 2));
     if (bounded === clampedStart) return;
     const dir = bounded > clampedStart ? 'next' : 'prev';
+    onHoverCard?.(null);
     soundEngine.playPageFlip();
     setFlipDir(dir);
     setSpreadStart(bounded);
@@ -409,8 +414,25 @@ export const CardHand: React.FC<CardHandProps> = ({
           else if (e.deltaY < -8) turnToSpread(clampedStart - 2);
         }}
       >
+        {/* Pratinjau Kartu Langsung Di Atas Buku */}
+        {activePreview && hoveredCard && (
+          <div className="book-preview-anchor" role="status" aria-live="polite">
+            <div className={`live-preview-plaque status-${activePreview.status}`}>
+              <div className="preview-plaque-top">
+                <span className="preview-tag-eyebrow">PRATINJAU</span>
+                <strong className="preview-card-title">{hoveredCard.name}</strong>
+                <span className={`preview-impact-pill status-${activePreview.status}`}>
+                  {activePreview.impact_badge}
+                </span>
+                <code className="preview-formula-chip">{activePreview.formula}</code>
+              </div>
+              <p className="preview-how-copy">{activePreview.how_it_works}</p>
+            </div>
+          </div>
+        )}
+
         {/* Popup Rekomendasi Kartu Persisten Menunjuk Tab Buku */}
-        {activeNudge && nudgePos && (
+        {activeNudge && !activePreview && nudgePos && (
           <div
             className="hint-nudge-bubble"
             role="status"

@@ -33,8 +33,18 @@ export function mulberry32(seed: number): () => number {
   };
 }
 
-/** Bake tactile seamless procedural material patterns once on offscreen canvases. */
-export function createCraftPatterns(ctx: CanvasRenderingContext2D): CraftPatterns {
+interface PatternSources {
+  paperC: HTMLCanvasElement;
+  stoneC: HTMLCanvasElement;
+  woodC: HTMLCanvasElement;
+  grassC: HTMLCanvasElement;
+}
+
+let cachedPatternSources: PatternSources | null = null;
+
+/** Generate the 4 small procedural texture source canvases once per session. */
+function getPatternSources(): PatternSources {
+  if (cachedPatternSources) return cachedPatternSources;
   const rng = mulberry32(253101);
 
   // 1. Fine cold-press storybook paper tooth grain (128x128)
@@ -123,11 +133,18 @@ export function createCraftPatterns(ctx: CanvasRenderingContext2D): CraftPattern
     }
   }
 
+  cachedPatternSources = { paperC, stoneC, woodC, grassC };
+  return cachedPatternSources;
+}
+
+/** Bake tactile seamless procedural material patterns once on offscreen canvases. */
+export function createCraftPatterns(ctx: CanvasRenderingContext2D): CraftPatterns {
+  const src = getPatternSources();
   return {
-    paperGrain: ctx.createPattern(paperC, 'repeat'),
-    stoneSpeckle: ctx.createPattern(stoneC, 'repeat'),
-    woodGrain: ctx.createPattern(woodC, 'repeat'),
-    meadowGrain: ctx.createPattern(grassC, 'repeat'),
+    paperGrain: ctx.createPattern(src.paperC, 'repeat'),
+    stoneSpeckle: ctx.createPattern(src.stoneC, 'repeat'),
+    woodGrain: ctx.createPattern(src.woodC, 'repeat'),
+    meadowGrain: ctx.createPattern(src.grassC, 'repeat'),
   };
 }
 

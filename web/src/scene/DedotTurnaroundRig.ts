@@ -41,6 +41,19 @@ export interface DedotTurnaroundState extends NightmaryEntityState {
   victorySpotlight: number;
   /** Ledakan visual mewah ("BOOM!") saat buff/perisai/modifier aktif */
   buffBurst?: DedotBuffBurstState | null;
+  /** Arah lirikan kursor relatif terhadap kepala Dedot (-1..+1) */
+  gazeX?: number;
+  gazeY?: number;
+  /** Aktifkan tracking mata & kepala FrontRig saat giliran pemain memilih kartu */
+  gazeActive?: boolean;
+  /** Reaksi ekspresi halus saat pemain menyorot kartu (danger / excited / focus / neutral) */
+  hoverMood?: 'neutral' | 'focus' | 'danger' | 'excited';
+  /** Warna cahaya sihir palu saat animasi cast SIHIR */
+  castGlowColor?: string;
+  /** True saat animasi block berasal dari kartu PERISAI pemain (tampak depan merasa aman & kuat) */
+  shieldBuffPose?: boolean;
+  /** Warna energi tembakan blaster untuk kartu Attack aktif */
+  attackColor?: string;
 }
 
 interface DedotMotion {
@@ -51,6 +64,7 @@ interface DedotMotion {
   scaleX: number;
   scaleY: number;
   shadowScale: number;
+  headX?: number;
   headRot: number;
   headY: number;
   helmetDropY: number;
@@ -69,10 +83,15 @@ interface DedotMotion {
   rLegY?: number;
   hammerRot: number;
   hammerY: number;
+  hammerMagicGlow?: number;
+  hammerMagicColor?: string;
   blasterRot: number;
   blasterKickX: number;
   blasterKickY: number;
+  blasterCharge?: number;
+  attackAccent?: string;
   isSeatedKO: boolean;
+  isSafeStrongShield?: boolean;
   expr: string;
   smashImpact: number;
   muzzleFlash: number;
@@ -93,6 +112,9 @@ const state = {
   staticPose: false,
   mouseX: 0,
   mouseY: 0,
+  gazeX: 0,
+  gazeY: 0,
+  gazeActive: false,
 };
 
 const PAL = {
@@ -223,6 +245,83 @@ const CONFETTI = Array.from({ length: 34 }, (_, i) => ({
       ctx.restore();
     }
 
+    function drawHammerMagicAura(
+      rx: number,
+      ry: number,
+      t: number,
+      glow: number,
+      color: string,
+      anim: number,
+      layer: 'back' | 'front',
+    ): void {
+      if (glow <= 0.02) return;
+      const pulse = anim ? 1 + 0.08 * Math.sin(t * 15.0) : 1;
+      const rot = anim ? t * 2.6 : 0;
+
+      ctx.save();
+      if (layer === 'back') {
+        const haloRx = rx * 1.48 * pulse * (0.78 + 0.28 * glow);
+        ctx.save();
+        ctx.scale(1, ry / Math.max(1, rx));
+        const rg = ctx.createRadialGradient(0, 0, rx * 0.22, 0, 0, haloRx);
+        rg.addColorStop(0, '#fffbe6');
+        rg.addColorStop(0.45, color);
+        rg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.globalAlpha = Math.min(0.92, glow * 0.85);
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(0, 0, haloRx, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Cincin sihir berputar mengelilingi kepala palu paus
+        ctx.rotate(rot);
+        ctx.setLineDash([16, 12]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 6.5;
+        ctx.lineCap = 'round';
+        ctx.globalAlpha = Math.min(0.85, glow * 0.72);
+        ctx.beginPath();
+        ctx.arc(0, 0, rx * 1.18 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.setLineDash([]);
+        ctx.strokeStyle = '#fff9df';
+        ctx.lineWidth = 2.8;
+        ctx.globalAlpha = Math.min(0.7, glow * 0.52);
+        ctx.beginPath();
+        ctx.arc(0, 0, rx * 1.07 * pulse, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        const rX = rx * 1.12;
+        const rY = ry * 1.16;
+        ctx.globalAlpha = Math.min(0.78, glow * 0.58);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 8;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, rx * 1.02, ry * 1.02, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.globalAlpha = Math.min(0.95, glow * 0.92);
+        const orbitRot = anim ? t * 3.8 : 0.4;
+        for (let i = 0; i < 5; i++) {
+          const a = orbitRot + (i * Math.PI * 2) / 5;
+          const sx = Math.cos(a) * rX;
+          const sy = Math.sin(a) * rY;
+          const sz = (10 + (i % 2) * 4) * (0.65 + 0.45 * glow);
+          drawStar5(sx, sy, sz, sz * 0.45, -a * 1.4, i % 2 === 0 ? '#fff9d6' : color);
+        }
+        for (let j = 0; j < 2; j++) {
+          const a = -orbitRot * 1.25 + j * Math.PI;
+          const fx = Math.cos(a) * rX * 0.92;
+          const fy = Math.sin(a) * rY * 0.94;
+          const fSz = (20 + j * 4) * (0.7 + 0.35 * glow);
+          drawDiamondFlare(fx, fy, fSz, fSz * 1.35, t * 2.1 * anim, color, '#ffffff');
+        }
+      }
+      ctx.restore();
+    }
+
     function drawCardboardTexture(x0: number, y0: number, x1: number, y1: number, ribStep = 14, tilt = 0): void {
       ctx.save();
       for (let x = x0; x <= x1; x += ribStep) {
@@ -271,6 +370,216 @@ const CONFETTI = Array.from({ length: 34 }, (_, i) => ({
       ctx.restore();
     }
 
+interface PlumeStrandSpec {
+  rootX: number;
+  rootY: number;
+  tipX: number;
+  tipY: number;
+  lag: number;
+  lenScale: number;
+  fillMode: 'dark' | 'grad';
+  strokeWidth?: number;
+  start: readonly [number, number];
+  curves: ReadonlyArray<readonly [number, number, number, number, number, number]>;
+  rachis?: {
+    start: readonly [number, number];
+    curve: readonly [number, number, number, number, number, number];
+  };
+  highlight?: {
+    start: readonly [number, number];
+    quad: readonly [number, number, number, number];
+    color: string;
+    lineWidth?: number;
+  };
+}
+
+const FRONT_PLUME_STRANDS: ReadonlyArray<PlumeStrandSpec> = [
+  // Helai 0a: Lapis bawah gelap kecil di pangkal kanan
+  {
+    rootX: 8, rootY: 20, tipX: 140, tipY: 36, lag: 0.0, lenScale: 0.72, fillMode: 'dark', strokeWidth: 5.2,
+    start: [10, 18],
+    curves: [[88, -10, 134, 10, 140, 36], [106, 22, 66, 16, 16, 26]],
+  },
+  // Helai 0b: Lapis belakang gelap menyapu ke bawah-kanan
+  {
+    rootX: 4, rootY: 18, tipX: 212, tipY: 46, lag: 0.0, lenScale: 1.0, fillMode: 'dark', strokeWidth: 5.8,
+    start: [-2, 14],
+    curves: [[74, -44, 168, -28, 212, 46], [156, 36, 108, 10, 22, 24]],
+  },
+  // Helai 1: Sayap merah bawah-kanan
+  {
+    rootX: 2, rootY: 17, tipX: 214, tipY: 48, lag: 0.50, lenScale: 1.0, fillMode: 'grad', strokeWidth: 5.8,
+    start: [-4, 12],
+    curves: [[52, -28, 118, -44, 164, -46], [204, -24, 220, 14, 214, 48], [180, 32, 134, 8, 72, 8], [38, 10, 16, 22, 10, 22]],
+    rachis: { start: [8, 10], curve: [68, -22, 142, -12, 188, 22] },
+  },
+  // Helai 2: Sayap lebar atas-kanan
+  {
+    rootX: 0, rootY: 16, tipX: 214, tipY: -48, lag: 1.00, lenScale: 0.96, fillMode: 'grad', strokeWidth: 5.8,
+    start: [-6, 12],
+    curves: [[36, -54, 72, -84, 82, -88], [138, -106, 194, -84, 214, -48], [188, -50, 174, -50, 164, -46], [114, -26, 56, -4, 8, 19]],
+    rachis: { start: [6, 6], curve: [58, -50, 126, -68, 172, -52] },
+    highlight: { start: [96, -80], quad: [148, -88, 188, -66], color: 'rgba(255, 130, 110, 0.55)', lineWidth: 5.0 },
+  },
+  // Helai 3: Puncak tengah tinggi
+  {
+    rootX: -2, rootY: 15, tipX: 104, tipY: -118, lag: 1.50, lenScale: 0.85, fillMode: 'grad', strokeWidth: 5.8,
+    start: [-10, 10],
+    curves: [[0, -34, 4, -50, 6, -54], [20, -96, 66, -124, 104, -118], [96, -104, 88, -94, 82, -88], [66, -50, 38, -14, 8, 18]],
+    rachis: { start: [2, 4], curve: [20, -48, 54, -84, 84, -92] },
+    highlight: { start: [30, -86], quad: [64, -108, 92, -110], color: 'rgba(255, 130, 110, 0.55)', lineWidth: 5.0 },
+  },
+  // Helai 4: Jambul puncak depan kiri
+  {
+    rootX: -6, rootY: 13, tipX: 2, tipY: -96, lag: 2.00, lenScale: 0.72, fillMode: 'grad', strokeWidth: 5.8,
+    start: [-15, 10],
+    curves: [[-40, -34, -22, -80, 2, -96], [-4, -76, -2, -62, 6, -54], [12, -28, 10, -4, 4, 17]],
+    rachis: { start: [-6, 4], curve: [-16, -34, -12, -64, -2, -84] },
+    highlight: { start: [-22, -38], quad: [-20, -68, -5, -86], color: 'rgba(255, 130, 110, 0.48)', lineWidth: 4.2 },
+  },
+];
+
+const OTS_PLUME_STRANDS: ReadonlyArray<PlumeStrandSpec> = [
+  // Helai 0: Lapis bawah gelap belakang menyapu ke kiri-bawah
+  {
+    rootX: -6, rootY: -4, tipX: -158, tipY: 22, lag: 0.0, lenScale: 0.92, fillMode: 'dark', strokeWidth: 5.8,
+    start: [-4, -4],
+    curves: [[-56, -42, -130, -34, -158, 22], [-114, 14, -74, -8, -12, 2]],
+  },
+  // Helai 1: Sayap merah bawah-kiri
+  {
+    rootX: -4, rootY: -4, tipX: -228, tipY: 6, lag: 0.50, lenScale: 1.0, fillMode: 'grad', strokeWidth: 5.8,
+    start: [-2, -6],
+    curves: [[-56, -48, -122, -74, -164, -88], [-212, -74, -236, -32, -228, 6], [-188, -18, -132, -32, -62, -18], [-34, -12, -14, 0, -8, 2]],
+    rachis: { start: [-14, -4], curve: [-84, -46, -152, -44, -206, -8] },
+  },
+  // Helai 2: Sayap lebar tengah-kiri
+  {
+    rootX: 0, rootY: -5, tipX: -222, tipY: -92, lag: 1.00, lenScale: 0.96, fillMode: 'grad', strokeWidth: 5.8,
+    start: [2, -6],
+    curves: [[-38, -76, -80, -118, -94, -130], [-150, -154, -206, -132, -222, -92], [-194, -96, -176, -94, -164, -88], [-112, -56, -54, -24, -6, 1]],
+    rachis: { start: [-8, -8], curve: [-60, -76, -132, -98, -182, -84] },
+    highlight: { start: [-116, -130], quad: [-168, -134, -204, -108], color: 'rgba(255, 118, 96, 0.45)', lineWidth: 4.8 },
+  },
+  // Helai 3: Puncak tinggi atas-tengah
+  {
+    rootX: 3, rootY: -5, tipX: -118, tipY: -164, lag: 1.50, lenScale: 0.88, fillMode: 'grad', strokeWidth: 5.8,
+    start: [8, -5],
+    curves: [[0, -48, -6, -80, -14, -96], [-34, -142, -78, -168, -118, -164], [-104, -148, -98, -138, -94, -130], [-62, -90, -28, -42, -4, 0]],
+    rachis: { start: [2, -10], curve: [-14, -68, -46, -114, -86, -134] },
+    highlight: { start: [-38, -130], quad: [-76, -154, -104, -156], color: 'rgba(255, 118, 96, 0.48)', lineWidth: 4.8 },
+  },
+  // Helai 4: Jambul puncak depan kanan
+  {
+    rootX: 5, rootY: -5, tipX: -6, tipY: -140, lag: 2.00, lenScale: 0.72, fillMode: 'grad', strokeWidth: 5.8,
+    start: [12, -3],
+    curves: [[46, -48, 42, -108, -6, -140], [0, -118, -4, -104, -14, -96], [-24, -60, -16, -24, -2, -1]],
+    rachis: { start: [6, -8], curve: [20, -54, 18, -94, -2, -122] },
+    highlight: { start: [22, -54], quad: [22, -98, 2, -126], color: 'rgba(255, 118, 96, 0.45)', lineWidth: 4.2 },
+  },
+];
+
+function drawFlowingPlumeStrand(
+  t: number,
+  anim: number,
+  baseRot: number,
+  waveSign: number,
+  plG: CanvasGradient,
+  s: PlumeStrandSpec,
+): void {
+  const dx = s.tipX - s.rootX;
+  const dy = s.tipY - s.rootY;
+  const len = Math.hypot(dx, dy) || 1;
+  const ux = dx / len;
+  const uy = dy / len;
+  const nx = -uy;
+  const ny = ux;
+
+  let strandRot = baseRot * 0.68;
+  let midBend = 0;
+  let tipBend = 0;
+
+  if (anim) {
+    const primary = Math.sin(t * 2.85 - 0.65 - s.lag);
+    const midWave = Math.sin(t * 2.85 - 1.05 - s.lag);
+    const tipWave = Math.sin(t * 2.85 - 1.45 - s.lag);
+    const rippleRoot = Math.sin(t * 4.8 - s.lag);
+    const rippleMid = Math.sin(t * 4.8 - 0.45 - s.lag);
+    const rippleTip = Math.sin(t * 4.8 - 0.9 - s.lag);
+
+    strandRot += waveSign * (primary * 0.052 + rippleRoot * 0.020);
+    midBend = s.lenScale * (waveSign * (midWave * 7.5 + rippleMid * 3.4) + baseRot * 14);
+    tipBend = s.lenScale * (waveSign * (tipWave * 16.5 + rippleTip * 8.2) + baseRot * 30);
+  }
+
+  const flex = (x: number, y: number): [number, number] => {
+    if (!anim) return [x, y];
+    const px = x - s.rootX;
+    const py = y - s.rootY;
+    const prog = Math.min(1, Math.max(0, (px * ux + py * uy) / len));
+    const bend = prog * ((1 - prog) * midBend * 2.2 + prog * tipBend);
+    const pull = -Math.abs(bend) * 0.05;
+    return [x + nx * bend + ux * pull, y + ny * bend + uy * pull];
+  };
+
+  ctx.save();
+  ctx.translate(s.rootX, s.rootY);
+  ctx.rotate(strandRot);
+  ctx.translate(-s.rootX, -s.rootY);
+
+  const strandPath = () => {
+    ctx.beginPath();
+    const [sx, sy] = flex(s.start[0], s.start[1]);
+    ctx.moveTo(sx, sy);
+    for (let i = 0; i < s.curves.length; i++) {
+      const c = s.curves[i];
+      const [c1x, c1y] = flex(c[0], c[1]);
+      const [c2x, c2y] = flex(c[2], c[3]);
+      const [ex, ey] = flex(c[4], c[5]);
+      ctx.bezierCurveTo(c1x, c1y, c2x, c2y, ex, ey);
+    }
+    ctx.closePath();
+  };
+
+  paint(
+    strandPath,
+    s.fillMode === 'dark' ? PAL.plumeDark : plG,
+    PAL.plumeOutline,
+    s.strokeWidth ?? 5.8,
+  );
+
+  if (s.rachis) {
+    const [rx0, ry0] = flex(s.rachis.start[0], s.rachis.start[1]);
+    const rc = s.rachis.curve;
+    const [rc1x, rc1y] = flex(rc[0], rc[1]);
+    const [rc2x, rc2y] = flex(rc[2], rc[3]);
+    const [rex, rey] = flex(rc[4], rc[5]);
+    ctx.strokeStyle = PAL.plumeOutline;
+    ctx.lineWidth = 4.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(rx0, ry0);
+    ctx.bezierCurveTo(rc1x, rc1y, rc2x, rc2y, rex, rey);
+    ctx.stroke();
+  }
+
+  if (s.highlight) {
+    const [hx0, hy0] = flex(s.highlight.start[0], s.highlight.start[1]);
+    const hq = s.highlight.quad;
+    const [hqx, hqy] = flex(hq[0], hq[1]);
+    const [hex, hey] = flex(hq[2], hq[3]);
+    ctx.strokeStyle = s.highlight.color;
+    ctx.lineWidth = s.highlight.lineWidth ?? 5.0;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hx0, hy0);
+    ctx.quadraticCurveTo(hqx, hqy, hex, hey);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
     
 function computeGameplayMotion(st: DedotTurnaroundState, isFront: boolean): DedotMotion {
   const anim = !st.reduceMotion;
@@ -316,70 +625,214 @@ function computeGameplayMotion(st: DedotTurnaroundState, isFront: boolean): Dedo
   };
 
   if (st.anim === 'idle') {
+    const frontGaze = isFront && Boolean(st.gazeActive);
+    const gx = anim && frontGaze ? Math.max(-1, Math.min(1, st.gazeX ?? 0)) : 0;
+    const gy = anim && frontGaze ? Math.max(-1, Math.min(1, st.gazeY ?? 0)) : 0;
+
     if (anim) {
-      m.bodyY = Math.sin(t * 2.8) * 4.5;
-      m.headRot = Math.sin(t * 2.2) * 0.015 + st.parallaxX * 0.018;
-      m.plumeRot = Math.sin(t * 3.0) * 0.028;
-      m.hammerRot = Math.sin(t * 2.6) * 0.024;
-      m.blasterRot = Math.cos(t * 2.6) * 0.022;
+      // 1. Napas & Squash-Stretch ritmis (~2.2 detik per siklus)
+      const breath = Math.sin(t * 2.85);
+      // 2. Goyangan bobot tubuh ringan lebih pelan (~4.4 detik per siklus)
+      const sway = Math.sin(t * 1.42);
+      // 3. Aksen gerak berkala (heft/flourish ringan palu + anggukan siap siaga setiap ~5.0 detik)
+      const flourishPeriod = 5.0;
+      const wrappedT = ((t % flourishPeriod) + flourishPeriod) % flourishPeriod;
+      const phase = wrappedT / flourishPeriod;
+      let flourish = 0;
+      let flourishNod = 0;
+      if (phase > 0.58 && phase < 0.94) {
+        const u = (phase - 0.58) / 0.36;
+        // Transisi smooth sinusoidal (C1: nilai & turunan = 0 di tepi jendela)
+        flourish = 0.5 - 0.5 * Math.cos(u * Math.PI * 2);
+        flourishNod = Math.sin(u * Math.PI * 2) * Math.sin(u * Math.PI);
+      }
+
+      // Pantulan napas (~13-17 unit rig), squash-and-stretch menjaga volume, & bayangan sinkron
+      m.bodyY = -breath * 14.5 - flourish * 1.5;
+      const squash = breath * 0.024;
+      m.scaleX = 1 - squash;
+      m.scaleY = 1 + squash;
+      m.shadowScale = 1 - breath * 0.042;
+
+      // Goyangan bobot tubuh ringan seperti ksatria kardus siap bertarung + condong halus ke kursor
+      m.bodyX = sway * 6.0;
+      m.bodyRot = sway * 0.028 + (frontGaze ? gx * 0.018 : 0);
+
+      // Secondary motion kepala, helm, & bulu merah (jeda fase alami + lirikan 2.5D)
+      const headLag = Math.sin(t * 2.85 - 0.55);
+      m.headX = frontGaze ? gx * 12 : 0;
+      m.headY = -headLag * 5.0 + flourishNod * 1.2 + (frontGaze ? gy * 11 : 0);
+      m.headRot =
+        Math.sin(t * 1.42 - 0.4) * 0.034 +
+        Math.sin(t * 2.85 - 0.6) * 0.014 +
+        flourishNod * 0.018 +
+        (frontGaze ? gx * 0.082 : st.parallaxX * 0.025);
+      m.plumeRot =
+        Math.sin(t * 2.85 - 0.95) * 0.095 +
+        Math.sin(t * 1.42 - 0.85) * 0.045 +
+        flourishNod * 0.028 -
+        (frontGaze ? gx * 0.055 : 0);
+
+      // Lengan & senjata mainan aktif saat idle (jalur shoulder-locked + follow-through pergelangan)
+      m.lArmRot =
+        Math.sin(t * 2.85 - 0.45) * 0.036 +
+        Math.sin(t * 1.42 - 0.25) * 0.022 +
+        flourish * 0.075;
+      m.lArmY = -Math.sin(t * 2.85 - 0.35) * 4.5 - flourish * 4.0;
+      m.hammerRot = Math.sin(t * 2.85 - 0.85) * 0.042 + flourish * 0.052;
+      m.hammerY = -Math.sin(t * 2.85 - 0.7) * 3.0 - flourish * 2.5;
+
+      m.rArmRot =
+        -Math.sin(t * 2.85 - 0.55) * 0.034 +
+        Math.sin(t * 1.42 - 0.25) * 0.020 -
+        flourish * 0.042;
+      m.rArmY = -Math.sin(t * 2.85 - 0.42) * 4.5 - flourish * 2.0;
+      m.blasterRot = -Math.sin(t * 2.85 - 0.9) * 0.040 - flourish * 0.030;
     }
-    m.expr = 'happy';
+
+    if (frontGaze) {
+      if (st.hoverMood === 'danger') {
+        m.expr = 'worry';
+      } else if (st.hoverMood === 'excited') {
+        m.expr = 'excited';
+      } else if (st.hoverMood === 'focus') {
+        m.expr = 'focus';
+      } else {
+        m.expr = 'happy';
+      }
+    } else {
+      m.expr = 'happy';
+    }
     return m;
   }
 
-  // 2. ATTACK (0.56s, lepas proyektil tepat di animT = 0.34, kembali mulus di 0.76..1.0)
+  // 2. ATTACK (0.66s lively 4-phase: coil & charge -> forward lunge shot -> snappy recoil -> bouncy settle)
   if (st.anim === 'attack') {
     const p = animT;
-    const enter = easeOut(Math.min(1, p / 0.24));
-    const exit = p > 0.76 ? 1 - easeInOut((p - 0.76) / 0.24) : 1;
-    const k = enter * exit;
-    const kick = p >= 0.32 && p < 0.62 ? Math.sin(((p - 0.32) / 0.30) * Math.PI) : 0;
+    const coil =
+      p < 0.32
+        ? easeOut(Math.min(1, p / 0.22)) *
+          (1 - easeInOut(Math.max(0, (p - 0.22) / 0.10)))
+        : 0;
+    const charge = p < 0.34 ? Math.sin((p / 0.34) * Math.PI * 0.85) : 0;
+    const lunge =
+      p >= 0.24 && p < 0.46 ? Math.sin(((p - 0.24) / 0.22) * Math.PI) : 0;
+    const recoilRaw = p >= 0.34 && p < 0.78 ? (p - 0.34) / 0.44 : 0;
+    const kick =
+      p >= 0.34 && p < 0.78
+        ? Math.sin(Math.pow(recoilRaw, 0.55) * Math.PI)
+        : 0;
+    const settleBounce =
+      p >= 0.62 ? Math.sin(((p - 0.62) / 0.38) * Math.PI) * 0.35 : 0;
 
-    m.bodyX = 14 * k - 8 * kick;
-    m.bodyY = 18 * k;
-    m.bodyRot = 0.065 * k - 0.02 * kick;
-    m.shadowScale = 1 + 0.08 * k;
+    m.bodyX = -26 * coil + 56 * lunge - 36 * kick;
+    m.bodyY = 28 * coil - 14 * lunge + 16 * kick - 10 * settleBounce;
+    m.bodyRot = -0.075 * coil + 0.13 * lunge - 0.15 * kick;
+    m.scaleX = 1 + 0.07 * coil + 0.08 * lunge - 0.06 * kick;
+    m.scaleY = 1 - 0.08 * coil - 0.06 * lunge + 0.07 * kick;
+    m.shadowScale = 1 + 0.09 * coil - 0.08 * lunge - 0.05 * kick;
 
-    m.lArmRot = -0.34 * k;
-    m.hammerRot = -0.10 * k;
-    m.rArmRot = 0.20 * k - 0.08 * kick;
-    m.blasterKickX = -10 * kick;
-    m.blasterRot = 0.06 * k - 0.08 * kick;
-    m.muzzleFlash = p >= 0.33 && p <= 0.52 ? Math.sin(((p - 0.33) / 0.19) * Math.PI) : 0;
+    m.lArmRot = -0.45 * coil - 0.18 * lunge - 0.62 * kick;
+    m.lArmX = -22 * coil - 10 * kick;
+    m.lArmY = 14 * coil - 16 * kick;
+    m.hammerRot = -0.20 * coil - 0.28 * kick;
 
-    m.headRot = 0.045 * k - 0.025 * kick;
-    m.plumeRot = -0.10 * k + 0.08 * kick;
+    m.rArmRot = -0.10 * coil + 0.16 * lunge - 0.36 * kick;
+    m.rArmX = -18 * coil + 46 * lunge - 22 * kick;
+    m.rArmY = 14 * coil - 22 * lunge - 38 * kick;
+    m.blasterKickX = -12 * coil - 46 * kick;
+    m.blasterKickY = -26 * kick;
+    m.blasterRot = 0.08 * lunge - 0.38 * kick + 0.10 * settleBounce;
+    m.blasterCharge = charge;
+    m.attackAccent = st.attackColor || '#ffcf56';
+    m.muzzleFlash =
+      p >= 0.33 && p <= 0.58
+        ? Math.pow(Math.sin(((p - 0.33) / 0.25) * Math.PI), 0.75)
+        : 0;
+    m.dart1Prog = p >= 0.34 && p <= 0.62 ? (p - 0.34) / 0.28 : -1;
+    m.dart2Prog = p >= 0.38 && p <= 0.66 ? (p - 0.38) / 0.28 : -1;
+
+    m.headRot = -0.09 * coil + 0.10 * lunge - 0.17 * kick;
+    m.headY = 12 * coil - 10 * kick;
+    m.plumeRot =
+      -0.22 * coil - 0.16 * lunge + 0.38 * kick - 0.14 * settleBounce;
     m.expr = 'attack';
     return m;
   }
 
-  // 3. CAST (0.45s, mengangkat palu paus tinggi lurus ke atas clear dari helm)
+  // 3. CAST (SIHIR: mengangkat & menyalurkan sihir lewat palu paus bersinar, blaster tetap tenang)
   if (st.anim === 'cast') {
     const p = animT;
-    const enter = easeOut(Math.min(1, p / 0.28));
-    const exit = p > 0.72 ? 1 - easeInOut((p - 0.72) / 0.28) : 1;
+    const enter = easeOut(Math.min(1, p / 0.22));
+    const exit = p > 0.76 ? 1 - easeInOut((p - 0.76) / 0.24) : 1;
     const lift = enter * exit;
-    const pulse = anim ? Math.sin(t * 7.0) * 0.02 * lift : 0;
+    const castSurge = p >= 0.24 && p <= 0.62 ? Math.sin(((p - 0.24) / 0.38) * Math.PI) : 0;
+    const pulse = anim ? Math.sin(t * 11.0) * 0.028 * lift : 0;
 
-    m.bodyY = -6 * lift;
-    m.bodyRot = -0.035 * lift;
+    m.bodyY = -10 * lift - 6 * castSurge;
+    m.bodyRot = -0.048 * lift;
 
-    m.lArmRot = (isFront ? 0.54 : 0.62) * lift + pulse;
-    m.lArmX = (isFront ? -24 : -34) * lift;
-    m.lArmY = (isFront ? -74 : -92) * lift;
-    m.hammerRot = (isFront ? -0.18 : -0.12) * lift + pulse;
+    m.lArmRot = (isFront ? 0.56 : 0.74) * lift + 0.12 * castSurge + pulse;
+    m.lArmX = (isFront ? -22 : -28) * lift;
+    m.lArmY = (isFront ? -76 : -98) * lift - 10 * castSurge;
+    m.hammerRot = (isFront ? -0.18 : -0.16) * lift - 0.14 * castSurge + pulse * 1.4;
+    m.hammerY = -8 * castSurge;
+    m.hammerMagicGlow = Math.min(1, lift * 0.82 + castSurge * 0.45);
+    m.hammerMagicColor = st.castGlowColor || '#c792ff';
 
-    m.rArmRot = 0.22 * lift;
+    m.rArmRot = 0.04 * lift;
+    m.rArmX = 0;
+    m.rArmY = 10 * lift;
+    m.blasterRot = 0.05 * lift;
+    m.blasterKickX = 0;
+    m.blasterKickY = 0;
+    m.muzzleFlash = 0;
 
-    m.headRot = -0.045 * lift;
-    m.plumeRot = 0.08 * lift + pulse * 2;
+    m.headRot = -0.055 * lift;
+    m.plumeRot = 0.11 * lift + pulse * 2.2;
     m.expr = 'cast';
     return m;
   }
 
-  // 4. BLOCK (0.52s / 0.46s, kuda-kuda rendah + perisai palu paus diagonal)
+  // 4. BLOCK:
+  //    A) Saat kartu PERISAI dimainkan (tampak depan merasa aman & kuat)
+  //    B) Saat menahan serangan musuh di OTS (kuda-kuda rendah siap menangkis)
   if (st.anim === 'block') {
     const p = animT;
+    if (isFront && st.shieldBuffPose) {
+      const dip = p < 0.18 ? Math.sin((p / 0.18) * Math.PI) : 0;
+      const proudEnter = easeOut(Math.min(1, Math.max(0, (p - 0.10) / 0.22)));
+      const proudExit = p > 0.78 ? 1 - easeInOut((p - 0.78) / 0.22) : 1;
+      const proud = proudEnter * proudExit;
+      const happyBounce = anim ? Math.sin(t * 9.5) * proud : 0;
+      const gx = anim && st.gazeActive ? Math.max(-1, Math.min(1, st.gazeX ?? 0)) : 0;
+      const gy = anim && st.gazeActive ? Math.max(-1, Math.min(1, st.gazeY ?? 0)) : 0;
+
+      m.bodyY = 12 * dip - 18 * proud - Math.abs(happyBounce) * 5.0;
+      m.scaleX = 1 + 0.045 * dip + 0.052 * proud;
+      m.scaleY = 1 - 0.045 * dip + 0.048 * proud;
+      m.bodyRot = -0.025 * proud + happyBounce * 0.022 + gx * 0.016;
+      m.shadowScale = 1 + 0.05 * dip - 0.04 * proud;
+
+      m.lArmRot = 0.42 * proud + happyBounce * 0.08;
+      m.lArmX = 10 * proud;
+      m.lArmY = -36 * proud - Math.abs(happyBounce) * 5;
+      m.hammerRot = -0.22 * proud + happyBounce * 0.06;
+
+      m.rArmRot = -0.44 * proud - happyBounce * 0.08;
+      m.rArmX = -8 * proud;
+      m.rArmY = -34 * proud - Math.abs(happyBounce) * 5;
+      m.blasterRot = -0.14 * proud - happyBounce * 0.05;
+
+      m.headX = gx * 11;
+      m.headY = 4 * dip - 6 * proud + gy * 10;
+      m.headRot = -0.055 * proud + happyBounce * 0.032 + gx * 0.075;
+      m.plumeRot = 0.14 * proud + happyBounce * 0.06 - gx * 0.045;
+      m.expr = 'shield_proud';
+      m.isSafeStrongShield = true;
+      return m;
+    }
+
     const enter = easeOut(Math.min(1, p / 0.26));
     const exit = p > 0.74 ? 1 - easeInOut((p - 0.74) / 0.26) : 1;
     const brace = enter * exit;
@@ -401,10 +854,11 @@ function computeGameplayMotion(st: DedotTurnaroundState, isFront: boolean): Dedo
     m.headY = 6 * brace;
     m.plumeRot = -0.05 * brace;
     m.expr = 'block';
+    m.isSafeStrongShield = false;
     return m;
   }
 
-  // 5. HURT (0.58s / 0.62s, terpental ke belakang + kaki kanan terangkat + ekspresi > <)
+  // 5. HURT (0.58s / 0.62s, terpental kuat ke belakang + kaki kanan terangkat + ekspresi > <)
   if (st.anim === 'hurt') {
     const p = animT;
     const enter = easeOut(Math.min(1, p / 0.20));
@@ -412,18 +866,20 @@ function computeGameplayMotion(st: DedotTurnaroundState, isFront: boolean): Dedo
     const hit = enter * exit;
     const shiver = anim ? Math.sin(t * 28) * 3.0 * (p < 0.55 ? 1 : 0.2) * hit : 0;
 
-    m.bodyX = -16 * hit + shiver;
-    m.bodyY = -10 * hit;
-    m.bodyRot = -0.17 * hit;
-    m.shadowScale = 1 - 0.10 * hit;
+    m.bodyX = -32 * hit + shiver * 1.4;
+    m.bodyY = -12 * hit;
+    m.bodyRot = -0.22 * hit;
+    m.scaleX = 1 - 0.07 * hit;
+    m.scaleY = 1 + 0.07 * hit;
+    m.shadowScale = 1 - 0.12 * hit;
 
-    m.lArmRot = -0.48 * hit;
-    m.rArmRot = (isFront ? -0.14 : -0.24) * hit;
+    m.lArmRot = -0.56 * hit;
+    m.rArmRot = (isFront ? -0.18 : -0.30) * hit;
     m.rArmX = (isFront ? 14 : 6) * hit;
 
-    m.headRot = -0.10 * hit;
-    m.helmetDropY = -6 * hit;
-    m.plumeRot = -0.18 * hit;
+    m.headRot = -0.15 * hit;
+    m.helmetDropY = -8 * hit;
+    m.plumeRot = -0.26 * hit;
     m.expr = 'hit';
     return m;
   }
@@ -1275,6 +1731,12 @@ const FrontRig = (() => {
       ctx.translate(274, 260);
       ctx.rotate(-0.34);
 
+      const magicGlow = motion?.hammerMagicGlow ?? 0;
+      const magicCol = motion?.hammerMagicColor || '#c792ff';
+      if (magicGlow > 0.02) {
+        drawHammerMagicAura(180, 124, t, magicGlow, magicCol, anim, 'back');
+      }
+
       const barrelPath = () => {
         ctx.beginPath();
         ctx.moveTo(-118, -110);
@@ -1467,6 +1929,18 @@ const FrontRig = (() => {
       ctx.stroke();
       ctx.restore();
 
+      if (magicGlow > 0.02) {
+        const innerGlow = ctx.createRadialGradient(0, 0, 14, 0, 0, 128);
+        innerGlow.addColorStop(0, '#ffffff');
+        innerGlow.addColorStop(0.55, magicCol);
+        innerGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.save();
+        ctx.globalAlpha = 0.48 * magicGlow;
+        ctx.fillStyle = innerGlow;
+        ctx.fillRect(-136, -124, 272, 248);
+        ctx.restore();
+      }
+
       // Top curved glossy glass reflection arc across upper chamber
       ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
       ctx.lineWidth = 10;
@@ -1481,6 +1955,9 @@ const FrontRig = (() => {
 
       // Crisp final outer ink pass for inflatable barrel
       paint(barrelPath, null, PAL.inkBlue, 6.6);
+      if (magicGlow > 0.02) {
+        drawHammerMagicAura(180, 124, t, magicGlow, magicCol, anim, 'front');
+      }
       ctx.restore(); // end barrel transform
 
       if (motion && motion._weaponOnly) { ctx.restore(); return; }
@@ -1898,87 +2375,43 @@ const FrontRig = (() => {
     // -------------------------------------------------------------------------
     function drawHeadAndHelmet(t: number, motion?: DedotMotion) {
       const anim = state.mode !== 'static' ? 1 : 0;
+      const gazeFactor = state.gazeActive && anim ? 1 : 0;
+      const gx = state.gazeX * gazeFactor;
+      const gy = state.gazeY * gazeFactor;
       const headBob = motion ? motion.headRot : Math.sin(t * 2.2) * 0.016 * anim;
       const plumeWiggle = motion ? motion.plumeRot : Math.sin(t * 3.0) * 0.03 * anim;
       const expr = motion ? motion.expr : 'happy';
       const blinkCycle = (t * 0.36) % 1;
-      const isBlinking = anim && expr === 'happy' && blinkCycle > 0.96;
+      const isBlinking =
+        anim &&
+        (expr === 'happy' || expr === 'focus' || expr === 'excited' || expr === 'worry') &&
+        blinkCycle > 0.965;
 
       ctx.save();
       // Head pivot near neck center (554, 520)
-      ctx.translate(554, 520);
+      ctx.translate(554 + (motion?.headX ?? 0), 520 + (motion ? motion.headY : 0));
       ctx.rotate(headBob);
       ctx.translate(-554, -520);
 
-      // --- 7.1 SWEEPING FULLER RED FEATHER PLUME (behind helmet top-right) ---
+      // --- 7.1 SWEEPING FULLER RED FEATHER PLUME (layered flowing strands behind helmet) ---
       ctx.save();
+      ctx.translate(-gx * 9, -gy * 6);
       ctx.translate(610, 124);
       ctx.scale(1.10, 1.12);
-      ctx.rotate(plumeWiggle);
 
-      // Back lower crimson feather
-      paint(() => {
-        ctx.beginPath();
-        ctx.moveTo(8, 2);
-        ctx.bezierCurveTo(74, -46, 168, -28, 212, 46);
-        ctx.bezierCurveTo(156, 36, 108, 6, 46, 22);
-        ctx.closePath();
-      }, PAL.plumeDark, PAL.plumeOutline, 5.8);
-
-      // Secondary lower-mid feather sweeping downward-right
-      paint(() => {
-        ctx.beginPath();
-        ctx.moveTo(22, 6);
-        ctx.bezierCurveTo(88, -14, 134, 10, 140, 36);
-        ctx.bezierCurveTo(106, 22, 66, 14, 24, 24);
-        ctx.closePath();
-      }, PAL.plumeDark, PAL.plumeOutline, 5.2);
-
-      // Main big central sweeping scarlet plume (multi-layered flame silhouette)
-      const mainPlume = () => {
-        ctx.beginPath();
-        ctx.moveTo(-18, 6);
-        // Far-left spiky tuft
-        ctx.bezierCurveTo(-40, -34, -22, -80, 2, -96);
-        ctx.bezierCurveTo(-4, -76, -2, -62, 6, -54);
-        // Tall central-left crest peak
-        ctx.bezierCurveTo(20, -96, 66, -124, 104, -118);
-        ctx.bezierCurveTo(96, -104, 88, -94, 82, -88);
-        // Wide sweeping right upper feather blade
-        ctx.bezierCurveTo(138, -106, 194, -84, 214, -48);
-        ctx.bezierCurveTo(188, -50, 174, -50, 164, -46);
-        // Sweeping lower-right blade
-        ctx.bezierCurveTo(204, -24, 220, 14, 214, 48);
-        ctx.bezierCurveTo(180, 32, 134, 8, 72, 8);
-        ctx.bezierCurveTo(38, 10, 6, 18, -18, 6);
-        ctx.closePath();
-      };
       const plG = ctx.createLinearGradient(0, -115, 190, 40);
       plG.addColorStop(0, PAL.plumeBright);
       plG.addColorStop(0.55, PAL.plumeMid);
       plG.addColorStop(1, PAL.plumeDark);
-      paint(mainPlume, plG, PAL.plumeOutline, 6.0);
 
-      // Internal curved feather vane / quill accent lines
-      ctx.strokeStyle = PAL.plumeOutline;
-      ctx.lineWidth = 4.2;
-      ctx.lineCap = 'round';
-      ctx.beginPath();
-      ctx.moveTo(4, -6); ctx.bezierCurveTo(22, -52, 54, -84, 84, -92);
-      ctx.moveTo(16, -2); ctx.bezierCurveTo(64, -56, 128, -68, 172, -52);
-      ctx.moveTo(26, 2); ctx.bezierCurveTo(86, -28, 146, -14, 188, 22);
-      ctx.stroke();
-
-      // Bright scarlet specular highlight ribbons on top edges
-      ctx.strokeStyle = 'rgba(255, 130, 110, 0.55)';
-      ctx.lineWidth = 5.0;
-      ctx.beginPath();
-      ctx.moveTo(30, -86); ctx.quadraticCurveTo(64, -108, 92, -110);
-      ctx.moveTo(96, -80); ctx.quadraticCurveTo(148, -88, 188, -66);
-      ctx.stroke();
+      for (let i = 0; i < FRONT_PLUME_STRANDS.length; i++) {
+        drawFlowingPlumeStrand(t, anim, plumeWiggle, 1, plG, FRONT_PLUME_STRANDS[i]);
+      }
       ctx.restore();
 
       // --- 7.2 BACK & SIDE MESSY HAIR SPIKES + NAPE SHADOW ---
+      ctx.save();
+      ctx.translate(-gx * 7, -gy * 4);
       // Left side twin outward-flicking spikes (above left ear)
       paint(() => {
         ctx.beginPath();
@@ -2009,6 +2442,7 @@ const FrontRig = (() => {
         ctx.lineTo(668, 320);
         ctx.closePath();
       }, PAL.hairBase, PAL.hairDark, 6.0);
+      ctx.restore();
 
       // --- 7.3 + 7.4 UNIFIED SINGLE-SILHOUETTE MOCHI BABY FACE & BOTH EARS (ZERO SEAMS!) ---
       const facePath = () => {
@@ -2072,6 +2506,8 @@ const FrontRig = (() => {
       ctx.stroke();
 
       // --- 7.5 SOFT CORAL-PINK CHEEK BLUSH + 3 SLANTED TICKS (///) ---
+      ctx.save();
+      ctx.translate(gx * 16, gy * 12);
       const drawBlush = (bx: number, by: number, rot: number) => {
         ctx.save();
         ctx.translate(bx, by);
@@ -2231,7 +2667,15 @@ const FrontRig = (() => {
         const isBattle = (expr === 'focus' || expr === 'attack' || expr === 'block');
         const scleraPath = () => {
           ctx.beginPath();
-          ctx.ellipse(0, 0, 32, isBattle ? 30 : 34, 0, 0, Math.PI * 2);
+          ctx.ellipse(
+            0,
+            0,
+            state.gazeActive && !isBattle ? 33 : 32,
+            isBattle ? 30 : state.gazeActive ? 35 : 34,
+            0,
+            0,
+            Math.PI * 2,
+          );
         };
         scleraPath();
         ctx.fillStyle = '#ffffff';
@@ -2241,9 +2685,28 @@ const FrontRig = (() => {
         scleraPath();
         ctx.clip();
 
-        const lx = (expr === 'attack' ? 11 : state.mouseX * 3.0 * anim - side * (isBattle ? 4.5 : 6.5));
-        const ly = state.mouseY * 2.5 * anim + (isBattle ? 2.5 : 4.0);
-        const irisR = expr === 'attack' ? 24.5 : 27.5;
+        let lx: number;
+        let ly: number;
+        if (state.gazeActive && expr !== 'attack') {
+          lx = state.gazeX * 13.5 * anim - side * 2.8;
+          ly = state.gazeY * 10.5 * anim + (isBattle ? 1.5 : 2.5);
+          const eNorm = Math.hypot(lx / 14.5, ly / 11.5);
+          if (eNorm > 1) {
+            lx /= eNorm;
+            ly /= eNorm;
+          }
+        } else {
+          lx = (expr === 'attack' ? 11 : state.mouseX * 3.0 * anim - side * (isBattle ? 4.5 : 6.5));
+          ly = state.mouseY * 2.5 * anim + (isBattle ? 2.5 : 4.0);
+        }
+        const irisR =
+          expr === 'attack'
+            ? 24.5
+            : state.gazeActive
+              ? expr === 'worry'
+                ? 23.0
+                : 24.5
+              : 27.5;
 
         const irisG = ctx.createRadialGradient(lx, ly - 8, 4, lx, ly + 8, 30);
         irisG.addColorStop(0, '#2a1612');
@@ -2260,11 +2723,23 @@ const FrontRig = (() => {
         ctx.ellipse(lx, ly + 14, 14, 7, 0, 0, Math.PI * 2);
         ctx.fill();
 
-        // Crisp white catchlights
+        // Crisp white catchlights (star sparkle when excited or feeling safe & strong!)
+        if (expr === 'excited' || expr === 'shield_proud') {
+          drawStar5(
+            lx - 7.5,
+            ly - 9.5,
+            expr === 'shield_proud' ? 10.2 : 9.8,
+            expr === 'shield_proud' ? 4.6 : 4.4,
+            t * (expr === 'shield_proud' ? 1.8 : 1.6),
+            expr === 'shield_proud' ? '#d4fff7' : '#fff8c9',
+          );
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(lx - 8.5, ly - 10.5, expr === 'attack' ? 7.8 : 9.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(lx - 8.5, ly - 10.5, expr === 'attack' ? 7.8 : 9.2, 0, Math.PI * 2);
-        ctx.fill();
         ctx.beginPath();
         ctx.arc(lx + 11, ly + 10, 3.2, 0, Math.PI * 2);
         ctx.fill();
@@ -2329,6 +2804,26 @@ const FrontRig = (() => {
         ctx.moveTo(672, 344 - tilt * 0.3);
         ctx.lineTo(608, 334 + tilt);
         ctx.stroke();
+      } else if (expr === 'worry') {
+        // Cute worried upturned brows when hovering a dangerous card
+        ctx.beginPath();
+        ctx.moveTo(454, 326);
+        ctx.quadraticCurveTo(482, 320, 506, 302);
+        ctx.moveTo(616, 316);
+        ctx.quadraticCurveTo(644, 332, 670, 346);
+        ctx.stroke();
+
+        const dropY = anim ? (t * 22) % 14 : 0;
+        ctx.fillStyle = '#7dd3fc';
+        ctx.strokeStyle = '#0369a1';
+        ctx.lineWidth = 3.8;
+        ctx.beginPath();
+        ctx.moveTo(678, 342 + dropY);
+        ctx.quadraticCurveTo(691, 366 + dropY, 678, 376 + dropY);
+        ctx.quadraticCurveTo(665, 366 + dropY, 678, 342 + dropY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
       } else if (expr === 'hit') {
         // Worried upward-slanted brows
         ctx.beginPath();
@@ -2338,8 +2833,8 @@ const FrontRig = (() => {
         ctx.quadraticCurveTo(644, 338, 668, 354);
         ctx.stroke();
       } else {
-        // Cheerful / Victory arched brows
-        const lift = expr === 'victory' ? -8 : 0;
+        // Cheerful / Excited / Safe-Strong / Victory arched brows
+        const lift = expr === 'victory' ? -8 : expr === 'shield_proud' ? -7 : expr === 'excited' ? -5 : 0;
         ctx.beginPath();
         ctx.moveTo(458, 326 + lift);
         ctx.quadraticCurveTo(482, 304 + lift, 508, 314 + lift);
@@ -2419,6 +2914,27 @@ const FrontRig = (() => {
         ctx.beginPath(); ctx.ellipse(-6, 20, 11, 5, -0.1, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
         paint(cryPath, null, PAL.inkDark, 5.2);
+      } else if (expr === 'worry') {
+        // Cute tense/nervous compact wavy frown when hovering a dangerous card
+        const worryPath = () => {
+          ctx.beginPath();
+          ctx.moveTo(-20, 4);
+          ctx.bezierCurveTo(-14, -7, -6, -7, 0, 2);
+          ctx.bezierCurveTo(6, -7, 14, -7, 20, 4);
+          ctx.bezierCurveTo(19, 15, 7, 17, 0, 12);
+          ctx.bezierCurveTo(-7, 17, -19, 15, -20, 4);
+          ctx.closePath();
+        };
+        paint(worryPath, '#8b362e', PAL.inkDark, 5.0);
+        ctx.save();
+        worryPath();
+        ctx.clip();
+        ctx.fillStyle = '#f6776c';
+        ctx.beginPath();
+        ctx.ellipse(0, 9, 15, 8, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        paint(worryPath, null, PAL.inkDark, 5.0);
       } else if (expr === 'focus') {
         // Confident cute determined battle smirk!
         ctx.strokeStyle = PAL.inkDark;
@@ -2483,9 +2999,9 @@ const FrontRig = (() => {
         ctx.restore();
         paint(shoutPath, null, PAL.inkDark, 5.2);
       } else {
-        // Cheerful 'D' Laughing Mouth (extra wide & beaming in Victory!)
-        const w = expr === 'victory' ? 48 : 42;
-        const h = expr === 'victory' ? 44 : 38;
+        // Cheerful 'D' Laughing Mouth (extra wide & beaming in Victory / Perisai!)
+        const w = expr === 'victory' ? 48 : expr === 'shield_proud' ? 46 : 42;
+        const h = expr === 'victory' ? 44 : expr === 'shield_proud' ? 42 : 38;
         const mouthPath = () => {
           ctx.beginPath();
           ctx.moveTo(-w, -26);
@@ -2508,10 +3024,11 @@ const FrontRig = (() => {
         paint(mouthPath, null, PAL.inkDark, 5.2);
       }
       ctx.restore();
+      ctx.restore(); // end facial feature 2.5D parallax plane
 
       // --- 7.8 SWEEPING S-CURVED FOREHEAD BANGS & HELMET (supports Death/KO helmet slip!) ---
       ctx.save();
-      if (motion && motion.helmetDropY) ctx.translate(0, motion.helmetDropY);
+      ctx.translate(gx * 5, gy * 4 + (motion && motion.helmetDropY ? motion.helmetDropY : 0));
       const bangsPath = () => {
         ctx.beginPath();
         // Left curved temple sideburn hugging softly down in front of left ear
@@ -2693,10 +3210,12 @@ const FrontRig = (() => {
       function drawLeftSleeveOnly() {
         const lSleeve = () => {
           ctx.beginPath();
-          ctx.moveTo(470, 514);
+          ctx.moveTo(482, 522);
+          ctx.lineTo(470, 514);
           ctx.bezierCurveTo(446, 498, 428, 492, 414, 496);
           ctx.bezierCurveTo(402, 522, 400, 558, 412, 592);
           ctx.bezierCurveTo(426, 604, 444, 606, 456, 600);
+          ctx.quadraticCurveTo(482, 562, 482, 522);
           ctx.closePath();
         };
         paint(lSleeve, PAL.sleeveWhite, PAL.ink, 6.0);
@@ -2717,11 +3236,12 @@ const FrontRig = (() => {
         ctx.restore();
         const lCuff = () => {
           ctx.beginPath();
-          ctx.moveTo(458, 514);
+          ctx.moveTo(472, 520);
+          ctx.lineTo(458, 514);
           ctx.bezierCurveTo(442, 498, 426, 492, 412, 496);
           ctx.bezierCurveTo(400, 522, 398, 558, 412, 592);
           ctx.bezierCurveTo(426, 604, 442, 604, 452, 598);
-          ctx.lineTo(458, 514);
+          ctx.lineTo(470, 594);
           ctx.closePath();
         };
         paint(lCuff, PAL.sleeveWhite, null, 0);
@@ -2744,10 +3264,12 @@ const FrontRig = (() => {
       function drawRightSleeveOnly() {
         const rSleeve = () => {
           ctx.beginPath();
-          ctx.moveTo(656, 540);
+          ctx.moveTo(640, 542);
+          ctx.lineTo(656, 540);
           ctx.bezierCurveTo(680, 542, 698, 550, 710, 562);
           ctx.bezierCurveTo(708, 596, 700, 628, 686, 644);
           ctx.bezierCurveTo(676, 648, 666, 642, 660, 634);
+          ctx.quadraticCurveTo(638, 588, 640, 542);
           ctx.closePath();
         };
         paint(rSleeve, PAL.sleeveWhite, PAL.ink, 6.0);
@@ -2768,10 +3290,12 @@ const FrontRig = (() => {
         ctx.restore();
         const rCuff = () => {
           ctx.beginPath();
-          ctx.moveTo(664, 544);
+          ctx.moveTo(644, 544);
+          ctx.lineTo(664, 544);
           ctx.bezierCurveTo(682, 544, 698, 550, 710, 562);
           ctx.bezierCurveTo(708, 596, 700, 628, 686, 644);
           ctx.bezierCurveTo(676, 648, 668, 642, 664, 634);
+          ctx.lineTo(646, 632);
           ctx.closePath();
         };
         paint(rCuff, PAL.sleeveWhite, null, 0);
@@ -3219,19 +3743,11 @@ const FrontRig = (() => {
             drawRightLeg();
             ctx.restore();
           } else {
-            drawFrontLegsForMode(m.mode);
+            drawFrontLegsForMode(
+              m.mode === 'block' && m.isSafeStrongShield ? 'idle' : m.mode,
+            );
           }
           drawDiaper();
-
-          if (m.mode === 'idle' || !m.mode) {
-            drawSleeves();
-            drawCardboardArmor();
-            drawHeadAndHelmet(t, m);
-            drawHammerAndRightHand(t, m);
-            drawBlasterAndLeftHand(t, m);
-            drawSleeveCuffsOverlay();
-            return;
-          }
 
           // Shoulder-locked seamless Left Sleeve + Arm + Hammer + 3D Front Cuff Overlay!
           const drawSeamlessLeftArm = () => {
@@ -3572,6 +4088,18 @@ const OTSRig = (() => {
       // 2 shoulder tabs with silver rivets + flared side hip flaps + blue straps
       // -----------------------------------------------------------------------
       function drawCardboardBackArmor() {
+        // Chubby rear baby neck connecting head seamlessly to backplate (zero gap during headY/headRot)
+        const rearNeck = () => {
+          ctx.beginPath();
+          ctx.moveTo(466, 494);
+          ctx.lineTo(564, 492);
+          ctx.bezierCurveTo(568, 514, 566, 532, 560, 540);
+          ctx.lineTo(468, 542);
+          ctx.bezierCurveTo(464, 532, 464, 512, 466, 494);
+          ctx.closePath();
+        };
+        paint(rearNeck, PAL.skinShade, PAL.ink, 5.0);
+
         // --- Left Flared Cardboard Hip Flap + Dark Underside + Blue Waist Strap ---
         paint(() => {
           ctx.beginPath();
@@ -3784,6 +4312,12 @@ const OTSRig = (() => {
         ctx.translate(198, 366);
         ctx.rotate(-0.52);
 
+        const magicGlow = motion?.hammerMagicGlow ?? 0;
+        const magicCol = motion?.hammerMagicColor || '#c792ff';
+        if (magicGlow > 0.02) {
+          drawHammerMagicAura(138, 96, t, magicGlow, magicCol, anim, 'back');
+        }
+
         const barrelPath = () => {
           ctx.beginPath();
           ctx.moveTo(-90, -82);
@@ -3861,12 +4395,27 @@ const OTSRig = (() => {
         ctx.fillStyle = PAL.whaleBlueOutline; ctx.beginPath(); ctx.arc(-19, -5, 4.0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
 
+        if (magicGlow > 0.02) {
+          const innerGlow = ctx.createRadialGradient(0, 0, 10, 0, 0, 98);
+          innerGlow.addColorStop(0, '#ffffff');
+          innerGlow.addColorStop(0.55, magicCol);
+          innerGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.save();
+          ctx.globalAlpha = 0.48 * magicGlow;
+          ctx.fillStyle = innerGlow;
+          ctx.fillRect(-104, -94, 208, 188);
+          ctx.restore();
+        }
+
         // Glossy top plastic sheen
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineWidth = 7.5; ctx.lineCap = 'round';
         ctx.beginPath(); ctx.moveTo(-64, -72); ctx.quadraticCurveTo(0, -82, 64, -72); ctx.stroke();
         ctx.restore();
         ctx.restore();
         paint(barrelPath, null, PAL.inkBlue, 6.0);
+        if (magicGlow > 0.02) {
+          drawHammerMagicAura(138, 96, t, magicGlow, magicCol, anim, 'front');
+        }
         ctx.restore();
 
         if (motion && motion._weaponOnly) { ctx.restore(); return; }
@@ -4010,22 +4559,124 @@ const OTSRig = (() => {
         paint(() => { ctx.beginPath(); ctx.ellipse(131, 20, 20, 25, 0, 0, Math.PI * 2); }, PAL.blasterOrangeHi, PAL.inkOrange, 5.0);
         paint(() => { ctx.beginPath(); ctx.ellipse(132, 20, 10, 14, 0, 0, Math.PI * 2); }, PAL.blasterBore, PAL.inkOrange, 3.2);
 
-        // Battle muzzle flash + flying foam darts
+        // Pre-fire converging energy charge right at barrels before launch
+        if (
+          motion &&
+          motion.blasterCharge &&
+          motion.blasterCharge > 0.04 &&
+          (!motion.muzzleFlash || motion.muzzleFlash <= 0.02)
+        ) {
+          const cg = motion.blasterCharge;
+          const accent = motion.attackAccent || '#ffcf56';
+          ctx.save();
+          ctx.translate(142, -6);
+          const ringR = 34 * (1.28 - cg * 0.52);
+          ctx.globalAlpha = Math.min(0.95, cg * 0.88);
+          ctx.save();
+          ctx.rotate(t * 7.5);
+          ctx.strokeStyle = accent;
+          ctx.lineWidth = 4.5 + cg * 2.5;
+          ctx.setLineDash([12, 8]);
+          ctx.beginPath();
+          ctx.arc(0, 0, ringR, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.restore();
+
+          drawDiamondFlare(0, 0, 28 * cg + 8, 28 * cg + 8, -t * 5, accent, '#fffef2');
+          for (let i = 0; i < 4; i++) {
+            const a = t * 6.5 + (i * Math.PI) / 2;
+            const d = ringR * 0.92;
+            drawStar5(Math.cos(a) * d, Math.sin(a) * d, 9 * cg + 3, 4 * cg + 1.5, a, '#fff9d6');
+          }
+          ctx.restore();
+        }
+
+        // Flashy multi-layer comic muzzle blast + shock ring + twin flying foam darts
         if (motion && motion.muzzleFlash > 0.02) {
-          ctx.save(); ctx.globalAlpha = motion.muzzleFlash;
-          const sc = 0.65 + (1 - motion.muzzleFlash) * 0.6;
-          ctx.translate(152, -6); ctx.scale(sc, sc);
-          drawStar5(0, 0, 54, 20, t * 8, '#fde047');
-          drawStar5(4, 0, 32, 12, -t * 6, '#ffffff');
+          const mf = motion.muzzleFlash;
+          const accent = motion.attackAccent || '#ffcf56';
+          const sc = 0.72 + (1 - mf) * 0.68;
+          ctx.save();
+          ctx.globalAlpha = Math.min(1, mf * 1.15);
+          ctx.translate(154, -6);
+
+          const halo = ctx.createRadialGradient(8, 0, 8, 8, 0, 125 * sc);
+          halo.addColorStop(0, 'rgba(255, 254, 240, 0.92)');
+          halo.addColorStop(0.45, accent);
+          halo.addColorStop(1, 'rgba(255, 207, 86, 0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(8, 0, 125 * sc, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.save();
+          ctx.scale(sc, sc);
+          ctx.rotate(-0.08);
+          ctx.beginPath();
+          const burstPts: Array<[number, number]> = [
+            [116, 0],
+            [42, -24],
+            [72, -62],
+            [16, -34],
+            [4, -84],
+            [-14, -30],
+            [-36, -42],
+            [-20, 0],
+            [-36, 42],
+            [-14, 30],
+            [4, 84],
+            [16, 34],
+            [72, 62],
+            [42, 24],
+          ];
+          burstPts.forEach(([bx, by], idx) => {
+            if (idx === 0) ctx.moveTo(bx, by);
+            else ctx.lineTo(bx, by);
+          });
+          ctx.closePath();
+          ctx.fillStyle = accent;
+          ctx.fill();
+          ctx.lineJoin = 'miter';
+          ctx.miterLimit = 6;
+          ctx.lineWidth = 4.5;
+          ctx.strokeStyle = '#181026';
+          ctx.stroke();
+
+          drawStar5(8, 0, 88, 34, t * 8, '#fde047');
+          drawStar5(14, 0, 52, 20, -t * 6, '#ffffff');
+          ctx.restore();
+
+          const ringX = 24 + (1 - mf) * 58;
+          ctx.strokeStyle = '#181026';
+          ctx.lineWidth = 6.5 * mf + 2.5;
+          ctx.beginPath();
+          ctx.ellipse(ringX, 0, 14 + (1 - mf) * 18, 42 + (1 - mf) * 34, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.strokeStyle = '#fff9d6';
+          ctx.lineWidth = 3.6 * mf + 1.4;
+          ctx.stroke();
+
           ctx.restore();
         }
         const drawDart = (prog: number, yLane: number) => {
           if (prog < 0 || prog > 1) return;
           ctx.save();
-          const dx = 152 + prog * 280;
+          const dx = 152 + prog * 310;
           ctx.globalAlpha = prog < 0.8 ? 1 : (1 - prog) / 0.2;
-          ctx.strokeStyle = 'rgba(255, 224, 102, 0.78)'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-          ctx.beginPath(); ctx.moveTo(dx - 54, yLane); ctx.lineTo(dx - 12, yLane); ctx.stroke();
+          ctx.strokeStyle = motion?.attackAccent || 'rgba(255, 224, 102, 0.86)';
+          ctx.lineWidth = 7.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(dx - 68, yLane);
+          ctx.lineTo(dx - 10, yLane);
+          ctx.stroke();
+          ctx.strokeStyle = '#fffef2';
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.moveTo(dx - 48, yLane);
+          ctx.lineTo(dx - 8, yLane);
+          ctx.stroke();
           paint(() => { ctx.beginPath(); ctx.roundRect(dx - 18, yLane - 8, 34, 16, 5); }, '#2563eb', PAL.inkBlue, 3.4);
           paint(() => { ctx.beginPath(); ctx.roundRect(dx + 10, yLane - 9, 14, 18, 6); }, '#f97316', PAL.inkOrange, 3.4);
           ctx.restore();
@@ -4111,60 +4762,18 @@ const OTSRig = (() => {
         ctx.rotate(headBob);
         ctx.translate(-494, -506);
 
-        // --- 7.1 BIG SWEEPING RED FEATHER PLUME (welded to helmet!) ---
+        // --- 7.1 BIG SWEEPING RED FEATHER PLUME (layered flowing strands welded to socket) ---
         ctx.save();
         ctx.translate(454, 184 + (motion && motion.helmetDropY ? motion.helmetDropY * 0.6 : 0));
-        ctx.rotate(-plumeWiggle);
 
-        // Lower dark-crimson back feather blade sweeping down-left
-        paint(() => {
-          ctx.beginPath();
-          ctx.moveTo(-8, -4);
-          ctx.bezierCurveTo(-56, -42, -130, -34, -158, 22);
-          ctx.bezierCurveTo(-114, 14, -74, -8, -14, 6);
-          ctx.closePath();
-        }, PAL.plumeDark, PAL.plumeOutline, 5.8);
-
-        // Main sweeping lush red multi-tipped plume (exact 1:1 silhouette!)
-        const mainPlume = () => {
-          ctx.beginPath();
-          ctx.moveTo(14, -2);
-          // Right-top curved edge rising to crest tip
-          ctx.bezierCurveTo(46, -48, 42, -108, -6, -140);
-          ctx.bezierCurveTo(0, -118, -4, -104, -14, -96);
-          // Upper-center tall sweeping tip
-          ctx.bezierCurveTo(-34, -142, -78, -168, -118, -164);
-          ctx.bezierCurveTo(-104, -148, -98, -138, -94, -130);
-          // Mid-left wide feather tip
-          ctx.bezierCurveTo(-150, -154, -206, -132, -222, -92);
-          ctx.bezierCurveTo(-194, -96, -176, -94, -164, -88);
-          // Lower-left sweeping blade tip
-          ctx.bezierCurveTo(-212, -74, -236, -32, -228, 6);
-          ctx.bezierCurveTo(-188, -18, -132, -32, -62, -18);
-          ctx.bezierCurveTo(-34, -12, -8, 2, 14, -2);
-          ctx.closePath();
-        };
         const plG = ctx.createLinearGradient(-220, -156, 20, 10);
         plG.addColorStop(0, PAL.plumeBright);
         plG.addColorStop(0.55, PAL.plumeMid);
         plG.addColorStop(1, PAL.plumeDark);
-        paint(mainPlume, plG, PAL.plumeOutline, 5.8);
 
-        // Bright scarlet inner highlight feather streaks
-        ctx.save(); mainPlume(); ctx.clip();
-        ctx.fillStyle = 'rgba(255, 118, 96, 0.34)';
-        ctx.beginPath(); ctx.ellipse(-118, -116, 76, 26, 0.24, 0, Math.PI * 2); ctx.fill();
-        ctx.restore();
-        paint(mainPlume, null, PAL.plumeOutline, 5.8);
-
-        // Crisp dark-red feather rachis & barb lines
-        ctx.strokeStyle = PAL.plumeOutline; ctx.lineWidth = 4.2; ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(0, -14); ctx.bezierCurveTo(-14, -68, -46, -114, -86, -134);
-        ctx.moveTo(-12, -10); ctx.bezierCurveTo(-62, -78, -132, -98, -182, -84);
-        ctx.moveTo(-24, -6); ctx.bezierCurveTo(-88, -48, -154, -44, -206, -8);
-        ctx.stroke();
-
+        for (let i = 0; i < OTS_PLUME_STRANDS.length; i++) {
+          drawFlowingPlumeStrand(t, anim, -plumeWiggle, -1, plG, OTS_PLUME_STRANDS[i]);
+        }
         ctx.restore();
 
         // --- 7.2 CHUBBY 3/4 RIGHT CHEEK PROFILE (NO eye - true rear OTS angle!) ---
@@ -4431,12 +5040,20 @@ const OTSRig = (() => {
 
       // Individual Rear Sleeves + 3D Cuff Overlays so each rotates SEAMLESSLY with its own arm!
       function drawRearLeftSleeveOnly() {
+        // Subtle 3D inner-cuff depth shadow where left forearm emerges
+        ctx.save();
+        ctx.fillStyle = 'rgba(54, 42, 68, 0.20)';
+        ctx.beginPath(); ctx.ellipse(358, 592, 10, 26, -0.18, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
         const lSl = () => {
           ctx.beginPath();
-          ctx.moveTo(428, 532);
+          ctx.moveTo(438, 530);
+          ctx.lineTo(428, 532);
           ctx.bezierCurveTo(396, 538, 370, 548, 356, 566);
           ctx.bezierCurveTo(348, 592, 356, 622, 376, 632);
           ctx.bezierCurveTo(394, 638, 412, 628, 424, 614);
+          ctx.quadraticCurveTo(448, 572, 438, 530);
           ctx.closePath();
         };
         paint(lSl, PAL.sleeveWhite, PAL.ink, 5.8);
@@ -4451,12 +5068,20 @@ const OTSRig = (() => {
       }
 
       function drawRearRightSleeveOnly() {
+        // Subtle 3D inner-cuff depth shadow where right forearm emerges
+        ctx.save();
+        ctx.fillStyle = 'rgba(54, 42, 68, 0.20)';
+        ctx.beginPath(); ctx.ellipse(676, 554, 10, 28, 0.14, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
         const rSl = () => {
           ctx.beginPath();
-          ctx.moveTo(584, 512);
+          ctx.moveTo(568, 517);
+          ctx.lineTo(584, 512);
           ctx.bezierCurveTo(616, 502, 650, 504, 672, 520);
           ctx.bezierCurveTo(688, 544, 686, 578, 668, 594);
           ctx.bezierCurveTo(648, 604, 616, 602, 596, 590);
+          ctx.quadraticCurveTo(568, 554, 568, 517);
           ctx.closePath();
         };
         paint(rSl, PAL.sleeveWhite, PAL.ink, 5.8);
@@ -4779,16 +5404,6 @@ const OTSRig = (() => {
           }
           drawRearDiaper();
 
-          if (m.mode === 'idle' || !m.mode) {
-            drawHammerAndLeftHand(t, m);
-            drawRearSleeves();
-            drawBlasterAndRightHand(t, m);
-            drawRearSleeveCuffsOverlay();
-            drawCardboardBackArmor();
-            drawRearHeadAndHelmet(t, m);
-            return;
-          }
-
           // Shoulder-locked seamless Left Sleeve + Arm + Hammer group (pivot 412, 576)
           ctx.save();
           ctx.translate(412 + (m.lArmX || 0), 576 + (m.lArmY || 0));
@@ -5066,7 +5681,11 @@ function drawOverchargeBackLayer(t: number): void {
   drawHelicalSilkRibbon(520, 930, 740, 340, Math.PI, t, '#ffbf3f', '#fff8d6', false, 0.85);
 }
 
-function drawOverchargeFrontLayer(t: number, showingFront: boolean): void {
+function drawOverchargeFrontLayer(
+  t: number,
+  showingFront: boolean,
+  showBlasterGlow = true,
+): void {
   // 1. Paruh Depan Pita Sutra Energi Heliks 3D melingkari tubuh Dedot
   drawHelicalSilkRibbon(520, 930, 740, 340, 0, t, '#b67bff', '#fff6cf', true, 0.92);
   drawHelicalSilkRibbon(520, 930, 740, 340, Math.PI, t, '#ffcf56', '#ffffff', true, 0.92);
@@ -5092,8 +5711,8 @@ function drawOverchargeFrontLayer(t: number, showingFront: boolean): void {
   }
   ctx.restore();
 
-  // 3. Kilatan Supercharge 2x tepat di moncong Blaster Busa saat tampak belakang (OTS)
-  if (!showingFront) {
+  // 3. Kilatan Supercharge 2x tepat di moncong Blaster Busa saat tampak belakang (bukan saat cast palu SIHIR)
+  if (!showingFront && showBlasterGlow) {
     const mx = 846;
     const my = 486;
     const pulse = 0.82 + Math.sin(t * 9.5) * 0.18;
@@ -5245,6 +5864,46 @@ function drawShieldFrontLayer(t: number): void {
   ctx.restore();
 }
 
+function drawSafeShieldAuraPulse(t: number, prog: number, anim: number): void {
+  const p = Math.max(0, Math.min(1, prog));
+  const fade =
+    p < 0.18
+      ? p / 0.18
+      : Math.max(0, Math.sin(((p - 0.18) / 0.82) * Math.PI * 0.5 + Math.PI * 0.5));
+  const expand = 1 - Math.pow(1 - p, 2);
+  const cx = 532;
+  const cy = 548;
+
+  ctx.save();
+  // Denyut cincin perlindungan hangat turquoise-emas di sekitar Dedot
+  ctx.globalAlpha = fade * 0.82;
+  ctx.strokeStyle = '#6cf7de';
+  ctx.lineWidth = Math.max(3, 12 * (1 - p * 0.45));
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 320 + expand * 115, 360 + expand * 95, 0, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.globalAlpha = fade * 0.72;
+  ctx.strokeStyle = '#ffe585';
+  ctx.lineWidth = 4.5;
+  ctx.setLineDash([18, 14]);
+  ctx.beginPath();
+  ctx.ellipse(cx, cy, 292 + expand * 92, 336 + expand * 78, anim ? t * 0.55 : 0, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+
+  // Kilau bintang lembut mengelilingi Dedot saat merasa aman & kuat
+  for (let i = 0; i < 8; i++) {
+    const a = -Math.PI * 0.92 + (i / 7) * Math.PI * 1.84 + (anim ? t * 0.85 : 0);
+    const rx = 250 + expand * 90 + (i % 2) * 38;
+    const sy = cy - expand * 88 + Math.sin(a) * 195;
+    const sx = cx + Math.cos(a) * rx;
+    const col = i % 2 === 0 ? '#8cfce8' : '#ffe88c';
+    drawStar5(sx, sy, 14 - expand * 4, 6.2 - expand * 1.5, a, col);
+  }
+  ctx.restore();
+}
+
 function drawBuffActivationBoomBack(burst: DedotBuffBurstState, t: number): void {
   const p = Math.max(0, Math.min(1, burst.prog));
   const easeOut = 1 - Math.pow(1 - p, 3);
@@ -5390,6 +6049,9 @@ export function drawDedotHeadPortrait(
   const rm = Boolean(opts.reduceMotion);
   state.mode = rm ? 'static' : anim;
   state.staticPose = rm;
+  state.gazeActive = false;
+  state.gazeX = 0;
+  state.gazeY = 0;
   state.mouseX = anim === 'attack' ? 0.65 : anim === 'hurt' ? -0.4 : 0.25;
   state.mouseY = 0;
 
@@ -5550,6 +6212,9 @@ export function drawDedotUnified25D(
   state.staticPose = st.reduceMotion;
   state.mouseX = st.parallaxX;
   state.mouseY = st.parallaxY;
+  state.gazeActive = Boolean(st.gazeActive && !st.reduceMotion);
+  state.gazeX = state.gazeActive ? (st.gazeX ?? 0) : 0;
+  state.gazeY = state.gazeActive ? (st.gazeY ?? 0) : 0;
 
   const p = Math.max(0, Math.min(1, st.turnPos));
   const showingFront = p >= 0.5;
@@ -5560,8 +6225,10 @@ export function drawDedotUnified25D(
   const rawCos = Math.abs(Math.cos(turnAngle));
   const turnScaleX = 0.14 + 0.86 * Math.pow(rawCos, 0.78);
   const midTurn = Math.sin(turnAngle);
-  const turnHopY = -midTurn * 62;
-  const turnSkewX = Math.sin(turnAngle * 2) * 0.07;
+  const isVictoryTurn = st.anim === 'victory';
+  const turnHopY = -midTurn * (isVictoryTurn ? 62 : 16);
+  const turnSkewX = Math.sin(turnAngle * 2) * (isVictoryTurn ? 0.07 : 0.045);
+  const turnStretchY = 1 + midTurn * (isVictoryTurn ? 0.06 : 0.025);
 
   const rigScale = scale * DEDOT_RIG_NORMALIZED_SCALE;
   const pivotX = showingFront ? 534 : 516;
@@ -5596,7 +6263,7 @@ export function drawDedotUnified25D(
   ctx.translate(pivotX + motion.bodyX, 956 + motion.bodyY + turnHopY);
   ctx.rotate(motion.bodyRot);
   ctx.transform(1, 0, turnSkewX, 1, 0, 0);
-  ctx.scale(motion.scaleX * turnScaleX, motion.scaleY * (1 + midTurn * 0.06));
+  ctx.scale(motion.scaleX * turnScaleX, motion.scaleY * turnStretchY);
   ctx.translate(-pivotX, -956);
 
   if (showingFront) {
@@ -5616,8 +6283,11 @@ export function drawDedotUnified25D(
     if (st.shieldActive) {
       drawShieldFrontLayer(st.time);
     }
+    if (st.anim === 'block' && st.shieldBuffPose && showingFront) {
+      drawSafeShieldAuraPulse(st.time, Math.min(1, st.animT), st.reduceMotion ? 0 : 1);
+    }
     if (st.overcharge) {
-      drawOverchargeFrontLayer(st.time, showingFront);
+      drawOverchargeFrontLayer(st.time, showingFront, st.anim !== 'cast');
     }
     if (st.buffBurst && st.buffBurst.prog < 1) {
       drawBuffActivationBoomFront(st.buffBurst, st.time);
@@ -5629,15 +6299,15 @@ export function drawDedotUnified25D(
     drawCombatDizzyStars(st.time, st.anim === 'death' ? 1.1 : 0.88);
   }
 
-  // Kilat merah radial lembut saat terkena serangan (tanpa tepi lingkaran keras)
+  // Kilat merah radial lembut menyelimuti seluruh tubuh saat terkena serangan
   if (st.hitFlash > 0.02) {
-    const hfG = ctx.createRadialGradient(pivotX, 530, 40, pivotX, 530, 390);
-    hfG.addColorStop(0, `rgba(255, 130, 148, ${(st.hitFlash * 0.50).toFixed(2)})`);
-    hfG.addColorStop(0.55, `rgba(255, 92, 118, ${(st.hitFlash * 0.24).toFixed(2)})`);
-    hfG.addColorStop(1, 'rgba(255, 92, 118, 0)');
+    const hfG = ctx.createRadialGradient(pivotX, 520, 44, pivotX, 520, 380);
+    hfG.addColorStop(0, `rgba(255, 130, 148, ${(st.hitFlash * 0.66).toFixed(2)})`);
+    hfG.addColorStop(0.58, `rgba(255, 86, 112, ${(st.hitFlash * 0.34).toFixed(2)})`);
+    hfG.addColorStop(1, 'rgba(255, 86, 112, 0)');
     ctx.fillStyle = hfG;
     ctx.beginPath();
-    ctx.arc(pivotX, 530, 390, 0, Math.PI * 2);
+    ctx.arc(pivotX, 520, 380, 0, Math.PI * 2);
     ctx.fill();
   }
 

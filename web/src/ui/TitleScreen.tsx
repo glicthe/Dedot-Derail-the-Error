@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../audio/SoundEngine.ts';
 import {
+  loadLabModal,
+  loadSaveLoadModal,
+  loadSettingsModal,
+} from '../utils/preloader.ts';
+import {
   IconCloseX,
   IconMusicMuted,
   IconMusicNote,
@@ -675,7 +680,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <button
             type="button"
             className="sq-btn sq-ticket-play"
-            onMouseEnter={() => soundEngine.playSquishHover(0)}
+            onPointerEnter={() => {
+              void loadSaveLoadModal();
+            }}
+            onMouseEnter={() => {
+              void loadSaveLoadModal();
+              soundEngine.playSquishHover(0);
+            }}
+            onFocus={() => void loadSaveLoadModal()}
             onClick={() => {
               soundEngine.playClick();
               onStart();
@@ -754,7 +766,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <button
             type="button"
             className="sq-btn sq-flask-lab"
-            onMouseEnter={() => soundEngine.playSquishHover(1)}
+            onPointerEnter={() => {
+              void loadLabModal();
+            }}
+            onMouseEnter={() => {
+              void loadLabModal();
+              soundEngine.playSquishHover(1);
+            }}
+            onFocus={() => void loadLabModal()}
             onClick={() => {
               soundEngine.playClick();
               onOpenLab();
@@ -821,7 +840,14 @@ export const TitleScreen: React.FC<TitleScreenProps> = ({
           <button
             type="button"
             className="sq-btn sq-clockwork-settings"
-            onMouseEnter={() => soundEngine.playSquishHover(3)}
+            onPointerEnter={() => {
+              void loadSettingsModal();
+            }}
+            onMouseEnter={() => {
+              void loadSettingsModal();
+              soundEngine.playSquishHover(3);
+            }}
+            onFocus={() => void loadSettingsModal()}
             onClick={() => {
               soundEngine.playClick();
               onOpenSettings();

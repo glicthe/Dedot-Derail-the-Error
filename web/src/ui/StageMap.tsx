@@ -20,6 +20,7 @@ import {
   MapCameraState,
   PapercraftMapRenderer,
 } from '../scene/PapercraftMapRenderer.ts';
+export { prewarmTiledWorldBoard } from '../scene/PapercraftMapRenderer.ts';
 import { FLOOR_THEMES, getGuardianLore } from '../scene/ToyboxLore.ts';
 import {
   BIOME_REGIONS,
@@ -64,6 +65,7 @@ import {
 } from './MapCraftIcons.tsx';
 import { MathInline } from './MathNotation.tsx';
 import { ChibiShowcaseCanvas } from './StageMedallion.tsx';
+import { prewarmCombatAssets, scheduleIdle } from '../utils/preloader.ts';
 import './map-island.css';
 
 type TrainAwareMapRenderer = PapercraftMapRenderer & {
@@ -833,10 +835,25 @@ export const StageMap: React.FC<StageMapProps> = ({
     [getLiveTrainWorldPos],
   );
 
+  // Idle-prewarm Combat chunks so entering any station has zero JS loading delay
+  useEffect(() => {
+    let cancelIdle: (() => void) | null = null;
+    const tid = window.setTimeout(() => {
+      cancelIdle = scheduleIdle(() => {
+        void prewarmCombatAssets();
+      }, 1200);
+    }, 220);
+    return () => {
+      window.clearTimeout(tid);
+      cancelIdle?.();
+    };
+  }, []);
+
   /** Mulai animasi keberangkatan Kereta Ekspres Dedot MENGIKUTI REL PERSIS (atau langsung lanjutkan jika sudah tiba di node aktif)! */
   const handleDepartToNode = useCallback(
     (node: MapNodeData) => {
       if (!node.selectable || departureRef.current) return;
+      void prewarmCombatAssets();
       const lore = getGuardianLore(node.enemy_id);
 
       // Jika kereta sudah parkir di belakang node pertarungan yang sedang berlangsung, langsung lanjutkan tanpa mengulang animasi perjalanan!

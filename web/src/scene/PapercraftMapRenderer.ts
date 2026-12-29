@@ -114,75 +114,212 @@ interface StationStamp {
   h: number;
 }
 
+interface BakedWorldBoard {
+  tiles: WorldTile[];
+  anchors: BakedPropAnchors;
+}
+
+interface WorldBoardBaker {
+  step: number;
+  master: HTMLCanvasElement;
+  ctx: CanvasRenderingContext2D;
+  patterns: ReturnType<typeof createCraftPatterns>;
+  sortedProps: typeof WORLD_PROPS;
+  propCursor: number;
+  tileCursor: number;
+  anchors: BakedPropAnchors;
+  tiles: WorldTile[];
+}
+
 const TILE_GRID_X = 4;
 const TILE_GRID_Y = 4;
 const TILE_PX = 512;
 
-function buildTiledWorldBoard(): { tiles: WorldTile[]; anchors: BakedPropAnchors } {
+let cachedWorldBoard: BakedWorldBoard | null = null;
+let activeBoardBaker: WorldBoardBaker | null = null;
+let activePrewarmPromise: Promise<void> | null = null;
+const sharedStationStamps = new Map<string, StationStamp>();
+
+function createBoardBaker(): WorldBoardBaker {
   const master = document.createElement('canvas');
   master.width = TILE_GRID_X * TILE_PX;
   master.height = TILE_GRID_Y * TILE_PX;
-  const c = master.getContext('2d')!;
+  const ctx = master.getContext('2d')!;
   const sx = master.width / WORLD_W;
   const sy = master.height / WORLD_H;
-  c.scale(sx, sy);
+  ctx.scale(sx, sy);
 
-  const patterns = createCraftPatterns(c);
-
-  // 1. Pre-bake seamless soft-gradient terrain, outer 3D coastal cliffs, ocean bathymetry & winding rivers
-  bakeTerrainAndRiversStatic(c, patterns);
-
-  // 2. Pre-bake all 17 arc-length uniform scenic railway tracks (with automatic river-only stone bridges)
-  for (const tr of PLANAR_TRACKS) {
-    drawScenicTrack(c, tr, 'static', 0);
-  }
-
-  // 3. Pre-bake all Y-sorted bespoke biome props while collecting exact live-animation anchor points!
-  const anchors: BakedPropAnchors = {
-    windmills: [],
-    chimneys: [],
-    lighthouses: [],
-    sways: [],
+  return {
+    step: 0,
+    master,
+    ctx,
+    patterns: createCraftPatterns(ctx),
+    sortedProps: WORLD_PROPS.slice().sort((a, b) => a.y - b.y),
+    propCursor: 0,
+    tileCursor: 0,
+    anchors: {
+      windmills: [],
+      chimneys: [],
+      lighthouses: [],
+      sways: [],
+    },
+    tiles: [],
   };
-  const sortedProps = WORLD_PROPS.slice().sort((a, b) => a.y - b.y);
-  for (const prop of sortedProps) {
-    drawLuxuryWorldProp(c, prop, 0, patterns.woodGrain, anchors);
+}
+
+/**
+ * Advances one lightweight incremental slice (~5-12ms) of the 2048x2048 Benua Ludoria board.
+ * Returns true once the 16 GPU-friendly tiles are cached in `cachedWorldBoard`.
+ */
+function advanceBoardBakerStep(baker: WorldBoardBaker): boolean {
+  if (baker.step === 0) {
+    // 1. Pre-bake seamless soft-gradient terrain, outer 3D coastal cliffs, ocean bathymetry & winding rivers
+    bakeTerrainAndRiversStatic(baker.ctx, baker.patterns);
+    baker.step = 1;
+    return false;
   }
 
-  // 4. Slice master canvas into 16 GPU-friendly 512×512 frustum-cullable tiles
-  const tiles: WorldTile[] = [];
+  const trackMid = Math.ceil(PLANAR_TRACKS.length / 2);
+  if (baker.step === 1) {
+    // 2A. First half of arc-length uniform scenic railway tracks
+    for (let i = 0; i < trackMid; i++) {
+      drawScenicTrack(baker.ctx, PLANAR_TRACKS[i], 'static', 0);
+    }
+    baker.step = 2;
+    return false;
+  }
+
+  if (baker.step === 2) {
+    // 2B. Second half of scenic railway tracks
+    for (let i = trackMid; i < PLANAR_TRACKS.length; i++) {
+      drawScenicTrack(baker.ctx, PLANAR_TRACKS[i], 'static', 0);
+    }
+    baker.step = 3;
+    return false;
+  }
+
+  if (baker.step === 3) {
+    // 3. Y-sorted bespoke biome props in chunks of 14
+    const end = Math.min(baker.sortedProps.length, baker.propCursor + 14);
+    for (let i = baker.propCursor; i < end; i++) {
+      drawLuxuryWorldProp(
+        baker.ctx,
+        baker.sortedProps[i],
+        0,
+        baker.patterns.woodGrain,
+        baker.anchors,
+      );
+    }
+    baker.propCursor = end;
+    if (baker.propCursor >= baker.sortedProps.length) {
+      baker.step = 4;
+    }
+    return false;
+  }
+
+  // 4. Slice master canvas into 16 GPU-friendly 512×512 frustum-cullable tiles in chunks of 4
   const tileWorldW = WORLD_W / TILE_GRID_X;
   const tileWorldH = WORLD_H / TILE_GRID_Y;
-  for (let ty = 0; ty < TILE_GRID_Y; ty++) {
-    for (let tx = 0; tx < TILE_GRID_X; tx++) {
-      const tc = document.createElement('canvas');
-      tc.width = TILE_PX;
-      tc.height = TILE_PX;
-      tc.getContext('2d')!.drawImage(
-        master,
-        tx * TILE_PX,
-        ty * TILE_PX,
-        TILE_PX,
-        TILE_PX,
-        0,
-        0,
-        TILE_PX,
-        TILE_PX,
-      );
-      tiles.push({
-        canvas: tc,
-        wx: tx * tileWorldW,
-        wy: ty * tileWorldH,
-        ww: tileWorldW,
-        wh: tileWorldH,
-      });
-    }
+  const totalTiles = TILE_GRID_X * TILE_GRID_Y;
+  const endTile = Math.min(totalTiles, baker.tileCursor + 4);
+  for (let idx = baker.tileCursor; idx < endTile; idx++) {
+    const ty = Math.floor(idx / TILE_GRID_X);
+    const tx = idx % TILE_GRID_X;
+    const tc = document.createElement('canvas');
+    tc.width = TILE_PX;
+    tc.height = TILE_PX;
+    tc.getContext('2d')!.drawImage(
+      baker.master,
+      tx * TILE_PX,
+      ty * TILE_PX,
+      TILE_PX,
+      TILE_PX,
+      0,
+      0,
+      TILE_PX,
+      TILE_PX,
+    );
+    baker.tiles.push({
+      canvas: tc,
+      wx: tx * tileWorldW,
+      wy: ty * tileWorldH,
+      ww: tileWorldW,
+      wh: tileWorldH,
+    });
+  }
+  baker.tileCursor = endTile;
+
+  if (baker.tileCursor < totalTiles) {
+    return false;
   }
 
-  // Free master immediately to keep RAM tiny
-  master.width = 1;
-  master.height = 1;
-  return { tiles, anchors };
+  // Free master immediately to keep RAM tiny and commit persistent cache
+  baker.master.width = 1;
+  baker.master.height = 1;
+  cachedWorldBoard = { tiles: baker.tiles, anchors: baker.anchors };
+  activeBoardBaker = null;
+  return true;
+}
+
+function getOrBuildTiledWorldBoardSync(): BakedWorldBoard {
+  if (cachedWorldBoard) return cachedWorldBoard;
+  if (!activeBoardBaker) {
+    activeBoardBaker = createBoardBaker();
+  }
+  const baker = activeBoardBaker;
+  while (!advanceBoardBakerStep(baker)) {
+    // Finish any remaining steps seamlessly without duplicating prior prewarmed work
+  }
+  return cachedWorldBoard!;
+}
+
+/**
+ * Quietly pre-bakes the Benua Ludoria tiled board in idle slices on Title screen
+ * so opening the World Map feels instant without ever stalling the 60 FPS diorama.
+ */
+export function prewarmTiledWorldBoard(): Promise<void> {
+  if (cachedWorldBoard) return Promise.resolve();
+  if (activePrewarmPromise) return activePrewarmPromise;
+
+  activePrewarmPromise = new Promise<void>((resolve) => {
+    const scheduleNext = (cb: () => void) => {
+      const w = window as Window & {
+        requestIdleCallback?: (fn: () => void, opts?: { timeout?: number }) => number;
+      };
+      if (typeof w.requestIdleCallback === 'function') {
+        w.requestIdleCallback(cb, { timeout: 250 });
+      } else {
+        window.setTimeout(cb, 16);
+      }
+    };
+
+    const runStep = () => {
+      try {
+        if (cachedWorldBoard) {
+          resolve();
+          return;
+        }
+        if (!activeBoardBaker) {
+          activeBoardBaker = createBoardBaker();
+        }
+        const done = advanceBoardBakerStep(activeBoardBaker);
+        if (done) {
+          resolve();
+        } else {
+          scheduleNext(runStep);
+        }
+      } catch {
+        // If background prewarm fails for any reason, StageMap will fall back cleanly
+        resolve();
+      }
+    };
+
+    scheduleNext(runStep);
+  }).finally(() => {
+    activePrewarmPromise = null;
+  });
+
+  return activePrewarmPromise;
 }
 
 function drawWorldStation(
@@ -810,7 +947,7 @@ export class PapercraftMapRenderer {
   private readonly tiles: WorldTile[];
   private readonly anchors: BakedPropAnchors;
   private readonly livingWorld: LivingWorldController;
-  private readonly stationStamps = new Map<string, StationStamp>();
+  private readonly stationStamps = sharedStationStamps;
   private readonly steam: MapSteamPuff[] = [];
   private steamAcc = 0;
   private cloudOpacity = 1;
@@ -834,7 +971,7 @@ export class PapercraftMapRenderer {
   }
 
   constructor(_ctx: CanvasRenderingContext2D) {
-    const baked = buildTiledWorldBoard();
+    const baked = getOrBuildTiledWorldBoardSync();
     this.tiles = baked.tiles;
     this.anchors = baked.anchors;
     this.livingWorld = new LivingWorldController();

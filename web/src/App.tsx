@@ -3,10 +3,10 @@ import { gameApi } from './api/client.ts';
 import { soundEngine } from './audio/SoundEngine.ts';
 import { gameFeel } from './scene/GameFeel.ts';
 import type { NightmaryAnimKind } from './scene/NightmaryEntities.ts';
-import {
+import type {
+  HudDomRefs,
+  ImpactPopupPayload,
   StageController,
-  type HudDomRefs,
-  type ImpactPopupPayload,
 } from './scene/StageController.ts';
 import type {
   CardData,
@@ -16,18 +16,38 @@ import type {
   HintRecommendationData,
   ScreenMode,
 } from './types/game.ts';
-import { AcademicModal } from './ui/AcademicModal.tsx';
-import { CombatOverlay } from './ui/CombatOverlay.tsx';
-import { HintModal } from './ui/HintModal.tsx';
-import { LabModal } from './ui/LabModal.tsx';
 import { IconCloseX, IconRewindKey, IconSaveJournal } from './ui/MapCraftIcons.tsx';
-import { SaveLoadModal } from './ui/SaveLoadModal.tsx';
 import { SceneTransition, type TransitionRequest } from './ui/SceneTransition.tsx';
-import { SettingsModal } from './ui/SettingsModal.tsx';
-import { StageMap } from './ui/StageMap.tsx';
 import { TitleScreen } from './ui/TitleScreen.tsx';
-import './ui/map-island.css';
+import {
+  loadAcademicModal,
+  loadCombatOverlay,
+  loadHintModal,
+  loadLabModal,
+  loadSaveLoadModal,
+  loadSettingsModal,
+  loadStageController,
+  loadStageMap,
+  prewarmCombatAssets,
+  prewarmFromTitle,
+} from './utils/preloader.ts';
 import './ui/save-load.css';
+
+const StageMap = React.lazy(() => loadStageMap().then((m) => ({ default: m.StageMap })));
+const CombatOverlay = React.lazy(() =>
+  loadCombatOverlay().then((m) => ({ default: m.CombatOverlay })),
+);
+const AcademicModal = React.lazy(() =>
+  loadAcademicModal().then((m) => ({ default: m.AcademicModal })),
+);
+const HintModal = React.lazy(() => loadHintModal().then((m) => ({ default: m.HintModal })));
+const LabModal = React.lazy(() => loadLabModal().then((m) => ({ default: m.LabModal })));
+const SaveLoadModal = React.lazy(() =>
+  loadSaveLoadModal().then((m) => ({ default: m.SaveLoadModal })),
+);
+const SettingsModal = React.lazy(() =>
+  loadSettingsModal().then((m) => ({ default: m.SettingsModal })),
+);
 
 const IDLE_HINT_NUDGE_MS = 8_500;
 const IDLE_END_TURN_NUDGE_MS = 4_500;
@@ -76,6 +96,13 @@ export const App: React.FC = () => {
   const nudgeCycleKeyRef = useRef<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
   const outcomeTimerRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
+  const screenRef = useRef<ScreenMode>('TITLE');
+  screenRef.current = screen;
+  const hoveredCardRef = useRef<CardData | null>(null);
+  hoveredCardRef.current = hoveredCard;
+  const hudRefsRef = useRef<HudDomRefs | null>(null);
+  const stageInitPromiseRef = useRef<Promise<StageController | null> | null>(null);
 
   const commitSnapshot = useCallback((snap: GameSnapshot) => {
     snapshotRef.current = snap;
@@ -143,24 +170,63 @@ export const App: React.FC = () => {
   }, []);
 
   const handleBindHudRefs = useCallback((refs: HudDomRefs) => {
+    hudRefsRef.current = refs;
     stageCtrlRef.current?.bindHudDomRefs(refs);
   }, []);
 
+  const ensureStageController = useCallback(async (): Promise<StageController | null> => {
+    if (stageCtrlRef.current) return stageCtrlRef.current;
+    if (stageInitPromiseRef.current) return stageInitPromiseRef.current;
+
+    const initPromise = loadStageController()
+      .then(({ StageController: StageCtor }) => {
+        if (!mountedRef.current) return null;
+        if (stageCtrlRef.current) return stageCtrlRef.current;
+        const host = stageHostRef.current;
+        if (!host) return null;
+
+        const ctrl = new StageCtor(host, handleImpactPopup);
+        ctrl.setHeroStateListener((anim, hitTick) => {
+          setHeroAnim(anim);
+          setHeroHitTick(hitTick);
+        });
+        stageCtrlRef.current = ctrl;
+
+        if (hudRefsRef.current) {
+          ctrl.bindHudDomRefs(hudRefsRef.current);
+        }
+        ctrl.setMode(screenRef.current);
+        if (snapshotRef.current?.combat) {
+          ctrl.syncCombat(snapshotRef.current.combat);
+        }
+        ctrl.setHoverPreview(screenRef.current === 'COMBAT' ? hoveredCardRef.current : null);
+        return ctrl;
+      })
+      .catch((err: unknown) => {
+        if (mountedRef.current) {
+          setErrorBanner(
+            err instanceof Error ? err.message : 'Gagal memuat renderer panggung pertarungan.',
+          );
+        }
+        return null;
+      })
+      .finally(() => {
+        stageInitPromiseRef.current = null;
+      });
+
+    stageInitPromiseRef.current = initPromise;
+    return initPromise;
+  }, [handleImpactPopup]);
+
   useEffect(() => {
-    const host = stageHostRef.current;
-    if (!host) return;
-    const ctrl = new StageController(host, handleImpactPopup);
-    ctrl.setHeroStateListener((anim, hitTick) => {
-      setHeroAnim(anim);
-      setHeroHitTick(hitTick);
-    });
-    stageCtrlRef.current = ctrl;
+    mountedRef.current = true;
     return () => {
-      ctrl.setHeroStateListener(undefined);
-      ctrl.dispose();
+      mountedRef.current = false;
+      stageCtrlRef.current?.setHeroStateListener(undefined);
+      stageCtrlRef.current?.dispose();
       stageCtrlRef.current = null;
     };
-  }, [handleImpactPopup]);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -247,14 +313,35 @@ export const App: React.FC = () => {
   }, [commitSnapshot]);
 
   useEffect(() => {
-    stageCtrlRef.current?.setMode(screen);
-    if (screen !== 'COMBAT') {
-      clearOutcomeTimer();
-      setOutcomeModalReady(false);
-      setHoveredCard(null);
-      setShowCombatResetConfirm(false);
+    if (screen === 'COMBAT') {
+      void ensureStageController().then((ctrl) => {
+        if (!ctrl || screenRef.current !== 'COMBAT') return;
+        ctrl.setMode('COMBAT');
+        if (snapshotRef.current?.combat) {
+          ctrl.syncCombat(snapshotRef.current.combat);
+        }
+      });
+      return;
     }
-  }, [screen, clearOutcomeTimer]);
+
+    stageCtrlRef.current?.setMode(screen);
+    clearOutcomeTimer();
+    setOutcomeModalReady(false);
+    setHoveredCard(null);
+    setShowCombatResetConfirm(false);
+  }, [screen, clearOutcomeTimer, ensureStageController]);
+
+  useEffect(() => {
+    if (screen !== 'TITLE') return;
+    let cancelPrewarm: (() => void) | null = null;
+    const timerId = window.setTimeout(() => {
+      cancelPrewarm = prewarmFromTitle();
+    }, 320);
+    return () => {
+      window.clearTimeout(timerId);
+      cancelPrewarm?.();
+    };
+  }, [screen]);
 
   useEffect(() => {
     stageCtrlRef.current?.setHoverPreview(screen === 'COMBAT' ? hoveredCard : null);
@@ -457,8 +544,10 @@ export const App: React.FC = () => {
 
   const handleSelectNode = useCallback(
     (nodeId: string, bossTitle?: string, moduleTag?: string) => {
-      // Mulai pemanggilan API segera paralel dengan animasi tirai menutup agar ZERO race/layar kosong!
+      // Mulai API + pemuatan modul panggung paralel dengan tirai menutup agar ZERO layar kosong!
       const selectPromise = gameApi.selectNode(nodeId);
+      const stagePromise = ensureStageController();
+      void prewarmCombatAssets();
       triggerTransition(
         bossTitle ?? 'Stasiun Berikutnya',
         () => {
@@ -466,7 +555,7 @@ export const App: React.FC = () => {
             setBusy(true);
             setErrorBanner(null);
             try {
-              const snap = await selectPromise;
+              const [snap, ctrl] = await Promise.all([selectPromise, stagePromise]);
               clearOutcomeTimer();
               const alreadyEnded = Boolean(
                 snap.combat && (snap.combat.is_victory || snap.combat.is_defeat),
@@ -477,12 +566,13 @@ export const App: React.FC = () => {
               setEndTurnNudge(false);
               setCardActivityTick((t) => t + 1);
               setHighlightedIndices([]);
+              ctrl?.setMode('COMBAT');
               if (snap.combat) {
-                stageCtrlRef.current?.syncCombat(snap.combat);
+                ctrl?.syncCombat(snap.combat);
               }
               setScreen('COMBAT');
               if (snap.event) {
-                stageCtrlRef.current?.playActionEvent(snap.event);
+                ctrl?.playActionEvent(snap.event);
               }
             } catch (err: unknown) {
               setErrorBanner(err instanceof Error ? err.message : 'Gagal memasuki stasiun pertarungan.');
@@ -495,7 +585,7 @@ export const App: React.FC = () => {
         moduleTag ? `${moduleTag} · Bersiap Memutar Rel!` : 'Kereta Ekspres Dedot Tiba!',
       );
     },
-    [clearOutcomeTimer, commitSnapshot, triggerTransition],
+    [clearOutcomeTimer, commitSnapshot, ensureStageController, triggerTransition],
   );
 
   const handleResumeCombat = useCallback(() => {
@@ -509,13 +599,18 @@ export const App: React.FC = () => {
 
     if (snapshot.combat && !snapshot.combat.is_victory && !snapshot.combat.is_defeat) {
       const combatSnap = snapshot.combat;
+      const stagePromise = ensureStageController();
+      void prewarmCombatAssets();
       triggerTransition(
         activeLabel,
         () => {
-          clearOutcomeTimer();
-          setOutcomeModalReady(false);
-          stageCtrlRef.current?.syncCombat(combatSnap);
-          setScreen('COMBAT');
+          void stagePromise.then((ctrl) => {
+            clearOutcomeTimer();
+            setOutcomeModalReady(false);
+            ctrl?.setMode('COMBAT');
+            ctrl?.syncCombat(combatSnap);
+            setScreen('COMBAT');
+          });
         },
         'steam_curtain',
         activeTag,
@@ -524,7 +619,7 @@ export const App: React.FC = () => {
     }
 
     handleSelectNode(activeNodeId, activeLabel, activeNode?.module_tag);
-  }, [clearOutcomeTimer, snapshot, triggerTransition, handleSelectNode]);
+  }, [clearOutcomeTimer, ensureStageController, snapshot, triggerTransition, handleSelectNode]);
 
   const handleResetMap = useCallback(() => {
     void runAction(() => gameApi.resetMap(), 'MAP');
@@ -609,17 +704,26 @@ export const App: React.FC = () => {
         setCloudFogPref(snap.cloud_fog_enabled ?? true);
         setHighlightedIndices([]);
         setShowSaveModal(false);
-        if (snap.combat) {
-          stageCtrlRef.current?.syncCombat(snap.combat);
-        }
-        triggerTransition(
-          targetScreen === 'COMBAT' ? `Melanjutkan Save ${slotId}...` : `Memuat Peta Save ${slotId}...`,
-          () => {
+        if (targetScreen === 'COMBAT') {
+          const stagePromise = ensureStageController();
+          void prewarmCombatAssets();
+          triggerTransition(`Melanjutkan Save ${slotId}...`, () => {
+            void stagePromise.then((ctrl) => {
+              clearOutcomeTimer();
+              setOutcomeModalReady(loadedEndedCombat);
+              ctrl?.setMode('COMBAT');
+              if (snap.combat) ctrl?.syncCombat(snap.combat);
+              setScreen('COMBAT');
+            });
+          });
+        } else {
+          void loadStageMap();
+          triggerTransition(`Memuat Peta Save ${slotId}...`, () => {
             clearOutcomeTimer();
             setOutcomeModalReady(loadedEndedCombat);
-            setScreen(targetScreen);
-          },
-        );
+            setScreen('MAP');
+          });
+        }
         if (snap.event?.message) {
           flashSaveToast(snap.event.message);
         }
@@ -629,7 +733,7 @@ export const App: React.FC = () => {
         setBusy(false);
       }
     },
-    [busy, clearOutcomeTimer, commitSnapshot, triggerTransition, flashSaveToast],
+    [busy, clearOutcomeTimer, commitSnapshot, ensureStageController, triggerTransition, flashSaveToast],
   );
 
   const handleSaveToSlot = useCallback(
@@ -853,7 +957,8 @@ export const App: React.FC = () => {
                 if (s) setShowSaveModal(true);
               });
             } else {
-              void loadInitialState().then(() => setShowSaveModal(true));
+              setShowSaveModal(true);
+              void loadInitialState();
             }
           }}
           onOpenLab={() => {
@@ -872,162 +977,178 @@ export const App: React.FC = () => {
         />
       )}
 
-      {screen === 'MAP' && snapshot && (
-        <StageMap
-          map={snapshot.map}
-          configSummary={configSummary}
-          activeSaveLabel={snapshot.active_save?.label ?? null}
-          activeCombatTurn={
-            snapshot.combat && !snapshot.combat.is_victory && !snapshot.combat.is_defeat
-              ? snapshot.combat.turn_number
-              : null
-          }
-          initialCloudFog={cloudFogPref}
-          onCloudFogChange={setCloudFogPref}
-          onOpenSaveLoad={() => {
-            void loadInitialState().then(() => setShowSaveModal(true));
-          }}
-          onSelectNode={handleSelectNode}
-          onResumeCombat={snapshot.map.active_node_id ? handleResumeCombat : undefined}
-          onResetRun={handleResetMap}
-          onOpenLab={() => setShowLab(true)}
-          onBackTitle={() => triggerTransition('Kembali ke Langit Dongeng...', () => setScreen('TITLE'))}
-        />
-      )}
+      <React.Suspense fallback={null}>
+        {screen === 'MAP' && snapshot && (
+          <StageMap
+            map={snapshot.map}
+            configSummary={configSummary}
+            activeSaveLabel={snapshot.active_save?.label ?? null}
+            activeCombatTurn={
+              snapshot.combat && !snapshot.combat.is_victory && !snapshot.combat.is_defeat
+                ? snapshot.combat.turn_number
+                : null
+            }
+            initialCloudFog={cloudFogPref}
+            onCloudFogChange={setCloudFogPref}
+            onOpenSaveLoad={() => {
+              if (snapshot) {
+                setShowSaveModal(true);
+                void loadInitialState();
+              } else {
+                void loadInitialState().then((s) => {
+                  if (s) setShowSaveModal(true);
+                });
+              }
+            }}
+            onSelectNode={handleSelectNode}
+            onResumeCombat={snapshot.map.active_node_id ? handleResumeCombat : undefined}
+            onResetRun={handleResetMap}
+            onOpenLab={() => setShowLab(true)}
+            onBackTitle={() => triggerTransition('Kembali ke Langit Dongeng...', () => setScreen('TITLE'))}
+          />
+        )}
 
-      {screen === 'MAP' && !snapshot && (
-        <div className="map-loading-fallback">
-          <div className="storybook-modal outcome-storybook">
-            <span className="storybook-eyebrow">MENYAMBUNG KE ENGINE NUMERIK</span>
-            <h2>Menyiapkan Peta Benua Ludoria...</h2>
-            <p className="outcome-summary">
-              Sedang mengambil status peta dari server Python lokal. Pastikan <code>play.py</code> aktif.
-            </p>
-            <div className="outcome-actions">
-              <button
-                type="button"
-                className="btn-toy-primary"
-                onClick={() => void loadInitialState()}
-              >
-                Coba Muat Ulang
-              </button>
-              <button
-                type="button"
-                className="btn-wood-secondary"
-                onClick={() => setScreen('TITLE')}
-              >
-                Kembali ke Menu
-              </button>
+        {screen === 'MAP' && !snapshot && (
+          <div className="map-loading-fallback">
+            <div className="storybook-modal outcome-storybook">
+              <span className="storybook-eyebrow">MENYAMBUNG KE ENGINE NUMERIK</span>
+              <h2>Menyiapkan Peta Benua Ludoria...</h2>
+              <p className="outcome-summary">
+                Sedang mengambil status peta dari server Python lokal. Pastikan <code>play.py</code> aktif.
+              </p>
+              <div className="outcome-actions">
+                <button
+                  type="button"
+                  className="btn-toy-primary"
+                  onClick={() => void loadInitialState()}
+                >
+                  Coba Muat Ulang
+                </button>
+                <button
+                  type="button"
+                  className="btn-wood-secondary"
+                  onClick={() => setScreen('TITLE')}
+                >
+                  Kembali ke Menu
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
 
-      {screen === 'COMBAT' && snapshot?.combat && (
-        <CombatOverlay
-          combat={snapshot.combat}
-          floatingLabels={floatingLabels}
-          busy={busy}
-          muted={muted}
-          heroAnim={heroAnim}
-          heroHitTick={heroHitTick}
-          highlightedIndices={highlightedIndices}
-          hoveredCard={hoveredCard}
-          nudgeRecommendation={nudgeRecommendation}
-          endTurnNudge={endTurnNudge}
-          outcomeModalReady={outcomeModalReady}
-          onDismissHintNudge={handleDismissHintNudge}
-          onDismissEndTurnNudge={handleDismissEndTurnNudge}
-          onFocusNudgeCard={handleFocusNudgeCard}
-          onBindHudRefs={handleBindHudRefs}
-          onPlayCard={handlePlayCard}
-          onHoverCard={setHoveredCard}
-          onEndTurn={handleEndTurn}
-          onResetCombat={handleResetCombat}
-          onOpenAcademic={() => {
-            soundEngine.playClick();
-            setHoveredCard(null);
-            setShowAcademic(true);
-          }}
-          onOpenHint={() => {
-            setHoveredCard(null);
-            void handleOpenHint();
-          }}
-          onOpenLab={() => {
-            soundEngine.playClick();
-            setHoveredCard(null);
-            setShowLab(true);
-          }}
-          onOpenSaveLoad={() => {
-            soundEngine.playClick();
-            setHoveredCard(null);
-            void loadInitialState().then(() => setShowSaveModal(true));
-          }}
-          onDefeatRestart={handleDefeatRestart}
-          onOpenSettings={() => {
-            soundEngine.playClick();
-            setHoveredCard(null);
-            setShowSettings(true);
-          }}
-          onBackMap={() => {
-            soundEngine.playClick();
-            setHoveredCard(null);
-            if (snapshot.combat?.is_defeat) {
-              handleDefeatRestart();
-              return;
-            }
-            setScreen('MAP');
-          }}
-          onToggleMute={handleToggleMute}
-        />
-      )}
+        {screen === 'COMBAT' && snapshot?.combat && (
+          <CombatOverlay
+            combat={snapshot.combat}
+            floatingLabels={floatingLabels}
+            busy={busy}
+            muted={muted}
+            heroAnim={heroAnim}
+            heroHitTick={heroHitTick}
+            highlightedIndices={highlightedIndices}
+            hoveredCard={hoveredCard}
+            nudgeRecommendation={nudgeRecommendation}
+            endTurnNudge={endTurnNudge}
+            outcomeModalReady={outcomeModalReady}
+            onDismissHintNudge={handleDismissHintNudge}
+            onDismissEndTurnNudge={handleDismissEndTurnNudge}
+            onFocusNudgeCard={handleFocusNudgeCard}
+            onBindHudRefs={handleBindHudRefs}
+            onPlayCard={handlePlayCard}
+            onHoverCard={setHoveredCard}
+            onEndTurn={handleEndTurn}
+            onResetCombat={handleResetCombat}
+            onOpenAcademic={() => {
+              soundEngine.playClick();
+              setHoveredCard(null);
+              setShowAcademic(true);
+            }}
+            onOpenHint={() => {
+              setHoveredCard(null);
+              void handleOpenHint();
+            }}
+            onOpenLab={() => {
+              soundEngine.playClick();
+              setHoveredCard(null);
+              setShowLab(true);
+            }}
+            onOpenSaveLoad={() => {
+              soundEngine.playClick();
+              setHoveredCard(null);
+              if (snapshot) {
+                setShowSaveModal(true);
+                void loadInitialState();
+              } else {
+                void loadInitialState().then((s) => {
+                  if (s) setShowSaveModal(true);
+                });
+              }
+            }}
+            onDefeatRestart={handleDefeatRestart}
+            onOpenSettings={() => {
+              soundEngine.playClick();
+              setHoveredCard(null);
+              setShowSettings(true);
+            }}
+            onBackMap={() => {
+              soundEngine.playClick();
+              setHoveredCard(null);
+              if (snapshot.combat?.is_defeat) {
+                handleDefeatRestart();
+                return;
+              }
+              setScreen('MAP');
+            }}
+            onToggleMute={handleToggleMute}
+          />
+        )}
 
-      {showAcademic && snapshot?.combat && (
-        <AcademicModal combat={snapshot.combat} onClose={() => setShowAcademic(false)} />
-      )}
+        {showAcademic && snapshot?.combat && (
+          <AcademicModal combat={snapshot.combat} onClose={() => setShowAcademic(false)} />
+        )}
 
-      {hintData && (
-        <HintModal
-          hint={hintData}
-          closing={hintClosing}
-          onPlayCard={handlePlayCard}
-          onClose={() => {
-            setHintData(null);
-            setHintClosing(false);
-          }}
-        />
-      )}
+        {hintData && (
+          <HintModal
+            hint={hintData}
+            closing={hintClosing}
+            onPlayCard={handlePlayCard}
+            onClose={() => {
+              setHintData(null);
+              setHintClosing(false);
+            }}
+          />
+        )}
 
-      {showLab && snapshot && (
-        <LabModal
-          config={snapshot.config}
-          presets={snapshot.presets}
-          onApply={handleApplyLab}
-          onClose={() => setShowLab(false)}
-        />
-      )}
+        {showLab && snapshot && (
+          <LabModal
+            config={snapshot.config}
+            presets={snapshot.presets}
+            onApply={handleApplyLab}
+            onClose={() => setShowLab(false)}
+          />
+        )}
 
-      {showSaveModal && snapshot && (
-        <SaveLoadModal
-          mode={screen === 'TITLE' ? 'TITLE' : 'ADVENTURE'}
-          slots={snapshot.saves ?? []}
-          activeSlotId={snapshot.active_save?.slot_id ?? null}
-          busy={busy}
-          onNewGame={handleNewGameSlot}
-          onLoadSlot={handleLoadSlot}
-          onSaveToSlot={screen === 'TITLE' ? undefined : handleSaveToSlot}
-          onDeleteSlot={handleDeleteSlot}
-          onClose={() => setShowSaveModal(false)}
-        />
-      )}
+        {showSaveModal && snapshot && (
+          <SaveLoadModal
+            mode={screen === 'TITLE' ? 'TITLE' : 'ADVENTURE'}
+            slots={snapshot.saves ?? []}
+            activeSlotId={snapshot.active_save?.slot_id ?? null}
+            busy={busy}
+            onNewGame={handleNewGameSlot}
+            onLoadSlot={handleLoadSlot}
+            onSaveToSlot={screen === 'TITLE' ? undefined : handleSaveToSlot}
+            onDeleteSlot={handleDeleteSlot}
+            onClose={() => setShowSaveModal(false)}
+          />
+        )}
 
-      {showSettings && (
-        <SettingsModal
-          debugUnlockAll={debugUnlockAll}
-          onToggleDebugUnlockAll={(enabled) => void handleToggleDebugUnlockAll(enabled)}
-          onClose={() => setShowSettings(false)}
-        />
-      )}
+        {showSettings && (
+          <SettingsModal
+            debugUnlockAll={debugUnlockAll}
+            onToggleDebugUnlockAll={(enabled) => void handleToggleDebugUnlockAll(enabled)}
+            onClose={() => setShowSettings(false)}
+          />
+        )}
+      </React.Suspense>
 
       {/* Modal Konfirmasi Ulang Pertarungan (Item #3) */}
       {showCombatResetConfirm && screen === 'COMBAT' && (

@@ -21,6 +21,8 @@ import type {
   ScreenMode,
 } from '../types/game.ts';
 import { soundEngine } from '../audio/SoundEngine.ts';
+import { CombatAttackVfxController } from './CombatAttackVfx.ts';
+import { CombatHurtVfxController } from './CombatHurtVfx.ts';
 import { drawBossAuraBack, drawBossAuraFront } from './arenas/BossAuras.ts';
 import { VillainArenaRenderer } from './arenas/VillainArenaRenderer.ts';
 import { gameFeel } from './GameFeel.ts';
@@ -49,6 +51,7 @@ export interface HudDomRefs {
   heroHeadEl: HTMLElement | null;
   enemyFeetEl: HTMLElement | null;
   enemyHeadEl: HTMLElement | null;
+  boardParamsEl?: HTMLElement | null;
 }
 
 interface RoomThemeSpec {
@@ -221,6 +224,11 @@ export class NightmaryStage {
   // Kamera Pseudo-3D & Parallax Kursor
   private mouseTargetX = 0;
   private mouseTargetY = 0;
+  private pointerScreenX = 0;
+  private pointerScreenY = 0;
+  private hasPointerPos = false;
+  private heroGazeX = 0;
+  private heroGazeY = 0;
   private parallaxX = 0;
   private parallaxY = 0;
   private camX = 0;
@@ -253,6 +261,13 @@ export class NightmaryStage {
   private enemyBurning = false;
   private victoryMeltTriggered = false;
   private heroTurnPos = 0;
+  private heroTurnLinear = 0;
+  private heroTurnComboTimer = 0;
+  private enemyTurnHoldTimer = 0;
+  private heroVictoryStartTurnPos = 0;
+  private heroBlockIsSelfBuff = false;
+  private heroCastGlowColor = '#c792ff';
+  private heroAttackColor = '#ffcf56';
   private heroVictoryMoveT = 0;
   private heroVictoryLoopT = 0;
   private heroTurnBurstFired = false;
@@ -277,6 +292,8 @@ export class NightmaryStage {
   private particles: ParticleFx[] = [];
   private slashes: SlashArc[] = [];
   private bolts: StarBolt[] = [];
+  private readonly hurtVfx = new CombatHurtVfxController();
+  private readonly attackVfx = new CombatAttackVfxController();
   private caliperFx: CaliperFx | null = null;
   private tangentFx: TangentBeamFx | null = null;
   private ambientMotes: AmbientMote[] = [];
@@ -294,6 +311,7 @@ export class NightmaryStage {
     heroHeadEl: null,
     enemyFeetEl: null,
     enemyHeadEl: null,
+    boardParamsEl: null,
   };
   public latestAnchors: ProjectedAnchors = {
     heroFeet: { x: 225, y: 476 },
@@ -391,8 +409,11 @@ export class NightmaryStage {
       secondary,
       glyph,
     };
-    const cx = this.heroPos.x;
-    const cy = this.heroPos.y - 105 * this.heroPos.scale;
+    const isHammerCast = kind === 'modifier' || kind === 'overcharge';
+    const cx = isHammerCast ? this.heroPos.x - 42 * this.heroPos.scale : this.heroPos.x;
+    const cy = isHammerCast
+      ? this.heroPos.y - 178 * this.heroPos.scale
+      : this.heroPos.y - 108 * this.heroPos.scale;
     this.triggerShockwave(cx, cy, heavy ? 0.78 : 0.48);
     const flashColor: [number, number, number] =
       kind === 'overcharge'
@@ -408,6 +429,50 @@ export class NightmaryStage {
     this.hoveredCard = card;
   }
 
+  private getDesiredCombatTurnPos(): number {
+    if (
+      this.combat &&
+      !this.combat.is_defeat &&
+      this.heroAnim.kind === 'block' &&
+      this.heroBlockIsSelfBuff
+    ) {
+      return 1;
+    }
+    if (
+      !this.combat ||
+      this.combat.is_defeat ||
+      this.heroAnim.kind === 'death' ||
+      this.heroAnim.kind !== 'idle' ||
+      this.enemyAnim.kind !== 'idle' ||
+      this.bolts.length > 0 ||
+      this.attackVfx.hasActiveProjectiles() ||
+      this.heroTurnComboTimer > 0 ||
+      this.enemyTurnHoldTimer > 0 ||
+      !this.combat.hand.some((c) => c.can_play)
+    ) {
+      return 0;
+    }
+    return 1;
+  }
+
+  private getHoverMood(): 'neutral' | 'focus' | 'danger' | 'excited' {
+    if (!this.combat) return 'neutral';
+    if (this.hoveredCard) {
+      const st = this.hoveredCard.preview?.status;
+      if (st === 'danger') return 'danger';
+      if (this.hoveredCard.preview?.will_win || st === 'victory') return 'excited';
+      if (
+        st === 'guard' ||
+        this.hoveredCard.card_type === 'Attack' ||
+        this.hoveredCard.card_type === 'Modifier'
+      ) {
+        return 'focus';
+      }
+    }
+    if (this.combat.next_attack_multiplier > 1) return 'excited';
+    return 'neutral';
+  }
+
   public setMode(mode: ScreenMode): void {
     this.mode = mode;
     if (mode === 'TITLE') {
@@ -419,12 +484,23 @@ export class NightmaryStage {
       this.enemyBurnProgress = 0;
       this.victoryMeltTriggered = false;
       this.heroTurnPos = 0;
+      this.heroTurnLinear = 0;
+      this.heroTurnComboTimer = 0;
+      this.enemyTurnHoldTimer = 0;
+      this.heroVictoryStartTurnPos = 0;
+      this.heroBlockIsSelfBuff = false;
+      this.heroCastGlowColor = '#c792ff';
+      this.heroAttackColor = '#ffcf56';
+      this.heroGazeX = 0;
+      this.heroGazeY = 0;
       this.heroVictoryMoveT = 0;
       this.heroVictoryLoopT = 0;
       this.heroTurnBurstFired = false;
       this.heroBuffBurst = null;
       this.slashes = [];
       this.bolts = [];
+      this.hurtVfx.reset();
+      this.attackVfx.reset();
       this.caliperFx = null;
       this.tangentFx = null;
       this.hoveredCard = null;
@@ -468,15 +544,25 @@ export class NightmaryStage {
       this.enemyBurning = false;
       this.enemyBurnProgress = 0;
       this.victoryMeltTriggered = false;
-      this.heroTurnPos = 0;
+      this.heroTurnComboTimer = 0;
+      this.enemyTurnHoldTimer = 0;
+      this.heroVictoryStartTurnPos = 0;
+      this.heroBlockIsSelfBuff = false;
+      this.heroCastGlowColor = '#c792ff';
+      this.heroAttackColor = '#ffcf56';
       this.heroVictoryMoveT = 0;
       this.heroVictoryLoopT = 0;
       this.heroTurnBurstFired = false;
       this.heroBuffBurst = null;
       this.bolts = [];
       this.slashes = [];
+      this.hurtVfx.reset();
+      this.attackVfx.reset();
       this.heroAnim = { kind: 'idle', t: 0, dur: 1, fired: true };
       this.enemyAnim = { kind: 'idle', t: 0, dur: 1, fired: true };
+      const initialTurn = gameFeel.getSettings().reduceMotion ? this.getDesiredCombatTurnPos() : 0;
+      this.heroTurnLinear = initialTurn;
+      this.heroTurnPos = initialTurn;
       this.caliperFx = null;
       this.tangentFx = null;
       this.hoveredCard = null;
@@ -496,7 +582,6 @@ export class NightmaryStage {
     }
     if (!combat.is_victory) {
       this.victoryMeltTriggered = false;
-      this.heroTurnPos = 0;
       this.heroVictoryMoveT = 0;
       this.heroVictoryLoopT = 0;
       this.heroTurnBurstFired = false;
@@ -513,6 +598,10 @@ export class NightmaryStage {
 
   private handleMouseMove(e: MouseEvent): void {
     if (this.width <= 0 || this.height <= 0) return;
+    const rect = this.container.getBoundingClientRect();
+    this.pointerScreenX = e.clientX - rect.left;
+    this.pointerScreenY = e.clientY - rect.top;
+    this.hasPointerPos = true;
     this.mouseTargetX = Math.max(-1, Math.min(1, (e.clientX / this.width) * 2 - 1));
     this.mouseTargetY = Math.max(-1, Math.min(1, (e.clientY / this.height) * 2 - 1));
   }
@@ -679,6 +768,13 @@ export class NightmaryStage {
     if (this.hudRefs.enemyHeadEl) {
       this.hudRefs.enemyHeadEl.style.transform = `translate3d(${enemyHead.x.toFixed(1)}px, ${Math.max(60, enemyHead.y - 6).toFixed(1)}px, 0) translate(-50%, -100%)`;
     }
+    if (this.hudRefs.boardParamsEl) {
+      const bx = this.boardRect.x + 8;
+      const by = this.boardRect.y - 17;
+      const bw = Math.max(260, this.boardRect.w - 16);
+      this.hudRefs.boardParamsEl.style.transform = `translate3d(${bx.toFixed(1)}px, ${by.toFixed(1)}px, 0)`;
+      this.hudRefs.boardParamsEl.style.width = `${bw.toFixed(1)}px`;
+    }
   }
 
   private mapMathToBoard(mx: number, my: number, enemy: EnemyData): [number, number] {
@@ -740,12 +836,15 @@ export class NightmaryStage {
   }
 
   public playActionEvent(event: CombatActionEvent): void {
-    const heroMid =
+    const heroMuzzle =
       this.mode === 'COMBAT'
-        ? { x: this.heroPos.x + 86 * this.heroPos.scale, y: this.heroPos.y - 122 * this.heroPos.scale }
-        : { x: this.heroPos.x + 20, y: this.heroPos.y - 96 * this.heroPos.scale };
+        ? { x: this.heroPos.x + 83 * this.heroPos.scale, y: this.heroPos.y - 118 * this.heroPos.scale }
+        : { x: this.heroPos.x + 28, y: this.heroPos.y - 98 * this.heroPos.scale };
+    const heroHurtMid =
+      this.mode === 'COMBAT'
+        ? { x: this.heroPos.x, y: this.heroPos.y - 115 * this.heroPos.scale }
+        : { x: this.heroPos.x + 12, y: this.heroPos.y - 96 * this.heroPos.scale };
     const enemyMid = { x: this.enemyPos.x - 10, y: this.enemyPos.y - 96 * this.enemyPos.scale };
-    const arcMidX = (heroMid.x + enemyMid.x) * 0.5;
 
     if (event.type === 'play_card') {
       if (!event.ok) {
@@ -779,13 +878,24 @@ export class NightmaryStage {
       }
 
       if (event.is_divergent) {
+        const feelCfg = gameFeel.getSettings();
+        this.heroBlockIsSelfBuff = false;
+        this.heroTurnComboTimer = 1.25;
+        this.enemyTurnHoldTimer = 0;
         soundEngine.playSpell('divergence');
         this.heroAnim = { kind: 'hurt', t: 0, dur: 0.62, fired: true };
         this.heroHitFlash = 1;
         this.reportHeroState(true);
-        gameFeel.feedback('large', { flashColor: [0.95, 0.25, 0.35] });
-        this.triggerShockwave(heroMid.x, heroMid.y, 0.92);
-        this.spawnBurst(heroMid.x, heroMid.y, 26, 260, 'ember');
+        gameFeel.feedback('large', { flashColor: [0.98, 0.22, 0.34] });
+        this.triggerShockwave(heroHurtMid.x, heroHurtMid.y, 0.94);
+        this.hurtVfx.triggerHeroHurt(heroHurtMid.x, heroHurtMid.y, {
+          damage: event.hp_lost ?? 15,
+          heavy: true,
+          divergent: true,
+          bodyRadius: Math.round(118 * this.heroPos.scale),
+          reduceMotion: feelCfg.reduceMotion,
+          reduceFlashing: feelCfg.reduceFlashing,
+        });
         this.onImpactPopup?.({
           target: 'hero',
           text: `DIVERGENSI! -${event.hp_lost ?? 15}`,
@@ -799,11 +909,15 @@ export class NightmaryStage {
       }
 
       if (isIntegration) {
+        // PERISAI: Dedot tetap menghadap pemain (tanpa berbalik ke musuh) & merayakan rasa aman/kuat!
+        this.heroBlockIsSelfBuff = true;
+        this.heroTurnComboTimer = 0;
+        this.enemyTurnHoldTimer = 0;
         soundEngine.playWindup();
         this.heroAnim = {
           kind: 'block',
           t: 0,
-          dur: 0.56,
+          dur: 0.90,
           fired: false,
           onAct: () => {
             soundEngine.playSpell('shield');
@@ -825,11 +939,25 @@ export class NightmaryStage {
       }
 
       if (isModifier) {
+        // SIHIR: Dedot berbalik & menyalurkan sihir dengan palu paus bersinar (bukan blaster)
+        this.heroBlockIsSelfBuff = false;
+        this.heroTurnComboTimer = 1.25;
+        this.enemyTurnHoldTimer = 0;
+        this.heroCastGlowColor =
+          mk === 'central_diff'
+            ? '#ffcf56'
+            : mk === 'adjust_partition'
+              ? '#4ce6b0'
+              : mk === 'tune_alpha'
+                ? '#ffb347'
+                : mk === 'forward_diff'
+                  ? '#52b8ff'
+                  : '#c792ff';
         soundEngine.playWindup();
         this.heroAnim = {
           kind: 'cast',
           t: 0,
-          dur: 0.52,
+          dur: 0.78,
           fired: false,
           onAct: () => {
             soundEngine.playSpell('modifier');
@@ -859,6 +987,10 @@ export class NightmaryStage {
         return;
       }
 
+      this.heroBlockIsSelfBuff = false;
+      this.heroTurnComboTimer = 1.25;
+      this.enemyTurnHoldTimer = 0;
+
       const boltCol =
         mk === 'fourier_decompose'
           ? '#52b2ff'
@@ -868,11 +1000,12 @@ export class NightmaryStage {
               ? '#4de3a7'
               : '#ffcf56';
 
+      this.heroAttackColor = boltCol;
       soundEngine.playWindup();
       this.heroAnim = {
         kind: 'attack',
         t: 0,
-        dur: 0.56,
+        dur: 0.66,
         fired: false,
         onAct: () => {
           const enemy = this.combat?.enemy;
@@ -913,18 +1046,25 @@ export class NightmaryStage {
             soundEngine.playSpell('attack');
           }
 
-          // Panah Bintang Bercahaya meluncur dari Busur Bayi Calx ke Mainan Musuh!
-          this.bolts.push({
-            x0: heroMid.x + 36,
-            y0: heroMid.y - 6,
-            cx: arcMidX,
-            cy: Math.min(heroMid.y, enemyMid.y) - 62,
+          gameFeel.addTrauma(event.was_doubled ? 0.38 : 0.26);
+          gameFeel.triggerZoomPunch(event.was_doubled ? 0.020 : 0.013);
+          const muzzleX =
+            this.mode === 'COMBAT' ? heroMuzzle.x + 12 * this.heroPos.scale : heroMuzzle.x;
+          const muzzleY =
+            this.mode === 'COMBAT' ? heroMuzzle.y - 4 * this.heroPos.scale : heroMuzzle.y;
+
+          // Tombak Energi Bintang Berat meluncur tajam dari moncong Blaster Dedot ke Mainan Musuh!
+          this.attackVfx.spawnAttackProjectile({
+            x0: muzzleX,
+            y0: muzzleY,
+            cx: (muzzleX + enemyMid.x) * 0.5,
+            cy: Math.min(muzzleY, enemyMid.y) - 56,
             x1: enemyMid.x,
             y1: enemyMid.y,
             color: boltCol,
-            life: 0.32,
-            maxLife: 0.32,
-            history: [],
+            methodKey: mk,
+            doubled: Boolean(event.was_doubled),
+            reduceMotion: gameFeel.getSettings().reduceMotion,
             onArrive: () => this.hitEnemy(event, enemyMid, boltCol),
           });
         },
@@ -933,6 +1073,8 @@ export class NightmaryStage {
     }
 
     if (event.type === 'enemy_attack' || event.type === 'end_turn') {
+      this.heroTurnComboTimer = 0;
+      this.enemyTurnHoldTimer = event.skipped ? 0.35 : 0.45;
       if (event.skipped) {
         if (event.victory || this.combat?.is_victory) {
           this.triggerEnemyVictoryMelt(true);
@@ -955,19 +1097,23 @@ export class NightmaryStage {
         dur: 0.62,
         fired: false,
         onAct: () => {
+          const enemyArcMidX = (heroHurtMid.x + enemyMid.x) * 0.5;
           this.bolts.push({
             x0: enemyMid.x - 24,
             y0: enemyMid.y - 12,
-            cx: arcMidX,
-            cy: Math.min(heroMid.y, enemyMid.y) - 52,
-            x1: heroMid.x,
-            y1: heroMid.y,
+            cx: enemyArcMidX,
+            cy: Math.min(heroHurtMid.y, enemyMid.y) - 52,
+            x1: heroHurtMid.x,
+            y1: heroHurtMid.y,
             color: '#ff4259',
             life: 0.32,
             maxLife: 0.32,
             history: [],
             onArrive: () => {
+              this.heroBlockIsSelfBuff = false;
               if (dmg > 0) {
+                const feelCfg = gameFeel.getSettings();
+                const isHeavyHit = dmg >= 10;
                 soundEngine.playSpell('enemy_hit');
                 this.heroAnim = {
                   kind: event.defeat || event.is_defeat ? 'death' : 'hurt',
@@ -977,19 +1123,17 @@ export class NightmaryStage {
                 };
                 this.heroHitFlash = 1;
                 this.reportHeroState(true);
-                gameFeel.feedback(dmg >= 14 ? 'large' : 'medium', { flashColor: [0.96, 0.25, 0.35] });
-                this.triggerShockwave(heroMid.x, heroMid.y, dmg >= 14 ? 0.88 : 0.48);
-                this.slashes.push({
-                  x: heroMid.x,
-                  y: heroMid.y,
-                  radius: 74,
-                  color: '#ff4259',
-                  angle: 0.35,
-                  life: 0.36,
-                  maxLife: 0.36,
-                  flip: true,
+                gameFeel.feedback(isHeavyHit ? 'large' : 'medium', {
+                  flashColor: [0.98, 0.22, 0.34],
                 });
-                this.spawnBurst(heroMid.x, heroMid.y, 22, 240, 'ember');
+                this.triggerShockwave(heroHurtMid.x, heroHurtMid.y, isHeavyHit ? 0.94 : 0.64);
+                this.hurtVfx.triggerHeroHurt(heroHurtMid.x, heroHurtMid.y, {
+                  damage: dmg,
+                  heavy: isHeavyHit,
+                  bodyRadius: Math.round(118 * this.heroPos.scale),
+                  reduceMotion: feelCfg.reduceMotion,
+                  reduceFlashing: feelCfg.reduceFlashing,
+                });
                 this.onImpactPopup?.({
                   target: 'hero',
                   text: `-${dmg} STABILITY`,
@@ -1024,6 +1168,7 @@ export class NightmaryStage {
   private triggerEnemyVictoryMelt(withImpactBurst = true, instantSnap = false): void {
     if (this.victoryMeltTriggered) return;
     this.victoryMeltTriggered = true;
+    this.heroBlockIsSelfBuff = false;
     this.enemyAnim = { kind: 'death', t: 0, dur: 1.5, fired: true };
     this.enemyBurning = true;
     this.enemyBurnProgress = Math.max(0.002, this.enemyBurnProgress);
@@ -1031,12 +1176,14 @@ export class NightmaryStage {
     if (instantSnap) {
       // Snapshot kemenangan yang sudah selesai langsung menempatkan Dedot di tengah menghadap depan
       this.heroVictoryMoveT = 1;
+      this.heroVictoryStartTurnPos = 1;
+      this.heroTurnLinear = 1;
       this.heroTurnPos = 1;
       this.heroVictoryLoopT = 0.92;
       this.heroTurnBurstFired = true;
     } else {
       this.heroVictoryMoveT = 0;
-      this.heroTurnPos = 0;
+      this.heroVictoryStartTurnPos = this.heroTurnPos;
       this.heroVictoryLoopT = 0;
       this.heroTurnBurstFired = false;
     }
@@ -1064,32 +1211,17 @@ export class NightmaryStage {
     const heavy = Boolean(event.was_doubled || isVictoryHit || event.shield_broken || event.is_uphill_jump);
     this.enemyHitFlash = 1;
 
-    this.slashes.push({
+    this.attackVfx.triggerEnemyImpact({
       x: enemyMid.x,
       y: enemyMid.y,
-      radius: heavy ? 94 : 68,
       color,
-      angle: -0.45,
-      life: 0.38,
-      maxLife: 0.38,
-      flip: false,
+      heavy,
+      doubled: Boolean(event.was_doubled),
+      shieldBroken: Boolean(event.shield_broken),
+      methodKey: event.method_key,
+      reduceMotion: gameFeel.getSettings().reduceMotion,
     });
-    if (heavy) {
-      this.slashes.push({
-        x: enemyMid.x,
-        y: enemyMid.y,
-        radius: 74,
-        color: '#ffcf56',
-        angle: 0.85,
-        life: 0.36,
-        maxLife: 0.36,
-        flip: true,
-      });
-    }
-
-    // Kancing lepas & percikan bintang beterbangan saat musuh kena hit!
-    this.spawnBurst(enemyMid.x, enemyMid.y, heavy ? 36 : 22, heavy ? 300 : 225);
-    if (heavy) this.triggerShockwave(enemyMid.x, enemyMid.y, 0.94);
+    this.triggerShockwave(enemyMid.x, enemyMid.y, heavy ? 0.96 : 0.62);
 
     if (isVictoryHit) {
       this.triggerEnemyVictoryMelt(false, false);
@@ -3355,6 +3487,26 @@ export class NightmaryStage {
     this.parallaxY += (this.mouseTargetY - this.parallaxY) * lerp;
     this.updateCameraMetrics();
 
+    if (gameFeel.getSettings().reduceMotion) {
+      this.heroGazeX = 0;
+      this.heroGazeY = 0;
+    } else {
+      const rigScale = this.heroPos.scale * DEDOT_RIG_NORMALIZED_SCALE;
+      const headScreenX = this.heroPos.x + (554 - 534) * rigScale;
+      const headScreenY = this.heroPos.y - (956 - 388) * rigScale;
+      let targetGX = 0.18;
+      let targetGY = 0.14;
+      if (this.hasPointerPos) {
+        const rx = Math.max(240, this.width * 0.34);
+        const ry = Math.max(175, this.height * 0.30);
+        targetGX = Math.tanh(((this.pointerScreenX - headScreenX) / rx) * 1.15);
+        targetGY = Math.tanh(((this.pointerScreenY - headScreenY) / ry) * 1.15);
+      }
+      const gazeLerp = Math.min(1, realDt * 11.5);
+      this.heroGazeX += (targetGX - this.heroGazeX) * gazeLerp;
+      this.heroGazeY += (targetGY - this.heroGazeY) * gazeLerp;
+    }
+
     if (this.plotAnim.active) {
       this.plotAnim.t = Math.min(1, this.plotAnim.t + dt / Math.max(0.1, this.plotAnim.dur));
       if (this.plotAnim.t >= 1) this.plotAnim.active = false;
@@ -3375,6 +3527,7 @@ export class NightmaryStage {
         // Pertahankan pose Victory terus menerus selama pertarungan sudah dimenangkan
         this.heroAnim.t = Math.min(1, this.heroAnim.t);
       } else if (this.heroAnim.t >= 1 && this.heroAnim.kind !== 'death') {
+        this.heroBlockIsSelfBuff = false;
         this.heroAnim = { kind: 'idle', t: 0, dur: 1, fired: true };
       }
     }
@@ -3391,17 +3544,48 @@ export class NightmaryStage {
       this.heroVictoryLoopT += dt;
       if (gameFeel.getSettings().reduceMotion) {
         this.heroVictoryMoveT = 1;
+        this.heroTurnLinear = 1;
         this.heroTurnPos = 1;
         this.heroTurnBurstFired = true;
       } else {
         const moveRaw = Math.max(0, Math.min(1, (this.heroVictoryLoopT - 0.08) / 0.64));
         this.heroVictoryMoveT = moveRaw;
         const turnRaw = Math.max(0, Math.min(1, (this.heroVictoryLoopT - 0.24) / 0.64));
-        this.heroTurnPos = turnRaw * turnRaw * (3 - 2 * turnRaw);
+        const easeTurn = turnRaw * turnRaw * (3 - 2 * turnRaw);
+        this.heroTurnPos =
+          this.heroVictoryStartTurnPos + (1 - this.heroVictoryStartTurnPos) * easeTurn;
+        this.heroTurnLinear = this.heroTurnPos;
         if (this.heroTurnPos >= 0.5 && !this.heroTurnBurstFired) {
           this.heroTurnBurstFired = true;
           this.spawnBurst(this.width * 0.5, Math.max(220, this.boardRect.y - 165), 26, 220, 'star');
         }
+      }
+    } else if (this.mode === 'COMBAT' && this.combat) {
+      const settled =
+        this.heroAnim.kind === 'idle' &&
+        this.enemyAnim.kind === 'idle' &&
+        this.bolts.length === 0 &&
+        !this.attackVfx.hasActiveProjectiles();
+      if (settled) {
+        if (this.heroTurnComboTimer > 0) {
+          this.heroTurnComboTimer = Math.max(0, this.heroTurnComboTimer - realDt);
+        }
+        if (this.enemyTurnHoldTimer > 0) {
+          this.enemyTurnHoldTimer = Math.max(0, this.enemyTurnHoldTimer - realDt);
+        }
+      }
+      const targetTurn = this.getDesiredCombatTurnPos();
+      if (gameFeel.getSettings().reduceMotion) {
+        this.heroTurnLinear = targetTurn;
+        this.heroTurnPos = targetTurn;
+      } else {
+        if (targetTurn < this.heroTurnLinear) {
+          this.heroTurnLinear = Math.max(targetTurn, this.heroTurnLinear - realDt * 5.88);
+        } else if (targetTurn > this.heroTurnLinear) {
+          this.heroTurnLinear = Math.min(targetTurn, this.heroTurnLinear + realDt * 3.57);
+        }
+        this.heroTurnPos =
+          this.heroTurnLinear * this.heroTurnLinear * (3 - 2 * this.heroTurnLinear);
       }
     }
 
@@ -3431,6 +3615,7 @@ export class NightmaryStage {
       this.combat?.is_victory &&
       !this.enemyBurning &&
       this.bolts.length === 0 &&
+      !this.attackVfx.hasActiveProjectiles() &&
       (this.heroAnim.fired || this.heroAnim.kind === 'idle')
     ) {
       this.triggerEnemyVictoryMelt(true);
@@ -3493,6 +3678,9 @@ export class NightmaryStage {
       pt.rot += pt.vrot * dt;
       if (pt.life <= 0) this.particles.splice(i, 1);
     }
+
+    this.attackVfx.update(dt);
+    this.hurtVfx.update(dt, realDt);
   }
 
   private loop = (now: number): void => {
@@ -3600,6 +3788,19 @@ export class NightmaryStage {
           }
         : null;
 
+      const isVictorySequence = Boolean(this.combat.is_victory && this.victoryMeltTriggered);
+      const isFrontShieldPose =
+        !isVictorySequence &&
+        !this.combat.is_defeat &&
+        this.heroAnim.kind === 'block' &&
+        this.heroBlockIsSelfBuff &&
+        this.heroTurnPos >= 0.5;
+      const isFrontGazeActive =
+        !isVictorySequence &&
+        !this.combat.is_defeat &&
+        this.heroTurnPos >= 0.5 &&
+        (this.heroAnim.kind === 'idle' || isFrontShieldPose);
+
       const heroSt: DedotTurnaroundState = {
         time: this.elapsed,
         anim: this.heroAnim.kind,
@@ -3619,8 +3820,17 @@ export class NightmaryStage {
         turnPos: this.heroTurnPos,
         victoryTime: this.heroVictoryLoopT,
         reduceMotion: gameFeel.getSettings().reduceMotion,
-        victorySpotlight: Math.max(0, Math.min(1, (this.heroTurnPos - 0.35) / 0.65)),
+        victorySpotlight: isVictorySequence
+          ? Math.max(0, Math.min(1, (this.heroTurnPos - 0.35) / 0.65))
+          : 0,
         buffBurst: buffBurstState,
+        gazeX: this.heroGazeX,
+        gazeY: this.heroGazeY,
+        gazeActive: isFrontGazeActive,
+        hoverMood: isFrontGazeActive ? this.getHoverMood() : 'neutral',
+        castGlowColor: this.heroCastGlowColor,
+        shieldBuffPose: this.heroBlockIsSelfBuff,
+        attackColor: this.heroAttackColor,
       };
       const enemySt: NightmaryEntityState = {
         time: this.elapsed,
@@ -3675,7 +3885,10 @@ export class NightmaryStage {
       if (drawDedotInFront) {
         drawDedotUnified25D(sc, dedotX, dedotY, dedotScale, heroSt);
       }
-      this.drawForegroundVfx(this.enemyBurning ? sc : ec);
+      const vfxCtx = this.enemyBurning ? sc : ec;
+      this.drawForegroundVfx(vfxCtx);
+      this.attackVfx.render(vfxCtx);
+      this.hurtVfx.renderWorld(vfxCtx);
     } else {
       this.drawNightlightMathBoard(sc);
     }
@@ -3684,6 +3897,11 @@ export class NightmaryStage {
 
     sc.restore();
     ec.restore();
+
+    sc.save();
+    sc.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    this.hurtVfx.renderScreenOverlay(sc, this.width, this.height);
+    sc.restore();
 
     this.postRenderer.render(this.sceneCanvas, this.enemyCanvas, {
       time: this.elapsed,

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import gzip
 import json
 import threading
 import urllib.error
@@ -216,6 +217,55 @@ def test_server_roguelike_defeat_resets_slot_to_w1(tmp_path: Path) -> None:
         assert reloaded["map"]["current_stage"] == 0
         assert reloaded["map"]["cleared_node_ids"] == []
         assert reloaded["map"]["player_stability"] == 80
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+
+
+def test_server_static_gzip_and_cache_headers() -> None:
+    """Memvalidasi kompresi gzip opt-in, header Cache-Control immutable aset hash, dan fallback polos."""
+    assets_dir = PROJECT_ROOT / "web" / "dist" / "assets"
+    js_assets = sorted(assets_dir.glob("*.js"))
+    assert js_assets, "Bundle web/dist/assets/*.js harus tersedia untuk pengujian static serving."
+    sample_js = js_assets[0]
+
+    httpd = create_server("127.0.0.1", 0, seed=42)
+    port = httpd.server_address[1]
+    base = f"http://127.0.0.1:{port}"
+    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+    thread.start()
+
+    try:
+        # 1. GET "/" tanpa Accept-Encoding -> HTML polos + Cache-Control: no-cache
+        with urllib.request.urlopen(f"{base}/", timeout=5) as plain_resp:
+            assert plain_resp.status == 200
+            assert plain_resp.headers.get("Content-Encoding") is None
+            assert plain_resp.headers.get("Cache-Control") == "no-cache"
+            plain_html = plain_resp.read().decode("utf-8")
+            assert "Dedot: Derail the Error" in plain_html
+
+        # 2. GET "/" dengan Accept-Encoding: gzip -> terkompresi gzip valid
+        gz_req = urllib.request.Request(f"{base}/", headers={"Accept-Encoding": "gzip"})
+        with urllib.request.urlopen(gz_req, timeout=5) as gz_resp:
+            assert gz_resp.status == 200
+            assert gz_resp.headers.get("Content-Encoding") == "gzip"
+            assert "Accept-Encoding" in (gz_resp.headers.get("Vary") or "")
+            assert gz_resp.headers.get("Cache-Control") == "no-cache"
+            decompressed_html = gzip.decompress(gz_resp.read()).decode("utf-8")
+            assert "Dedot: Derail the Error" in decompressed_html
+
+        # 3. GET "/assets/*.js" dengan Accept-Encoding: gzip -> immutable cache + payload lebih kecil
+        asset_req = urllib.request.Request(
+            f"{base}/assets/{sample_js.name}",
+            headers={"Accept-Encoding": "gzip"},
+        )
+        with urllib.request.urlopen(asset_req, timeout=5) as asset_resp:
+            assert asset_resp.status == 200
+            assert asset_resp.headers.get("Content-Encoding") == "gzip"
+            assert "immutable" in (asset_resp.headers.get("Cache-Control") or "")
+            compressed_bytes = asset_resp.read()
+            assert len(compressed_bytes) < sample_js.stat().st_size
+            assert len(gzip.decompress(compressed_bytes)) == sample_js.stat().st_size
     finally:
         httpd.shutdown()
         httpd.server_close()

@@ -119,6 +119,7 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
   const heroHeadRef = useRef<HTMLDivElement | null>(null);
   const enemyFeetRef = useRef<HTMLDivElement | null>(null);
   const enemyHeadRef = useRef<HTMLDivElement | null>(null);
+  const boardParamsRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     onBindHudRefs({
@@ -126,9 +127,16 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
       heroHeadEl: heroHeadRef.current,
       enemyFeetEl: enemyFeetRef.current,
       enemyHeadEl: enemyHeadRef.current,
+      boardParamsEl: boardParamsRef.current,
     });
     return () => {
-      onBindHudRefs({ heroFeetEl: null, heroHeadEl: null, enemyFeetEl: null, enemyHeadEl: null });
+      onBindHudRefs({
+        heroFeetEl: null,
+        heroHeadEl: null,
+        enemyFeetEl: null,
+        enemyHeadEl: null,
+        boardParamsEl: null,
+      });
     };
   }, [onBindHudRefs, combat.is_victory, combat.next_attack_multiplier]);
 
@@ -143,7 +151,6 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
   }
 
   const isCombatActive = !combat.is_victory && !combat.is_defeat;
-  const activePreview = isCombatActive ? hoveredCard?.preview ?? null : null;
   const showEndTurnNudge = Boolean(endTurnNudge && isCombatActive);
   const showOutcomeModal = Boolean((combat.is_victory || combat.is_defeat) && outcomeModalReady);
   const showTaylorChip =
@@ -264,79 +271,87 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
         </nav>
       </header>
 
-      {/* === CATATAN PARAMETER / PRATINJAU LIVE DI ATAS PAPAN PROYEKSI === */}
+      {/* === CATATAN NOTIFIKASI DI TENGAH ATAS === */}
       <div className="chalk-margin-strip">
-        {activePreview && hoveredCard ? (
-          <div
-            className={`live-preview-plaque status-${activePreview.status}`}
-            role="status"
-            aria-live="polite"
-          >
-            <div className="preview-plaque-top">
-              <span className="preview-tag-eyebrow">PRATINJAU</span>
-              <strong className="preview-card-title">{hoveredCard.name}</strong>
-              <span className={`preview-impact-pill status-${activePreview.status}`}>
-                {activePreview.impact_badge}
-              </span>
-              <code className="preview-formula-chip">{activePreview.formula}</code>
-            </div>
-            <p className="preview-how-copy">{activePreview.how_it_works}</p>
+        {combat.concept_insight ? (
+          <div className="nursery-toast-pill is-insight">
+            <IconSparkleBulb size={15} />
+            <span>{combat.concept_insight}</span>
           </div>
         ) : (
-          <>
-            <div className="margin-chips">
-              <span className="nursery-chip">
-                xₙ = <code>{fmtNum(combat.current_x, 3)}</code>
-              </span>
-              <span className="nursery-chip">
-                Partisi{' '}
-                <code className={combat.partition_n % 2 === 0 ? 'txt-mint' : 'txt-coral'}>
-                  n={combat.partition_n} ({combat.partition_n % 2 === 0 ? 'Genap' : 'Ganjil'})
-                </code>
-              </span>
-              {combat.bracket_a !== null && combat.bracket_b !== null && (
-                <span className="nursery-chip">
-                  [a,b] = <code>[{fmtNum(combat.bracket_a, 2)}, {fmtNum(combat.bracket_b, 2)}]</code>
-                </span>
-              )}
-              {showTaylorChip && (
-                <span className="nursery-chip">
-                  Taylor <code>n={combat.taylor_order}</code>
-                </span>
-              )}
-              {combat.enemy.enemy_type === 'ODE Growth' && (
-                <span className="nursery-chip">
-                  PDB <code>y({fmtNum(combat.ode_t, 2)})={fmtNum(combat.ode_y, 2)}</code>
-                </span>
-              )}
-              {combat.enemy.enemy_type === 'Optimization Boss' && (
-                <>
-                  <span className="nursery-chip">
-                    α = <code>{fmtNum(combat.learning_rate, 3)}</code>
-                  </span>
-                  <span className="nursery-chip">
-                    T = <code>{fmtNum(combat.temperature, 2)}</code>
-                  </span>
-                </>
-              )}
-              {combat.peeked_draw_card && (
-                <span className="nursery-chip chip-peek">
-                  Intip: <strong>{combat.peeked_draw_card}</strong>
-                </span>
-              )}
-            </div>
-            {combat.concept_insight ? (
-              <div className="nursery-toast-pill is-insight">
-                <IconSparkleBulb size={15} />
-                <span>{combat.concept_insight}</span>
-              </div>
-            ) : (
-              combat.notification && (
-                <div className="nursery-toast-pill">{combat.notification}</div>
-              )
-            )}
-          </>
+          combat.notification && (
+            <div className="nursery-toast-pill">{combat.notification}</div>
+          )
         )}
+      </div>
+
+      {/* === OPSI A: STRIP TAG PARAMETER NUMERIK MENEMPEL DI BINGKAI ATAS PAPAN GRAFIK === */}
+      <div
+        ref={boardParamsRef}
+        className="projected-anchor-zero board-param-dock"
+        aria-label="Parameter Numerik Aktif"
+      >
+        <div className="board-param-strip">
+          <span className="board-param-tag tag-x" title="Posisi iterasi saat ini (xₙ)">
+            <span className="param-k">xₙ</span>
+            <code className="param-v">{fmtNum(combat.current_x, 3)}</code>
+          </span>
+
+          <span
+            className={`board-param-tag ${combat.partition_n % 2 === 0 ? 'tag-part-even' : 'tag-part-odd'}`}
+            title="Jumlah partisi integrasi (Simpson 1/3 butuh Genap)"
+          >
+            <span className="param-k">Partisi</span>
+            <code className="param-v">
+              n={combat.partition_n} · {combat.partition_n % 2 === 0 ? 'Genap' : 'Ganjil'}
+            </code>
+          </span>
+
+          {combat.bracket_a !== null && combat.bracket_b !== null && (
+            <span className="board-param-tag tag-bracket" title="Interval tertutup [a, b] untuk Bisection">
+              <span className="param-k">[a,b]</span>
+              <code className="param-v">
+                [{fmtNum(combat.bracket_a, 2)}, {fmtNum(combat.bracket_b, 2)}]
+              </code>
+            </span>
+          )}
+
+          {showTaylorChip && (
+            <span className="board-param-tag tag-taylor" title="Orde ekspansi Deret Taylor aktif">
+              <span className="param-k">Taylor</span>
+              <code className="param-v">n={combat.taylor_order}</code>
+            </span>
+          )}
+
+          {combat.enemy.enemy_type === 'ODE Growth' && (
+            <span className="board-param-tag tag-ode" title="Keadaan Persamaan Diferensial Biasa y(t)">
+              <span className="param-k">PDB</span>
+              <code className="param-v">
+                y({fmtNum(combat.ode_t, 2)})={fmtNum(combat.ode_y, 2)}
+              </code>
+            </span>
+          )}
+
+          {combat.enemy.enemy_type === 'Optimization Boss' && (
+            <>
+              <span className="board-param-tag tag-opt" title="Laju belajar (learning rate α)">
+                <span className="param-k">α</span>
+                <code className="param-v">{fmtNum(combat.learning_rate, 3)}</code>
+              </span>
+              <span className="board-param-tag tag-opt" title="Temperatur Simulated Annealing (T)">
+                <span className="param-k">T</span>
+                <code className="param-v">{fmtNum(combat.temperature, 2)}</code>
+              </span>
+            </>
+          )}
+
+          {combat.peeked_draw_card && (
+            <span className="board-param-tag tag-peek" title="Kartu teratas Draw Pile (Beda Maju)">
+              <span className="param-k">Intip</span>
+              <strong className="param-v">{combat.peeked_draw_card}</strong>
+            </span>
+          )}
+        </div>
       </div>
 
       {/* === LENCANA 2× ROYAL CREST & BAR LOKOMOTIF + POTRET EKSPRESIF DEDOT === */}
@@ -478,6 +493,7 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
         exhaustCount={combat.exhaust_count}
         disabled={busy || !isCombatActive}
         highlightedIndices={highlightedIndices}
+        hoveredCard={isCombatActive ? hoveredCard : null}
         nudgeRecommendation={isCombatActive ? nudgeRecommendation : null}
         onDismissHintNudge={onDismissHintNudge}
         onFocusNudgeCard={onFocusNudgeCard}

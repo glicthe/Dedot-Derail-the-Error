@@ -363,10 +363,10 @@
   padding-top: 8px;
 }
 
-.book-page-slot.has-elevated-card,
+.book-page-slot.has-recommended-card,
 .book-page-slot:has(.is-nudged-card),
 .book-page-slot:has(.is-hinted) {
-  z-index: 25;
+  z-index: 10;
 }
 
 .book-page-slot:has(.is-hovered),
@@ -377,7 +377,7 @@
 
 .book-page-card.is-nudged-card,
 .book-page-card.is-hinted {
-  z-index: 25;
+  z-index: 10;
   border-color: #2b163e;
   animation: recommendedCardGlow 1.7s ease-in-out infinite;
 }
@@ -386,7 +386,7 @@
 .book-page-card.is-hinted::after {
   content: '';
   position: absolute;
-  inset: -6px;
+  inset: -5px;
   border-radius: 15px;
   border: 2.4px solid rgba(255, 224, 102, 0.92);
   box-shadow: 0 0 18px rgba(82, 232, 255, 0.72);
@@ -400,18 +400,18 @@
       inset 0 0 0 2.5px #ffffff,
       inset 0 0 0 5px #ffcf56,
       0 0 0 3.5px #ffcf56,
-      0 8px 0 #140c24,
-      0 0 28px rgba(255, 207, 86, 0.95),
-      0 0 46px rgba(72, 226, 255, 0.62);
+      0 4px 0 #140c24,
+      0 0 22px rgba(255, 207, 86, 0.95),
+      0 0 38px rgba(72, 226, 255, 0.62);
   }
   50% {
     box-shadow:
       inset 0 0 0 2.5px #ffffff,
       inset 0 0 0 5px #5ce6ff,
       0 0 0 4.5px #ffe98a,
-      0 10px 0 #140c24,
-      0 0 36px rgba(82, 236, 255, 0.95),
-      0 0 56px rgba(255, 212, 74, 0.88);
+      0 4px 0 #140c24,
+      0 0 28px rgba(82, 236, 255, 0.95),
+      0 0 44px rgba(255, 212, 74, 0.88);
   }
 }
 
@@ -423,7 +423,7 @@
   }
   50% {
     opacity: 1;
-    transform: scale(1.022);
+    transform: scale(1.015);
     border-color: rgba(98, 240, 255, 0.98);
   }
 }
@@ -431,7 +431,7 @@
 /* Floating Golden SARAN Pill Perched Cleanly on Top Edge of Recommended Card */
 .card-saran-pill {
   position: absolute;
-  top: -15px;
+  top: -10px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 32;
@@ -461,8 +461,57 @@
     transform: translateX(-50%) translateY(0);
   }
   50% {
-    transform: translateX(-50%) translateY(-3px);
+    transform: translateX(-50%) translateY(-1.5px);
   }
+}
+
+/* Hover Live Preview Plaque Anchored Above the Card Book */
+.book-preview-anchor {
+  position: absolute;
+  bottom: calc(100% + 34px);
+  left: 46%;
+  transform: translateX(-50%);
+  width: clamp(460px, 41vw, 590px);
+  max-width: min(590px, calc(100vw - 24px));
+  z-index: 105;
+  pointer-events: none;
+}
+
+.book-preview-anchor .live-preview-plaque {
+  width: 100%;
+  padding: 8px 14px 9px;
+  border-radius: 15px;
+  animation: bookPreviewPlaqueIn 0.16s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+@keyframes bookPreviewPlaqueIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.book-preview-anchor .preview-plaque-top {
+  gap: 5px;
+}
+
+.book-preview-anchor .preview-card-title {
+  font-size: 12.2px;
+}
+
+.book-preview-anchor .preview-formula-chip {
+  max-width: 168px;
+  font-size: 9.8px;
+}
+
+.book-preview-anchor .preview-how-copy {
+  font-size: 11.4px;
+  line-height: 1.28;
+  -webkit-line-clamp: 2;
 }
 
 /* Upgraded Eye-Catching Persistent Hint Nudge Bubble */
@@ -1503,6 +1552,11 @@
     display: none;
   }
 
+  .book-preview-anchor {
+    bottom: calc(100% + 30px);
+    width: min(410px, calc(100vw - 24px));
+  }
+
   .hint-nudge-bubble {
     width: 244px;
   }
@@ -1534,6 +1588,7 @@
   .book-page-card.is-nudged-card::after,
   .book-page-card.is-hinted::after,
   .card-saran-pill,
+  .book-preview-anchor .live-preview-plaque,
   .hint-nudge-bubble,
   .endturn-nudge-bubble,
   .btn-squishy-endturn.is-endturn-nudged {

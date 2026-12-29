@@ -7,6 +7,7 @@ engine/numerical/ dan engine/combat/ yang teruji oleh pytest.
 
 from __future__ import annotations
 
+import gzip
 import json
 import math
 import mimetypes
@@ -833,6 +834,9 @@ def create_server(
     """Membuat instans ThreadingHTTPServer yang melayani REST API + berkas web statis."""
     session = GameSession(seed=seed, preset=preset, db_path=db_path, max_slots=max_slots)
     dist_root = (static_dir if static_dir is not None else WEB_DIST_DIR).resolve()
+    compressible_prefixes = ("text/", "application/javascript", "application/json", "image/svg+xml")
+    static_cache: dict[Path, tuple[int, str, bytes, bytes | None]] = {}
+    static_cache_lock = threading.Lock()
 
     class RequestHandler(BaseHTTPRequestHandler):
         def log_message(self, format: str, *args: Any) -> None:
@@ -958,13 +962,38 @@ def create_server(
                 self.send_error(HTTPStatus.NOT_FOUND)
                 return
 
-            content = candidate.read_bytes()
-            ctype, _ = mimetypes.guess_type(str(candidate))
+            mtime_ns = candidate.stat().st_mtime_ns
+            with static_cache_lock:
+                cached = static_cache.get(candidate)
+                if cached is None or cached[0] != mtime_ns:
+                    raw = candidate.read_bytes()
+                    ctype, _ = mimetypes.guess_type(str(candidate))
+                    resolved_type = ctype or "application/octet-stream"
+                    if resolved_type.startswith(("text/", "application/javascript")) and "charset=" not in resolved_type:
+                        resolved_type = f"{resolved_type}; charset=utf-8"
+                    gz: bytes | None = None
+                    if len(raw) >= 512 and resolved_type.startswith(compressible_prefixes):
+                        gz = gzip.compress(raw, compresslevel=6)
+                    cached = (mtime_ns, resolved_type, raw, gz)
+                    static_cache[candidate] = cached
+
+            _, resolved_type, raw, gz = cached
+            accept_enc = (self.headers.get("Accept-Encoding") or "").lower()
+            use_gzip = gz is not None and "gzip" in accept_enc
+            payload = gz if use_gzip and gz is not None else raw
+
+            is_hashed_asset = req_path.startswith("/assets/") and candidate.name != "index.html"
+            cache_control = "public, max-age=31536000, immutable" if is_hashed_asset else "no-cache"
+
             self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", ctype or "application/octet-stream")
-            self.send_header("Content-Length", str(len(content)))
+            self.send_header("Content-Type", resolved_type)
+            self.send_header("Content-Length", str(len(payload)))
+            self.send_header("Cache-Control", cache_control)
+            if use_gzip:
+                self.send_header("Content-Encoding", "gzip")
+                self.send_header("Vary", "Accept-Encoding")
             self.end_headers()
-            self.wfile.write(content)
+            self.wfile.write(payload)
 
     httpd = ThreadingHTTPServer((host, port), RequestHandler)
     httpd.session = session  # type: ignore[attr-defined]

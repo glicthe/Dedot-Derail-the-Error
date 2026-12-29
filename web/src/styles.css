@@ -2311,14 +2311,14 @@ input:focus-visible {
 
 .chalk-margin-strip {
   position: absolute;
-  top: 52px;
+  top: 56px;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  max-width: min(680px, 64vw);
+  max-width: min(880px, 82vw);
   z-index: 22;
   pointer-events: none;
 }
@@ -2353,29 +2353,128 @@ input:focus-visible {
   color: #fff5d6;
 }
 
-.nursery-toast-pill {
-  padding: 3px 14px;
-  background: var(--patch-butter);
-  border: 2px solid var(--ink);
+.board-param-dock {
+  z-index: 23;
+  pointer-events: none;
+}
+
+.board-param-strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.board-param-tag {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 8px;
   border-radius: 999px;
-  color: var(--ink);
+  background: linear-gradient(180deg, #fffef8 0%, #f7ebd0 100%);
+  border: 2.2px solid #1e1330;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.9),
+    0 3px 0 #140c24,
+    0 5px 12px rgba(8, 4, 18, 0.52);
+  color: #221636;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.board-param-tag .param-k {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: #4a3566;
+}
+
+.board-param-tag .param-v {
+  font-family: var(--font-mono);
   font-size: 12.2px;
   font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1.4px solid rgba(30, 19, 48, 0.25);
+}
+
+.board-param-tag.tag-x .param-v {
+  background: #ffe99e;
+  color: #6e3400;
+}
+
+.board-param-tag.tag-part-even .param-v {
+  background: #bbf5de;
+  color: #0b593c;
+}
+
+.board-param-tag.tag-part-odd {
+  background: linear-gradient(180deg, #fff8f9 0%, #ffe6eb 100%);
+  border-color: #b81e3a;
+}
+
+.board-param-tag.tag-part-odd .param-v {
+  background: #ffc9d4;
+  color: #8f1028;
+}
+
+.board-param-tag.tag-bracket .param-v {
+  background: #cfeaff;
+  color: #124885;
+}
+
+.board-param-tag.tag-taylor .param-v,
+.board-param-tag.tag-ode .param-v,
+.board-param-tag.tag-opt .param-v {
+  background: #e8dbff;
+  color: #4b218a;
+}
+
+.board-param-tag.tag-peek {
+  background: linear-gradient(180deg, #fff5be 0%, #ffd55c 100%);
+}
+
+.board-param-tag.tag-peek .param-v {
+  background: #fffdf4;
+  color: #2b163e;
+}
+
+.nursery-toast-pill {
+  min-height: 40px;
+  padding: 8px 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: min(860px, 80vw);
+  background: var(--patch-butter);
+  border: 2.8px solid var(--ink);
+  border-radius: 999px;
+  color: var(--ink);
+  font-size: 15.5px;
+  font-weight: 800;
+  line-height: 1.32;
   text-align: center;
-  box-shadow: 0 3px 10px rgba(8, 4, 18, 0.45);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.58), 0 4px 0 #140c24, 0 10px 22px rgba(8, 4, 18, 0.48);
 }
 
 .nursery-toast-pill.is-insight {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  max-width: min(700px, 70vw);
-  padding: 4px 14px;
+  gap: 8px;
+  max-width: min(820px, 78vw);
+  padding: 9px 22px;
   background: rgba(37, 28, 54, 0.94);
-  border: 2px dashed var(--gold);
+  border: 2.5px dashed var(--gold);
   color: #fff6de;
-  font-size: 11.8px;
-  line-height: 1.25;
+  font-size: 14.4px;
+  line-height: 1.35;
 }
 
 .live-preview-plaque {
@@ -3184,6 +3283,7 @@ input:focus-visible {
 .book-page-slot {
   position: relative;
   min-width: 0;
+  height: 196px;
 }
 
 .book-page-slot:has(.is-hovered),
@@ -3193,9 +3293,12 @@ input:focus-visible {
 }
 
 .book-page-card {
-  position: relative;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
   width: 100%;
-  height: 196px;
+  height: 100%;
   padding: 8px 9px 7px;
   display: flex;
   flex-direction: column;
@@ -3227,6 +3330,8 @@ input:focus-visible {
 
 .book-page-card.is-hovered {
   z-index: 95 !important;
+  height: auto;
+  min-height: 100%;
   box-shadow:
     inset 0 0 0 2.5px #ffffff,
     inset 0 0 0 5px var(--card-pigment),
@@ -3253,6 +3358,7 @@ input:focus-visible {
 
 .book-page-card .card-plate-window {
   height: 62px;
+  flex-shrink: 0;
   margin-bottom: 4px;
 }
 
@@ -3714,6 +3820,22 @@ input:focus-visible {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+.book-page-card.is-hovered .card-vellum-copy {
+  overflow: visible;
+  gap: 5px;
+  padding: 6px 7px;
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.book-page-card.is-hovered .card-vellum-copy p {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+  font-size: 10.6px;
+  line-height: 1.3;
+  color: var(--ink);
 }
 
 .card-preview-pill {
@@ -5944,13 +6066,19 @@ input:focus-visible {
 }
 
 @media (max-width: 1120px) {
+  .chalk-margin-strip { top: 52px; max-width: 86vw; }
+  .nursery-toast-pill { min-height: 34px; padding: 6px 18px; font-size: 13.8px; }
+  .nursery-toast-pill.is-insight { padding: 7px 16px; font-size: 13px; }
   .combat-right-actions { right: 17px; bottom: 38px; gap: 10px; }
   .btn-squishy-endturn, .btn-squishy-hint { width: 80px; height: 80px; font-size: 11px; }
+  .board-param-strip { gap: 4px; }
+  .board-param-tag { padding: 2px 7px; font-size: 11px; }
+  .board-param-tag .param-v { font-size: 11px; padding: 1px 5px; }
   .hint-nudge-bubble { width: 232px; }
   .hint-nudge-copy { font-size: 11px; }
   .combat-bottom-dock { right: 114px; }
   .storybook-book-shell { width: 396px; }
-  .book-page-card { height: 182px; }
+  .book-page-slot, .book-empty-page { height: 182px; }
   .book-page-card .card-plate-window { height: 54px; }
   .codex-two-pages { grid-template-columns: 1fr; }
   .pill-hide-sm { display: none; }

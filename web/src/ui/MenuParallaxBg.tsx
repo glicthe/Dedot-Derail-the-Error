@@ -105,6 +105,47 @@ interface BakedScene {
   windmillHub: { x: number; y: number; scale: number };
 }
 
+interface ProgressiveBakedScene {
+  w: number;
+  h: number;
+  dpr: number;
+  skyCanvas: HTMLCanvasElement;
+  mtnCanvas: HTMLCanvasElement | null;
+  mtnW: number;
+  mtnH: number;
+  mtnReadyAt: number;
+  vilCanvas: HTMLCanvasElement | null;
+  vilW: number;
+  vilH: number;
+  vilReadyAt: number;
+  chimneys: Array<{ chimneyX: number; chimneyY: number }>;
+  windmillHub: { x: number; y: number; scale: number } | null;
+  viaCanvas: HTMLCanvasElement | null;
+  viaW: number;
+  viaH: number;
+  viaReadyAt: number;
+  railY: number;
+  fgCanvas: HTMLCanvasElement | null;
+  fgW: number;
+  fgH: number;
+}
+
+let cachedMenuScene: BakedScene | null = null;
+
+function toProgressive(scene: BakedScene): ProgressiveBakedScene {
+  return {
+    ...scene,
+    mtnReadyAt: -1,
+    vilReadyAt: -1,
+    viaReadyAt: -1,
+  };
+}
+
+function layerAlpha(readyAt: number, nowElapsed: number, reduced: boolean): number {
+  if (readyAt < 0 || reduced) return 1;
+  return Math.min(1, Math.max(0.02, (nowElapsed - readyAt) / 0.18));
+}
+
 const BOSS_CARS: Array<{
   enemyId: string;
   accent: string;
@@ -118,24 +159,36 @@ const BOSS_CARS: Array<{
   { enemyId: 'optimization_boss', accent: '#7ef6ff', scale: 1.04, carWidth: 148 },
 ];
 
-/** Pre-bake static richly textured alpine mountains, hillside timber village, and carved stone viaduct. */
-function bakeStaticLayers(
+/** Bake fast sky + watercolor paper grain (<4ms) so frame 0 renders immediately. */
+function bakeSkyLayer(w: number, h: number, dpr: number): HTMLCanvasElement {
+  const skyCanvas = document.createElement('canvas');
+  skyCanvas.width = Math.max(1, Math.floor(w * dpr));
+  skyCanvas.height = Math.max(1, Math.floor(h * dpr));
+  const sc = skyCanvas.getContext('2d')!;
+  sc.scale(dpr, dpr);
+  const skyG = sc.createLinearGradient(0, 0, 0, h);
+  skyG.addColorStop(0, '#5bb5f5');
+  skyG.addColorStop(0.36, '#9cd7fc');
+  skyG.addColorStop(0.7, '#d6f0ff');
+  skyG.addColorStop(1, '#fff5dc');
+  sc.fillStyle = skyG;
+  sc.fillRect(0, 0, w, h);
+  const skyPatterns = createCraftPatterns(sc);
+  if (skyPatterns.paperGrain) {
+    sc.fillStyle = skyPatterns.paperGrain;
+    sc.fillRect(0, 0, w, h);
+  }
+  return skyCanvas;
+}
+
+/** Bake fairytale alpine mountains into an offscreen overscan canvas. */
+function bakeMountainLayer(
   w: number,
   h: number,
   dpr: number,
-  patterns: CraftPatterns,
-): BakedScene {
-  // Overscan widths so mouse parallax never exposes an edge
+): { mtnCanvas: HTMLCanvasElement; mtnW: number; mtnH: number } {
   const mtnW = Math.ceil(w * 1.14);
   const mtnH = Math.ceil(h * 1.08);
-  const vilW = Math.ceil(w * 1.18);
-  const vilH = Math.ceil(h * 1.1);
-  const viaW = Math.ceil(w * 1.24);
-  const viaH = Math.ceil(h * 1.12);
-
-  // =========================================================================
-  // 1. BAKE FAIRYTALE ALPINE MOUNTAINS (Faceted Snow Peaks + Shadow Ridges!)
-  // =========================================================================
   const mtnCanvas = document.createElement('canvas');
   mtnCanvas.width = Math.max(1, Math.floor(mtnW * dpr));
   mtnCanvas.height = Math.max(1, Math.floor(mtnH * dpr));
@@ -275,14 +328,29 @@ function bakeStaticLayers(
     0.42,
   );
 
-  // =========================================================================
-  // 2. BAKE LUSH ROLLING MEADOWS, TIMBER VILLAGE COTTAGES & WINDMILL TOWER!
-  // =========================================================================
+  return { mtnCanvas, mtnW, mtnH };
+}
+
+/** Bake hillside meadows, timber village cottages, trees & windmill tower. */
+function bakeVillageLayer(
+  w: number,
+  h: number,
+  dpr: number,
+): {
+  vilCanvas: HTMLCanvasElement;
+  vilW: number;
+  vilH: number;
+  chimneys: Array<{ chimneyX: number; chimneyY: number }>;
+  windmillHub: { x: number; y: number; scale: number };
+} {
+  const vilW = Math.ceil(w * 1.18);
+  const vilH = Math.ceil(h * 1.1);
   const vilCanvas = document.createElement('canvas');
   vilCanvas.width = Math.max(1, Math.floor(vilW * dpr));
   vilCanvas.height = Math.max(1, Math.floor(vilH * dpr));
   const vc = vilCanvas.getContext('2d')!;
   vc.scale(dpr, dpr);
+  const patterns = createCraftPatterns(vc);
 
   const hillScale = Math.max(0.76, Math.min(1.16, Math.min(w / 1480, h / 860)));
   const rng = mulberry32(77312);
@@ -493,9 +561,31 @@ function bakeStaticLayers(
   );
   drawLayeredConifer(vc, vilW * 0.975, midHillY(0.975) + 14, hillScale * 1.12, 1);
 
-  // =========================================================================
-  // 3. BAKE GRAND CARVED SANDSTONE ARCH RAILWAY VIADUCT (6 OPEN ARCHES!)
-  // =========================================================================
+  return {
+    vilCanvas,
+    vilW,
+    vilH,
+    chimneys,
+    windmillHub: { x: windmillHub.hubX, y: windmillHub.hubY, scale: windmillScale },
+  };
+}
+
+/** Bake carved sandstone arch railway viaduct and foreground wildflower corner meadows. */
+function bakeViaductAndForegroundLayers(
+  w: number,
+  h: number,
+  dpr: number,
+): {
+  viaCanvas: HTMLCanvasElement;
+  viaW: number;
+  viaH: number;
+  railY: number;
+  fgCanvas: HTMLCanvasElement;
+  fgW: number;
+  fgH: number;
+} {
+  const viaW = Math.ceil(w * 1.24);
+  const viaH = Math.ceil(h * 1.12);
   const viaCanvas = document.createElement('canvas');
   viaCanvas.width = Math.max(1, Math.floor(viaW * dpr));
   viaCanvas.height = Math.max(1, Math.floor(viaH * dpr));
@@ -504,28 +594,10 @@ function bakeStaticLayers(
 
   // Rail line cleanly positioned at ~81.6% height so Pengaturan sits well above the locomotive chimney!
   const railY = Math.round(h * 0.816);
-  drawCarvedStoneViaduct(vic, viaW, viaH, railY, patterns);
+  const viaPatterns = createCraftPatterns(vic);
+  drawCarvedStoneViaduct(vic, viaW, viaH, railY, viaPatterns);
 
-  // 4. PRE-BAKE SKY GRADIENT + WATERCOLOR PAPER GRAIN (0 CanvasPattern per frame!)
-  const skyCanvas = document.createElement('canvas');
-  skyCanvas.width = Math.max(1, Math.floor(w * dpr));
-  skyCanvas.height = Math.max(1, Math.floor(h * dpr));
-  const sc = skyCanvas.getContext('2d')!;
-  sc.scale(dpr, dpr);
-  const skyG = sc.createLinearGradient(0, 0, 0, h);
-  skyG.addColorStop(0, '#5bb5f5');
-  skyG.addColorStop(0.36, '#9cd7fc');
-  skyG.addColorStop(0.7, '#d6f0ff');
-  skyG.addColorStop(1, '#fff5dc');
-  sc.fillStyle = skyG;
-  sc.fillRect(0, 0, w, h);
-  const skyPatterns = createCraftPatterns(sc);
-  if (skyPatterns.paperGrain) {
-    sc.fillStyle = skyPatterns.paperGrain;
-    sc.fillRect(0, 0, w, h);
-  }
-
-  // 5. PRE-BAKE FOREGROUND WILDFLOWER CORNER MEADOWS (0 CanvasPattern per frame!)
+  // FOREGROUND WILDFLOWER CORNER MEADOWS (0 CanvasPattern per frame!)
   const fgW = Math.ceil(w * 1.24);
   const fgH = Math.ceil(h * 1.12);
   const fgCanvas = document.createElement('canvas');
@@ -537,25 +609,13 @@ function bakeStaticLayers(
   drawForegroundCornerMeadows(fgc, w, h, (fgW - w) * 0.5, 0, fgPatterns);
 
   return {
-    w,
-    h,
-    dpr,
-    skyCanvas,
-    fgCanvas,
-    fgW,
-    fgH,
-    mtnCanvas,
-    mtnW,
-    mtnH,
-    vilCanvas,
-    vilW,
-    vilH,
     viaCanvas,
     viaW,
     viaH,
     railY,
-    chimneys,
-    windmillHub: { x: windmillHub.hubX, y: windmillHub.hubY, scale: windmillScale },
+    fgCanvas,
+    fgW,
+    fgH,
   };
 }
 
@@ -641,15 +701,124 @@ export const MenuParallaxBg: React.FC = () => {
     if (!ctx) return;
 
     let raf = 0;
+    let bakeRaf = 0;
+    let resizeDebounceTimer: number | null = null;
     let alive = true;
+    let bakeGen = 0;
     let w = window.innerWidth;
     let h = window.innerHeight;
     let dpr = Math.min(window.devicePixelRatio || 1, 1.25);
 
-    const patterns = createCraftPatterns(ctx);
-    let baked: BakedScene | null = null;
+    let baked: ProgressiveBakedScene | null = null;
+    let elapsed = 0;
 
-    const resize = () => {
+    const startProgressiveBake = (bw: number, bh: number, bdpr: number) => {
+      bakeGen += 1;
+      const myGen = bakeGen;
+      if (bakeRaf) {
+        cancelAnimationFrame(bakeRaf);
+        bakeRaf = 0;
+      }
+
+      if (
+        cachedMenuScene &&
+        Math.abs(cachedMenuScene.w - bw) < 1 &&
+        Math.abs(cachedMenuScene.h - bh) < 1 &&
+        Math.abs(cachedMenuScene.dpr - bdpr) < 0.05
+      ) {
+        baked = toProgressive(cachedMenuScene);
+        return;
+      }
+
+      const skyCanvas = bakeSkyLayer(bw, bh, bdpr);
+      const prog: ProgressiveBakedScene = {
+        w: bw,
+        h: bh,
+        dpr: bdpr,
+        skyCanvas,
+        mtnCanvas: null,
+        mtnW: Math.ceil(bw * 1.14),
+        mtnH: Math.ceil(bh * 1.08),
+        mtnReadyAt: -1,
+        vilCanvas: null,
+        vilW: Math.ceil(bw * 1.18),
+        vilH: Math.ceil(bh * 1.1),
+        vilReadyAt: -1,
+        chimneys: [],
+        windmillHub: null,
+        viaCanvas: null,
+        viaW: Math.ceil(bw * 1.24),
+        viaH: Math.ceil(bh * 1.12),
+        viaReadyAt: -1,
+        railY: Math.round(bh * 0.816),
+        fgCanvas: null,
+        fgW: Math.ceil(bw * 1.24),
+        fgH: Math.ceil(bh * 1.12),
+      };
+      baked = prog;
+
+      // Bake heavy static diorama layers across 3 successive frames so Frame 0 displays instantly (<4ms)
+      let step = 0;
+      const stepBake = () => {
+        if (!alive || myGen !== bakeGen) return;
+        if (step === 0) {
+          const m = bakeMountainLayer(bw, bh, bdpr);
+          prog.mtnCanvas = m.mtnCanvas;
+          prog.mtnW = m.mtnW;
+          prog.mtnH = m.mtnH;
+          prog.mtnReadyAt = elapsed;
+          step = 1;
+          bakeRaf = requestAnimationFrame(stepBake);
+        } else if (step === 1) {
+          const v = bakeVillageLayer(bw, bh, bdpr);
+          prog.vilCanvas = v.vilCanvas;
+          prog.vilW = v.vilW;
+          prog.vilH = v.vilH;
+          prog.chimneys = v.chimneys;
+          prog.windmillHub = v.windmillHub;
+          prog.vilReadyAt = elapsed;
+          step = 2;
+          bakeRaf = requestAnimationFrame(stepBake);
+        } else {
+          const vf = bakeViaductAndForegroundLayers(bw, bh, bdpr);
+          prog.viaCanvas = vf.viaCanvas;
+          prog.viaW = vf.viaW;
+          prog.viaH = vf.viaH;
+          prog.railY = vf.railY;
+          prog.fgCanvas = vf.fgCanvas;
+          prog.fgW = vf.fgW;
+          prog.fgH = vf.fgH;
+          prog.viaReadyAt = elapsed;
+          bakeRaf = 0;
+          if (prog.mtnCanvas && prog.vilCanvas && prog.windmillHub) {
+            cachedMenuScene = {
+              w: bw,
+              h: bh,
+              dpr: bdpr,
+              skyCanvas: prog.skyCanvas,
+              mtnCanvas: prog.mtnCanvas,
+              mtnW: prog.mtnW,
+              mtnH: prog.mtnH,
+              vilCanvas: prog.vilCanvas,
+              vilW: prog.vilW,
+              vilH: prog.vilH,
+              viaCanvas: prog.viaCanvas,
+              viaW: prog.viaW,
+              viaH: prog.viaH,
+              railY: prog.railY,
+              chimneys: prog.chimneys,
+              windmillHub: prog.windmillHub,
+              fgCanvas: prog.fgCanvas,
+              fgW: prog.fgW,
+              fgH: prog.fgH,
+            };
+          }
+        }
+      };
+      bakeRaf = requestAnimationFrame(stepBake);
+    };
+
+    const syncCanvasMetrics = () => {
       w = window.innerWidth;
       h = window.innerHeight;
       dpr = Math.min(window.devicePixelRatio || 1, 1.25);
@@ -657,10 +826,31 @@ export const MenuParallaxBg: React.FC = () => {
       canvas.height = Math.max(1, Math.floor(h * dpr));
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
-      baked = bakeStaticLayers(w, h, dpr, patterns);
     };
-    resize();
-    window.addEventListener('resize', resize);
+
+    syncCanvasMetrics();
+    startProgressiveBake(w, h, dpr);
+
+    const onResize = () => {
+      syncCanvasMetrics();
+      if (resizeDebounceTimer !== null) {
+        window.clearTimeout(resizeDebounceTimer);
+      }
+      if (
+        cachedMenuScene &&
+        Math.abs(cachedMenuScene.w - w) < 1 &&
+        Math.abs(cachedMenuScene.h - h) < 1 &&
+        Math.abs(cachedMenuScene.dpr - dpr) < 0.05
+      ) {
+        baked = toProgressive(cachedMenuScene);
+        return;
+      }
+      resizeDebounceTimer = window.setTimeout(() => {
+        resizeDebounceTimer = null;
+        if (alive) startProgressiveBake(w, h, dpr);
+      }, 120);
+    };
+    window.addEventListener('resize', onResize);
 
     let targetMx = 0;
     let targetMy = 0;
@@ -696,10 +886,10 @@ export const MenuParallaxBg: React.FC = () => {
     let trainFrontX = w * 0.72;
     let wheelAngle = 0;
     let lastTs = performance.now();
-    let elapsed = 0;
 
     const tick = (now: number) => {
       if (!alive || !baked) return;
+      const curBaked = baked;
       const dt = Math.min(0.05, (now - lastTs) / 1000);
       lastTs = now;
       const reduced = gameFeel.getSettings().reduceMotion;
@@ -718,7 +908,7 @@ export const MenuParallaxBg: React.FC = () => {
       // =====================================================================
       // LAYER 0 (0.06×): PRE-BAKED RADIANT STORYBOOK SKY + PAPER GRAIN (0 CanvasPattern per frame!)
       // =====================================================================
-      ctx.drawImage(baked.skyCanvas, 0, 0, w, h);
+      ctx.drawImage(curBaked.skyCanvas, 0, 0, w, h);
 
       // Sculpted Sunlit Morning Sun + Rotating Soft Diagonal Sunbeams (Upper-Left)
       {
@@ -849,10 +1039,14 @@ export const MenuParallaxBg: React.FC = () => {
       // =====================================================================
       // LAYER 3 (0.26×): PRE-BAKED FAIRYTALE ALPINE MOUNTAINS
       // =====================================================================
-      {
-        const mDx = (w - baked.mtnW) * 0.5 - mx * maxX * 0.3;
+      if (curBaked.mtnCanvas) {
+        const mAlpha = layerAlpha(curBaked.mtnReadyAt, elapsed, reduced);
+        const mDx = (w - curBaked.mtnW) * 0.5 - mx * maxX * 0.3;
         const mDy = -my * maxY * 0.24;
-        ctx.drawImage(baked.mtnCanvas, mDx, mDy, baked.mtnW, baked.mtnH);
+        ctx.save();
+        if (mAlpha < 1) ctx.globalAlpha = mAlpha;
+        ctx.drawImage(curBaked.mtnCanvas, mDx, mDy, curBaked.mtnW, curBaked.mtnH);
+        ctx.restore();
       }
 
       // =====================================================================
@@ -888,17 +1082,20 @@ export const MenuParallaxBg: React.FC = () => {
       // LAYER 5 (0.50×): PRE-BAKED LUSH HILLS, TIMBER VILLAGE & SPINNING WINDMILL!
       // (Terlihat megah di kiri-kanan DAN tembus melintasi 6 lengkung batu viaduk!)
       // =====================================================================
-      {
-        const vDx = (w - baked.vilW) * 0.5 - mx * maxX * 0.54;
+      if (curBaked.vilCanvas && curBaked.windmillHub) {
+        const vAlpha = layerAlpha(curBaked.vilReadyAt, elapsed, reduced);
+        const vDx = (w - curBaked.vilW) * 0.5 - mx * maxX * 0.54;
         const vDy = -my * maxY * 0.42;
-        ctx.drawImage(baked.vilCanvas, vDx, vDy, baked.vilW, baked.vilH);
+        ctx.save();
+        if (vAlpha < 1) ctx.globalAlpha = vAlpha;
+        ctx.drawImage(curBaked.vilCanvas, vDx, vDy, curBaked.vilW, curBaked.vilH);
 
         // LIVE Smoothly Rotating 4-Blade Wooden Lattice Windmill Sails!
         drawWoodenWindmillSails(
           ctx,
-          vDx + baked.windmillHub.x,
-          vDy + baked.windmillHub.y,
-          baked.windmillHub.scale,
+          vDx + curBaked.windmillHub.x,
+          vDy + curBaked.windmillHub.y,
+          curBaked.windmillHub.scale,
           elapsed * 0.55,
         );
 
@@ -906,7 +1103,7 @@ export const MenuParallaxBg: React.FC = () => {
         chimneyAcc += dt;
         if (!reduced && chimneyAcc > 0.45) {
           chimneyAcc = 0;
-          const pick = baked.chimneys[Math.floor(Math.random() * baked.chimneys.length)];
+          const pick = curBaked.chimneys[Math.floor(Math.random() * curBaked.chimneys.length)];
           if (pick) {
             chimneyWisps.push({
               x: vDx + pick.chimneyX,
@@ -930,27 +1127,27 @@ export const MenuParallaxBg: React.FC = () => {
           p.y += p.vy * dt;
           p.r += 3.6 * dt;
           const t = p.life / p.maxLife;
-          const alpha = (1 - t) * Math.min(1, t * 4) * 0.42;
+          const alpha = (1 - t) * Math.min(1, t * 4) * 0.42 * vAlpha;
           ctx.fillStyle = `rgba(255, 251, 244, ${alpha})`;
           ctx.beginPath();
           ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
           ctx.fill();
         }
+        ctx.restore();
       }
 
       // =====================================================================
-      // LAYER 6 (0.76×): PRE-BAKED GRAND CARVED SANDSTONE ARCH RAILWAY VIADUCT!
+      // LAYER 6 & 7 (0.76×): VIADUK BATU & KERETA UAP VICTORIA (`DEDOT EXPRESS`)
       // =====================================================================
-      const viaDx = (w - baked.viaW) * 0.5 - mx * maxX * 0.84;
-      const viaDy = -my * maxY * 0.62;
-      ctx.drawImage(baked.viaCanvas, viaDx, viaDy, baked.viaW, baked.viaH);
-      const liveRailY = viaDy + baked.railY;
+      if (curBaked.viaCanvas) {
+        const viaAlpha = layerAlpha(curBaked.viaReadyAt, elapsed, reduced);
+        const viaDx = (w - curBaked.viaW) * 0.5 - mx * maxX * 0.84;
+        const viaDy = -my * maxY * 0.62;
+        ctx.save();
+        if (viaAlpha < 1) ctx.globalAlpha = viaAlpha;
+        ctx.drawImage(curBaked.viaCanvas, viaDx, viaDy, curBaked.viaW, curBaked.viaH);
+        const liveRailY = viaDy + curBaked.railY;
 
-      // =====================================================================
-      // LAYER 7 (0.76×): KERETA UAP VICTORIA (`DEDOT EXPRESS`) + 5 GERBONG BOS BIOMA
-      //                  + 5 CARVED WALNUT BOSS CARRIAGES!
-      // =====================================================================
-      {
         const trainScale = Math.max(0.64, Math.min(0.95, Math.min(w / 1580, h / 900)));
         const speedPx = (reduced ? 18 : 66) * trainScale;
         trainFrontX += speedPx * dt;
@@ -1077,7 +1274,7 @@ export const MenuParallaxBg: React.FC = () => {
           p.vy *= 0.988;
           p.r += 15 * trainScale * dt;
           const t = p.life / p.maxLife;
-          const alpha = (1 - t) * Math.min(1, t * 5) * 0.72;
+          const alpha = (1 - t) * Math.min(1, t * 5) * 0.72 * viaAlpha;
           ctx.save();
           ctx.globalAlpha = alpha;
           const pg = ctx.createRadialGradient(
@@ -1108,7 +1305,7 @@ export const MenuParallaxBg: React.FC = () => {
           }
           b.x += (b.vx + Math.sin(elapsed * 4 + i) * 7) * dt;
           b.y += b.vy * dt;
-          const alpha = (1 - b.life / b.maxLife) * 0.85;
+          const alpha = (1 - b.life / b.maxLife) * 0.85 * viaAlpha;
           ctx.save();
           ctx.globalAlpha = alpha;
           const bg = ctx.createRadialGradient(
@@ -1142,7 +1339,7 @@ export const MenuParallaxBg: React.FC = () => {
           }
           ch.x += (ch.vx + Math.sin(elapsed * 3.5 + i) * 6) * dt;
           ch.y += ch.vy * dt;
-          const alpha = (1 - ch.life / ch.maxLife) * 0.92;
+          const alpha = (1 - ch.life / ch.maxLife) * 0.92 * viaAlpha;
           ctx.save();
           ctx.globalAlpha = alpha;
           ctx.font = `700 ${Math.round(ch.size)}px "DynaPuff", sans-serif`;
@@ -1155,18 +1352,26 @@ export const MenuParallaxBg: React.FC = () => {
           ctx.fillText(ch.glyph, ch.x, ch.y);
           ctx.restore();
         }
+
+        ctx.restore();
       }
 
       // =====================================================================
       // LAYER 8 (0.96×): PRE-BAKED FOREGROUND WILDFLOWER CORNERS & CONTINUOUS ROYAL GARLAND!
       // =====================================================================
-      ctx.drawImage(
-        baked.fgCanvas,
-        (w - baked.fgW) * 0.5 - mx * maxX * 1.04,
-        -my * maxY * 0.78,
-        baked.fgW,
-        baked.fgH,
-      );
+      if (curBaked.fgCanvas) {
+        const fgAlpha = layerAlpha(curBaked.viaReadyAt, elapsed, reduced);
+        ctx.save();
+        if (fgAlpha < 1) ctx.globalAlpha = fgAlpha;
+        ctx.drawImage(
+          curBaked.fgCanvas,
+          (w - curBaked.fgW) * 0.5 - mx * maxX * 1.04,
+          -my * maxY * 0.78,
+          curBaked.fgW,
+          curBaked.fgH,
+        );
+        ctx.restore();
+      }
       drawFestivalCanopyGarland(ctx, w, h, -mx * maxX * 0.42, -my * maxY * 0.3, elapsed);
 
       // =====================================================================
@@ -1197,7 +1402,9 @@ export const MenuParallaxBg: React.FC = () => {
     return () => {
       alive = false;
       cancelAnimationFrame(raf);
-      window.removeEventListener('resize', resize);
+      if (bakeRaf) cancelAnimationFrame(bakeRaf);
+      if (resizeDebounceTimer !== null) window.clearTimeout(resizeDebounceTimer);
+      window.removeEventListener('resize', onResize);
       window.removeEventListener('pointermove', onPointerMove);
     };
   }, []);
