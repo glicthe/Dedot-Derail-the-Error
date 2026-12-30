@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { App } from './App.tsx';
+import { initViewportScale } from './utils/viewportScale.ts';
 import './styles.css';
 
 interface BoundaryState {
@@ -70,6 +71,8 @@ class StorybookErrorBoundary extends React.Component<{ children: React.ReactNode
     return this.props.children;
   }
 }
+
+initViewportScale();
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

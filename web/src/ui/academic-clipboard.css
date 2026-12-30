@@ -12,7 +12,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(12px, 2.2vh, 24px) clamp(12px, 2vw, 24px);
+  padding: clamp(12px, 2.2cqh, 24px) clamp(12px, 2cqw, 24px);
   background: radial-gradient(circle at 50% 32%, rgba(36, 22, 62, 0.56) 0%, rgba(12, 7, 24, 0.78) 100%);
   backdrop-filter: blur(6px);
   pointer-events: auto;
@@ -37,8 +37,8 @@
 
 .ac-clipboard-rig {
   position: relative;
-  width: min(1060px, 95vw);
-  max-height: 92vh;
+  width: min(1060px, 95cqw);
+  max-height: 92cqh;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -265,7 +265,7 @@
 .ac-title-stack h2 {
   margin: 3px 0 0;
   font-family: var(--font-whimsy);
-  font-size: clamp(17px, 2vw, 22px);
+  font-size: clamp(17px, 2cqw, 22px);
   line-height: 1.12;
   color: #fffaf0;
   text-shadow: 0 2px 0 #2b163e;
@@ -399,13 +399,13 @@
 }
 
 .ac-scroll-shell.phase-unroll {
-  max-height: 74vh;
+  max-height: 74cqh;
   opacity: 1;
   transition: max-height 0.36s cubic-bezier(0.22, 1.12, 0.36, 1), opacity 0.14s ease;
 }
 
 .ac-scroll-shell.phase-open {
-  max-height: 74vh;
+  max-height: 74cqh;
   opacity: 1;
 }
 
@@ -795,7 +795,7 @@
   min-height: 60px;
   padding: 4px 6px;
   font-family: 'Cambria Math', 'Georgia', 'Times New Roman', serif;
-  font-size: clamp(19px, 2.15vw, 24px);
+  font-size: clamp(19px, 2.15cqw, 24px);
   line-height: 1.25;
 }
 
@@ -1645,7 +1645,7 @@ var.mf-mint {
 
 /* ==================== RESPONSIF & REDUCED MOTION ==================== */
 
-@media (max-width: 960px) {
+@container viewport (max-width: 960px) {
   .ac-wood-bar {
     grid-template-columns: minmax(0, 1fr) auto;
     padding: 13px 14px 10px;

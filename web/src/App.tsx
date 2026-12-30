@@ -17,6 +17,7 @@ import type {
   ScreenMode,
 } from './types/game.ts';
 import { IconCloseX, IconRewindKey, IconSaveJournal } from './ui/MapCraftIcons.tsx';
+import type { BookTurnPhase } from './ui/CardHand.tsx';
 import { SceneTransition, type TransitionRequest } from './ui/SceneTransition.tsx';
 import { TitleScreen } from './ui/TitleScreen.tsx';
 import {
@@ -31,6 +32,7 @@ import {
   prewarmCombatAssets,
   prewarmFromTitle,
 } from './utils/preloader.ts';
+import { getViewportMetrics } from './utils/viewportScale.ts';
 import './ui/save-load.css';
 
 const StageMap = React.lazy(() => loadStageMap().then((m) => ({ default: m.StageMap })));
@@ -85,6 +87,10 @@ export const App: React.FC = () => {
   const [cardActivityTick, setCardActivityTick] = useState(0);
   const [heroAnim, setHeroAnim] = useState<NightmaryAnimKind>('idle');
   const [heroHitTick, setHeroHitTick] = useState(0);
+  const [turnTransitionActive, setTurnTransitionActive] = useState(false);
+  const [bookTurnPhase, setBookTurnPhase] = useState<BookTurnPhase>('open');
+  const [bookRevealCount, setBookRevealCount] = useState<number | null>(null);
+  const [bookForcedSpread, setBookForcedSpread] = useState<number | null>(null);
   const [debugUnlockAll, setDebugUnlockAll] = useState<boolean>(() => {
     try {
       return window.localStorage.getItem('dedot_dbg_unlock') === '1';
@@ -103,11 +109,39 @@ export const App: React.FC = () => {
   hoveredCardRef.current = hoveredCard;
   const hudRefsRef = useRef<HudDomRefs | null>(null);
   const stageInitPromiseRef = useRef<Promise<StageController | null> | null>(null);
+  const turnTransitionActiveRef = useRef(false);
+  const turnTimersRef = useRef<number[]>([]);
+  const turnSeqTokenRef = useRef(0);
 
   const commitSnapshot = useCallback((snap: GameSnapshot) => {
     snapshotRef.current = snap;
     setSnapshot(snap);
   }, []);
+
+  const clearTurnTransition = useCallback(() => {
+    for (const timerId of turnTimersRef.current) {
+      window.clearTimeout(timerId);
+    }
+    turnTimersRef.current = [];
+    turnSeqTokenRef.current += 1;
+    turnTransitionActiveRef.current = false;
+    setTurnTransitionActive(false);
+    setBookTurnPhase('open');
+    setBookRevealCount(null);
+    setBookForcedSpread(null);
+  }, []);
+
+  const scheduleTurnTimer = useCallback((delayMs: number, fn: () => void) => {
+    const id = window.setTimeout(fn, delayMs);
+    turnTimersRef.current.push(id);
+    return id;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      clearTurnTransition();
+    };
+  }, [clearTurnTransition]);
 
   const clearOutcomeTimer = useCallback(() => {
     if (outcomeTimerRef.current !== null) {
@@ -146,14 +180,13 @@ export const App: React.FC = () => {
 
   const handleImpactPopup = useCallback((popup: ImpactPopupPayload) => {
     const anchors = stageCtrlRef.current?.latestAnchors;
-    const hPt = anchors?.heroHead ?? { x: window.innerWidth * 0.22, y: window.innerHeight * 0.28 };
-    const ePt = anchors?.enemyHead ?? { x: window.innerWidth * 0.78, y: window.innerHeight * 0.28 };
+    const { logicalWidth: vw, logicalHeight: vh } = getViewportMetrics();
+    const hPt = anchors?.heroHead ?? { x: vw * 0.22, y: vh * 0.28 };
+    const ePt = anchors?.enemyHead ?? { x: vw * 0.78, y: vh * 0.28 };
     const pt = popup.target === 'hero' ? hPt : ePt;
     const id = floatIdRef.current++;
     const jitterX = (Math.random() - 0.5) * 28;
     const isLong = popup.text.length > 26;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
     const padX = isLong ? Math.min(240, vw * 0.28) : Math.min(170, vw * 0.18);
     const safeX = Math.max(padX, Math.min(vw - padX, pt.x + jitterX));
     const targetY = isLong && popup.target === 'hero' ? pt.y - 44 : pt.y;
@@ -325,11 +358,12 @@ export const App: React.FC = () => {
     }
 
     stageCtrlRef.current?.setMode(screen);
+    clearTurnTransition();
     clearOutcomeTimer();
     setOutcomeModalReady(false);
     setHoveredCard(null);
     setShowCombatResetConfirm(false);
-  }, [screen, clearOutcomeTimer, ensureStageController]);
+  }, [screen, clearOutcomeTimer, clearTurnTransition, ensureStageController]);
 
   useEffect(() => {
     if (screen !== 'TITLE') return;
@@ -367,6 +401,7 @@ export const App: React.FC = () => {
       screen === 'COMBAT' &&
       isCombatActive &&
       !busy &&
+      !turnTransitionActive &&
       transitionReq === null &&
       !hintData &&
       !showAcademic &&
@@ -407,6 +442,7 @@ export const App: React.FC = () => {
     screen,
     isCombatActive,
     busy,
+    turnTransitionActive,
     transitionReq,
     hintData,
     showAcademic,
@@ -426,6 +462,7 @@ export const App: React.FC = () => {
       screen === 'COMBAT' &&
       isCombatActive &&
       !busy &&
+      !turnTransitionActive &&
       transitionReq === null &&
       !hintData &&
       !showAcademic &&
@@ -453,6 +490,7 @@ export const App: React.FC = () => {
     screen,
     isCombatActive,
     busy,
+    turnTransitionActive,
     transitionReq,
     hintData,
     showAcademic,
@@ -467,7 +505,7 @@ export const App: React.FC = () => {
 
   const runAction = useCallback(
     async (task: () => Promise<GameSnapshot>, nextScreen?: ScreenMode) => {
-      if (busy) return;
+      if (busy || turnTransitionActiveRef.current) return;
       setBusy(true);
       setErrorBanner(null);
       try {
@@ -544,6 +582,7 @@ export const App: React.FC = () => {
 
   const handleSelectNode = useCallback(
     (nodeId: string, bossTitle?: string, moduleTag?: string) => {
+      clearTurnTransition();
       // Mulai API + pemuatan modul panggung paralel dengan tirai menutup agar ZERO layar kosong!
       const selectPromise = gameApi.selectNode(nodeId);
       const stagePromise = ensureStageController();
@@ -585,10 +624,11 @@ export const App: React.FC = () => {
         moduleTag ? `${moduleTag} · Bersiap Memutar Rel!` : 'Kereta Ekspres Dedot Tiba!',
       );
     },
-    [clearOutcomeTimer, commitSnapshot, ensureStageController, triggerTransition],
+    [clearOutcomeTimer, clearTurnTransition, commitSnapshot, ensureStageController, triggerTransition],
   );
 
   const handleResumeCombat = useCallback(() => {
+    clearTurnTransition();
     const activeNodeId = snapshot?.map.active_node_id;
     if (!activeNodeId) return;
     const activeNode = snapshot.map.nodes.find((n) => n.node_id === activeNodeId);
@@ -619,11 +659,12 @@ export const App: React.FC = () => {
     }
 
     handleSelectNode(activeNodeId, activeLabel, activeNode?.module_tag);
-  }, [clearOutcomeTimer, ensureStageController, snapshot, triggerTransition, handleSelectNode]);
+  }, [clearOutcomeTimer, clearTurnTransition, ensureStageController, snapshot, triggerTransition, handleSelectNode]);
 
   const handleResetMap = useCallback(() => {
+    clearTurnTransition();
     void runAction(() => gameApi.resetMap(), 'MAP');
-  }, [runAction]);
+  }, [clearTurnTransition, runAction]);
 
   const handlePlayCard = useCallback(
     (handIndex: number) => {
@@ -632,34 +673,229 @@ export const App: React.FC = () => {
     [runAction],
   );
 
-  const handleEndTurn = useCallback(() => {
-    void runAction(() => gameApi.endTurn());
-  }, [runAction]);
+  const handleEndTurn = useCallback(async () => {
+    if (busy || turnTransitionActiveRef.current) return;
+    clearTurnTransition();
+    const seqToken = turnSeqTokenRef.current;
+
+    turnTransitionActiveRef.current = true;
+    setTurnTransitionActive(true);
+    setBusy(true);
+    setErrorBanner(null);
+    setHoveredCard(null);
+    setHighlightedIndices([]);
+    setNudgeRecommendation(null);
+    setEndTurnNudge(false);
+
+    const reduceMotion = gameFeel.getSettings().reduceMotion;
+    const reqStartMs = performance.now();
+
+    if (!reduceMotion) {
+      setBookTurnPhase('closing');
+      setBookRevealCount(0);
+      setBookForcedSpread(null);
+      soundEngine.playBookCover(true);
+    }
+
+    try {
+      const prevCombat = snapshotRef.current?.combat ?? null;
+      const snap = await gameApi.endTurn();
+      if (!mountedRef.current || turnSeqTokenRef.current !== seqToken) return;
+
+      const wasOngoingCombat = Boolean(
+        prevCombat && !prevCombat.is_victory && !prevCombat.is_defeat,
+      );
+      if (typeof snap.cloud_fog_enabled === 'boolean') {
+        setCloudFogPref(snap.cloud_fog_enabled);
+      }
+      setCardActivityTick((t) => t + 1);
+
+      if (reduceMotion) {
+        if (snap.combat) {
+          if (snap.combat.is_victory || snap.combat.is_defeat) {
+            if (
+              wasOngoingCombat ||
+              snap.event?.type === 'end_turn' ||
+              snap.event?.type === 'enemy_attack'
+            ) {
+              scheduleOutcomeModal(snap.combat.is_victory ? 'victory' : 'defeat');
+            } else if (outcomeTimerRef.current === null) {
+              setOutcomeModalReady(true);
+            }
+          } else {
+            clearOutcomeTimer();
+            setOutcomeModalReady(false);
+          }
+          stageCtrlRef.current?.syncCombat(snap.combat, true);
+        }
+        commitSnapshot(snap);
+        if (snap.event) {
+          stageCtrlRef.current?.playActionEvent(snap.event);
+        }
+        scheduleTurnTimer(550, () => {
+          if (!mountedRef.current || turnSeqTokenRef.current !== seqToken) return;
+          turnTransitionActiveRef.current = false;
+          setTurnTransitionActive(false);
+          setBusy(false);
+        });
+        return;
+      }
+
+      // Sinkronkan stage 3D & jalankan animasi serangan musuh sambil buku menutup
+      if (snap.combat) {
+        stageCtrlRef.current?.syncCombat(snap.combat, true);
+      }
+      if (snap.event) {
+        stageCtrlRef.current?.playActionEvent(snap.event);
+      }
+
+      const elapsed = performance.now() - reqStartMs;
+      const tCloseDone = Math.max(0, 320 - elapsed);
+
+      scheduleTurnTimer(tCloseDone, () => {
+        if (!mountedRef.current || turnSeqTokenRef.current !== seqToken) return;
+        commitSnapshot(snap);
+        setBookTurnPhase('closed');
+        setBookForcedSpread(0);
+        setBookRevealCount(0);
+
+        if (snap.combat && (snap.combat.is_victory || snap.combat.is_defeat)) {
+          if (
+            wasOngoingCombat ||
+            snap.event?.type === 'end_turn' ||
+            snap.event?.type === 'enemy_attack'
+          ) {
+            scheduleOutcomeModal(snap.combat.is_victory ? 'victory' : 'defeat');
+          } else if (outcomeTimerRef.current === null) {
+            setOutcomeModalReady(true);
+          }
+        } else if (snap.combat) {
+          clearOutcomeTimer();
+          setOutcomeModalReady(false);
+        }
+      });
+
+      const isCombatEnded = Boolean(
+        snap.combat && (snap.combat.is_victory || snap.combat.is_defeat),
+      );
+      if (isCombatEnded) {
+        scheduleTurnTimer(tCloseDone + 420, () => {
+          if (!mountedRef.current || turnSeqTokenRef.current !== seqToken) return;
+          turnTransitionActiveRef.current = false;
+          setTurnTransitionActive(false);
+          setBusy(false);
+        });
+        return;
+      }
+
+      const tSlideStart = Math.max(tCloseDone + 120, 720 - elapsed);
+      scheduleTurnTimer(tSlideStart, () => {
+        if (!mountedRef.current || turnSeqTokenRef.current !== seqToken) return;
+        setBookTurnPhase('positioning');
+        setBookRevealCount(0);
+        setBookForcedSpread(0);
+      });
+
+      const tOpenStart = tSlideStart + 210;
+      scheduleTurnTimer(tOpenStart, () => {
+        if (!mountedRef.current || turnSeqTokenRef.current !== seqToken) return;
+        setBookTurnPhase('opening');
+        setBookRevealCount(0);
+        setBookForcedSpread(0);
+        soundEngine.playBookCover(false);
+      });
+
+      const handLen = snap.combat?.hand.length ?? 0;
+      let tCursor = tOpenStart + 340;
+
+      if (handLen > 0) {
+        for (let i = 0; i < handLen; i++) {
+          if (i > 0 && i % 2 === 0) {
+            tCursor += 65;
+          }
+          const revealStep = i + 1;
+          const targetSpread = Math.floor(i / 2) * 2;
+          scheduleTurnTimer(tCursor, () => {
+            if (!mountedRef.current || turnSeqTokenRef.current !== seqToken) return;
+            setBookTurnPhase('dealing');
+            setBookForcedSpread(targetSpread);
+            setBookRevealCount(revealStep);
+            soundEngine.playPageFlip();
+          });
+          tCursor += 135;
+        }
+      }
+
+      if (handLen > 2) {
+        scheduleTurnTimer(tCursor + 120, () => {
+          if (!mountedRef.current || turnSeqTokenRef.current !== seqToken) return;
+          setBookForcedSpread(0);
+          soundEngine.playPageFlip();
+        });
+        tCursor += 280;
+      } else {
+        tCursor = handLen === 0 ? tOpenStart + 380 : tCursor + 140;
+      }
+
+      const tSettleStart = tCursor;
+      scheduleTurnTimer(tSettleStart, () => {
+        if (!mountedRef.current || turnSeqTokenRef.current !== seqToken) return;
+        setBookTurnPhase('settling');
+        setBookForcedSpread(0);
+      });
+
+      scheduleTurnTimer(tSettleStart + 260, () => {
+        if (!mountedRef.current || turnSeqTokenRef.current !== seqToken) return;
+        setBookTurnPhase('open');
+        setBookForcedSpread(null);
+        setBookRevealCount(null);
+        turnTransitionActiveRef.current = false;
+        setTurnTransitionActive(false);
+        setBusy(false);
+      });
+    } catch (err: unknown) {
+      if (!mountedRef.current || turnSeqTokenRef.current !== seqToken) return;
+      clearTurnTransition();
+      setBusy(false);
+      setErrorBanner(err instanceof Error ? err.message : 'Terjadi kesalahan komunikasi server.');
+    }
+  }, [
+    busy,
+    clearOutcomeTimer,
+    clearTurnTransition,
+    commitSnapshot,
+    scheduleOutcomeModal,
+    scheduleTurnTimer,
+  ]);
 
   const handleResetCombat = useCallback(() => {
     if (snapshot?.combat?.is_defeat) {
+      clearTurnTransition();
       void runAction(() => gameApi.resetMap(), 'MAP');
       return;
     }
     soundEngine.playConfirmPrompt();
     setHoveredCard(null);
     setShowCombatResetConfirm(true);
-  }, [runAction, snapshot?.combat?.is_defeat]);
+  }, [clearTurnTransition, runAction, snapshot?.combat?.is_defeat]);
 
   const handleConfirmResetCombat = useCallback(() => {
     soundEngine.playClick();
     setShowCombatResetConfirm(false);
+    clearTurnTransition();
     void runAction(() => gameApi.resetCombat());
-  }, [runAction]);
+  }, [clearTurnTransition, runAction]);
 
   const handleDefeatRestart = useCallback(() => {
+    clearTurnTransition();
     void runAction(() => gameApi.resetMap(), 'MAP');
     flashSaveToast('Ekspedisi dimulai ulang dari Smaragdia (Wilayah 1).');
-  }, [runAction, flashSaveToast]);
+  }, [clearTurnTransition, runAction, flashSaveToast]);
 
   const handleNewGameSlot = useCallback(
     async (slotId: number) => {
       if (busy) return;
+      clearTurnTransition();
       setBusy(true);
       setErrorBanner(null);
       try {
@@ -678,12 +914,13 @@ export const App: React.FC = () => {
         setBusy(false);
       }
     },
-    [busy, clearOutcomeTimer, commitSnapshot, triggerTransition, flashSaveToast],
+    [busy, clearOutcomeTimer, clearTurnTransition, commitSnapshot, triggerTransition, flashSaveToast],
   );
 
   const handleLoadSlot = useCallback(
     async (slotId: number) => {
       if (busy) return;
+      clearTurnTransition();
       setBusy(true);
       setErrorBanner(null);
       try {
@@ -733,7 +970,7 @@ export const App: React.FC = () => {
         setBusy(false);
       }
     },
-    [busy, clearOutcomeTimer, commitSnapshot, ensureStageController, triggerTransition, flashSaveToast],
+    [busy, clearOutcomeTimer, clearTurnTransition, commitSnapshot, ensureStageController, triggerTransition, flashSaveToast],
   );
 
   const handleSaveToSlot = useCallback(
@@ -873,7 +1110,8 @@ export const App: React.FC = () => {
         showCombatResetConfirm ||
         isOutcomeTransitioning ||
         hintData ||
-        busy
+        busy ||
+        turnTransitionActive
       ) {
         return;
       }
@@ -915,6 +1153,7 @@ export const App: React.FC = () => {
     nudgeRecommendation,
     endTurnNudge,
     busy,
+    turnTransitionActive,
     handlePlayCard,
     handleEndTurn,
     handleResetCombat,
@@ -1004,7 +1243,10 @@ export const App: React.FC = () => {
             onResumeCombat={snapshot.map.active_node_id ? handleResumeCombat : undefined}
             onResetRun={handleResetMap}
             onOpenLab={() => setShowLab(true)}
-            onBackTitle={() => triggerTransition('Kembali ke Langit Dongeng...', () => setScreen('TITLE'))}
+            onBackTitle={() => {
+              clearTurnTransition();
+              triggerTransition('Kembali ke Langit Dongeng...', () => setScreen('TITLE'));
+            }}
           />
         )}
 
@@ -1049,6 +1291,10 @@ export const App: React.FC = () => {
             nudgeRecommendation={nudgeRecommendation}
             endTurnNudge={endTurnNudge}
             outcomeModalReady={outcomeModalReady}
+            turnTransitioning={turnTransitionActive}
+            bookTurnPhase={bookTurnPhase}
+            bookRevealCount={bookRevealCount}
+            bookForcedSpread={bookForcedSpread}
             onDismissHintNudge={handleDismissHintNudge}
             onDismissEndTurnNudge={handleDismissEndTurnNudge}
             onFocusNudgeCard={handleFocusNudgeCard}
@@ -1092,6 +1338,7 @@ export const App: React.FC = () => {
             onBackMap={() => {
               soundEngine.playClick();
               setHoveredCard(null);
+              clearTurnTransition();
               if (snapshot.combat?.is_defeat) {
                 handleDefeatRestart();
                 return;

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../audio/SoundEngine.ts';
 import { getArenaMeta } from '../scene/arenas/ArenaCommon.ts';
 import type { NightmaryAnimKind } from '../scene/NightmaryEntities.ts';
@@ -9,7 +9,7 @@ import type {
   FloatingLabelItem,
   HintCardRecommendation,
 } from '../types/game.ts';
-import { CardHand } from './CardHand.tsx';
+import { type BookTurnPhase, CardHand } from './CardHand.tsx';
 import { DedotLocomotiveHealthBar, DedotOverchargeCrest } from './DedotLocomotiveHealthBar.tsx';
 import { EnemyBespokeHealthBar } from './EnemyBespokeHealthBar.tsx';
 import { MathInline } from './MathNotation.tsx';
@@ -44,6 +44,10 @@ interface CombatOverlayProps {
   hoveredCard?: CardData | null;
   nudgeRecommendation?: HintCardRecommendation | null;
   outcomeModalReady?: boolean;
+  turnTransitioning?: boolean;
+  bookTurnPhase?: BookTurnPhase;
+  bookRevealCount?: number | null;
+  bookForcedSpread?: number | null;
   endTurnNudge?: boolean;
   onDismissEndTurnNudge?: () => void;
   onDismissHintNudge?: () => void;
@@ -97,6 +101,10 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
   hoveredCard = null,
   nudgeRecommendation = null,
   outcomeModalReady = true,
+  turnTransitioning = false,
+  bookTurnPhase = 'open',
+  bookRevealCount = null,
+  bookForcedSpread = null,
   endTurnNudge = false,
   onDismissEndTurnNudge,
   onDismissHintNudge,
@@ -120,6 +128,12 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
   const enemyFeetRef = useRef<HTMLDivElement | null>(null);
   const enemyHeadRef = useRef<HTMLDivElement | null>(null);
   const boardParamsRef = useRef<HTMLDivElement | null>(null);
+
+  const insightKey = combat.concept_insight
+    ? `${combat.turn_number}:${combat.iteration_count}:${combat.notification}:${combat.concept_insight}`
+    : '';
+  const [dismissedInsightKey, setDismissedInsightKey] = useState<string | null>(null);
+  const showConceptInsight = Boolean(combat.concept_insight && dismissedInsightKey !== insightKey);
 
   useEffect(() => {
     onBindHudRefs({
@@ -271,19 +285,39 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
         </nav>
       </header>
 
-      {/* === CATATAN NOTIFIKASI DI TENGAH ATAS === */}
+      {/* === CATATAN NARATOR DI TENGAH ATAS === */}
       <div className="chalk-margin-strip">
-        {combat.concept_insight ? (
-          <div className="nursery-toast-pill is-insight">
-            <IconSparkleBulb size={15} />
-            <span>{combat.concept_insight}</span>
-          </div>
-        ) : (
-          combat.notification && (
-            <div className="nursery-toast-pill">{combat.notification}</div>
-          )
+        {combat.notification && (
+          <div className="nursery-toast-pill">{combat.notification}</div>
         )}
       </div>
+
+      {/* === KARTU KONSEP NUMERIK DI KIRI ATAS (TIDAK MENUTUPI NARATOR MAUPUN DEDOT) === */}
+      {showConceptInsight && combat.concept_insight && (
+        <aside className="concept-insight-dock" aria-label="Catatan Konsep Numerik">
+          <div key={insightKey} className="concept-insight-card" role="status" aria-live="polite">
+            <div className="concept-insight-head">
+              <span className="concept-insight-eyebrow">
+                <IconSparkleBulb size={14} />
+                <span>KONSEP NUMERIK</span>
+              </span>
+              <button
+                type="button"
+                className="concept-insight-close"
+                aria-label="Tutup catatan konsep numerik"
+                title="Tutup"
+                onClick={() => {
+                  soundEngine.playClick();
+                  setDismissedInsightKey(insightKey);
+                }}
+              >
+                <IconCloseX size={10} />
+              </button>
+            </div>
+            <p className="concept-insight-copy">{combat.concept_insight}</p>
+          </div>
+        </aside>
+      )}
 
       {/* === OPSI A: STRIP TAG PARAMETER NUMERIK MENEMPEL DI BINGKAI ATAS PAPAN GRAFIK === */}
       <div
@@ -417,71 +451,95 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
       </div>
 
       {/* === TOMBOL KANCING BULAT KANAN: AKHIRI GILIRAN & PETUNJUK + END-TURN [E] NUDGE === */}
-      <div className={`combat-right-actions ${showEndTurnNudge ? 'has-endturn-nudge' : ''}`}>
-        {showEndTurnNudge && (
-          <div className="endturn-nudge-bubble" role="status" aria-live="polite">
+      {(() => {
+        const controlsLocked = busy || Boolean(turnTransitioning);
+        return (
+          <div className={`combat-right-actions ${showEndTurnNudge && !controlsLocked ? 'has-endturn-nudge' : ''}`}>
+            {showEndTurnNudge && !controlsLocked && (
+              <div className="endturn-nudge-bubble" role="status" aria-live="polite">
+                <button
+                  type="button"
+                  className="endturn-nudge-close"
+                  aria-label="Tutup pengingat akhiri giliran"
+                  title="Tutup"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    soundEngine.playClick();
+                    onDismissEndTurnNudge?.();
+                  }}
+                >
+                  <IconCloseX size={11} />
+                </button>
+                <button
+                  type="button"
+                  className="endturn-nudge-body"
+                  disabled={controlsLocked}
+                  onClick={() => {
+                    soundEngine.playClick();
+                    onEndTurn();
+                  }}
+                  title="Klik atau tekan [E] untuk mengakhiri giliran"
+                >
+                  <span className="endturn-nudge-eyebrow">
+                    <IconSparkleBulb size={16} />
+                    <span>TIDAK ADA KARTU</span>
+                  </span>
+                  <span className="endturn-nudge-title">Tekan [E] untuk Akhiri Giliran</span>
+                  <span className="endturn-nudge-sub">Tarik kartu &amp; isi ulang FLOPS baru!</span>
+                </button>
+                <span className="endturn-nudge-pointer" aria-hidden="true" />
+              </div>
+            )}
+
             <button
               type="button"
-              className="endturn-nudge-close"
-              aria-label="Tutup pengingat akhiri giliran"
-              title="Tutup"
-              onClick={(e) => {
-                e.stopPropagation();
-                soundEngine.playClick();
-                onDismissEndTurnNudge?.();
-              }}
-            >
-              <IconCloseX size={11} />
-            </button>
-            <button
-              type="button"
-              className="endturn-nudge-body"
-              disabled={busy}
+              className={`btn-squishy-endturn ${turnTransitioning ? 'is-turn-waiting' : ''} ${showEndTurnNudge && !controlsLocked ? 'is-endturn-nudged' : ''}`}
+              disabled={controlsLocked || !isCombatActive}
               onClick={() => {
                 soundEngine.playClick();
                 onEndTurn();
               }}
-              title="Klik atau tekan [E] untuk mengakhiri giliran"
             >
-              <span className="endturn-nudge-eyebrow">
-                <IconSparkleBulb size={16} />
-                <span>TIDAK ADA KARTU</span>
-              </span>
-              <span className="endturn-nudge-title">Tekan [E] untuk Akhiri Giliran</span>
-              <span className="endturn-nudge-sub">Tarik kartu &amp; isi ulang FLOPS baru!</span>
+              {turnTransitioning ? (
+                bookTurnPhase === 'positioning' ||
+                bookTurnPhase === 'opening' ||
+                bookTurnPhase === 'dealing' ||
+                bookTurnPhase === 'settling' ? (
+                  <>
+                    <span>TARIK KARTU</span>
+                    <small>...</small>
+                  </>
+                ) : (
+                  <>
+                    <span>GILIRAN MUSUH</span>
+                    <small>...</small>
+                  </>
+                )
+              ) : (
+                <>
+                  <span>AKHIRI GILIRAN</span>
+                  <small>[E]</small>
+                </>
+              )}
             </button>
-            <span className="endturn-nudge-pointer" aria-hidden="true" />
+
+            <button
+              type="button"
+              className="btn-squishy-hint"
+              disabled={controlsLocked || !isCombatActive}
+              onClick={() => {
+                soundEngine.playClick();
+                onOpenHint();
+              }}
+              title="Buka Petunjuk Tisu Basah [I]"
+            >
+              <span className="hint-circle-badge" aria-hidden="true">?</span>
+              <span>PETUNJUK</span>
+              <small>[I]</small>
+            </button>
           </div>
-        )}
-
-        <button
-          type="button"
-          className={`btn-squishy-endturn ${showEndTurnNudge ? 'is-endturn-nudged' : ''}`}
-          disabled={busy || !isCombatActive}
-          onClick={() => {
-            soundEngine.playClick();
-            onEndTurn();
-          }}
-        >
-          <span>AKHIRI GILIRAN</span>
-          <small>[E]</small>
-        </button>
-
-        <button
-          type="button"
-          className="btn-squishy-hint"
-          disabled={!isCombatActive}
-          onClick={() => {
-            soundEngine.playClick();
-            onOpenHint();
-          }}
-          title="Buka Petunjuk Tisu Basah [I]"
-        >
-          <span className="hint-circle-badge" aria-hidden="true">?</span>
-          <span>PETUNJUK</span>
-          <small>[I]</small>
-        </button>
-      </div>
+        );
+      })()}
 
       {/* === KIPAS KARTU JAHIT === */}
       <CardHand
@@ -491,10 +549,13 @@ export const CombatOverlay: React.FC<CombatOverlayProps> = ({
         drawCount={combat.draw_count}
         discardCount={combat.discard_count}
         exhaustCount={combat.exhaust_count}
-        disabled={busy || !isCombatActive}
+        disabled={busy || Boolean(turnTransitioning) || !isCombatActive}
         highlightedIndices={highlightedIndices}
-        hoveredCard={isCombatActive ? hoveredCard : null}
-        nudgeRecommendation={isCombatActive ? nudgeRecommendation : null}
+        hoveredCard={isCombatActive && !turnTransitioning ? hoveredCard : null}
+        nudgeRecommendation={isCombatActive && !turnTransitioning ? nudgeRecommendation : null}
+        bookTurnPhase={bookTurnPhase}
+        bookRevealCount={bookRevealCount}
+        bookForcedSpread={bookForcedSpread}
         onDismissHintNudge={onDismissHintNudge}
         onFocusNudgeCard={onFocusNudgeCard}
         onPlayCard={onPlayCard}

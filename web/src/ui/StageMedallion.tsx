@@ -7,6 +7,7 @@ import React, { useEffect, useRef } from 'react';
 import { INK, drawCachedVolumetricCloud } from '../scene/MenuCraftTextures.ts';
 import { drawChibiGuardian } from '../scene/MenuDioramaArt.ts';
 import { FLOOR_THEMES } from '../scene/ToyboxLore.ts';
+import { getEffectiveCanvasDpr } from '../utils/viewportScale.ts';
 
 interface ChibiShowcaseCanvasProps {
   enemyId: string;
@@ -31,7 +32,7 @@ export const ChibiShowcaseCanvas: React.FC<ChibiShowcaseCanvasProps> = ({
 
     const w = 310;
     const h = 178;
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    const dpr = getEffectiveCanvasDpr(2);
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
 

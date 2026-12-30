@@ -33,6 +33,7 @@ import {
   evalTrack,
   getExactTrainRoute,
 } from '../scene/WorldMapData.ts';
+import { getEffectiveCanvasDpr, getViewportMetrics } from '../utils/viewportScale.ts';
 import type { MapNodeData, MapPayload } from '../types/game.ts';
 import {
   IconAlchemyFlask,
@@ -139,7 +140,7 @@ const DynamicIslandMiniTrain: React.FC = () => {
 
     const W = 148;
     const H = 40;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getEffectiveCanvasDpr(2);
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
 
@@ -907,12 +908,15 @@ export const StageMap: React.FC<StageMapProps> = ({
     const canvas = canvasRef.current;
     if (!canvas) return { x: 0, y: 0 };
     const rect = canvas.getBoundingClientRect();
-    const sx = clientX - rect.left;
-    const sy = clientY - rect.top;
+    const vp = getViewportMetrics();
+    const scaleX = rect.width > 0 ? vp.logicalWidth / rect.width : 1 / (vp.scale || 1);
+    const scaleY = rect.height > 0 ? vp.logicalHeight / rect.height : 1 / (vp.scale || 1);
+    const sx = (clientX - rect.left) * scaleX;
+    const sy = (clientY - rect.top) * scaleY;
     const cam = camRef.current;
     return {
-      x: (sx - rect.width * 0.5) / cam.zoom + cam.x,
-      y: (sy - rect.height * 0.5) / cam.zoom + cam.y,
+      x: (sx - vp.logicalWidth * 0.5) / cam.zoom + cam.x,
+      y: (sy - vp.logicalHeight * 0.5) / cam.zoom + cam.y,
     };
   }, []);
 
@@ -980,14 +984,16 @@ export const StageMap: React.FC<StageMapProps> = ({
     let lastTs = performance.now();
     let lastOffscreenCheckMs = 0;
     let elapsed = 0;
-    let vw = window.innerWidth;
-    let vh = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const initVp = getViewportMetrics();
+    let vw = initVp.logicalWidth;
+    let vh = initVp.logicalHeight;
+    let dpr = getEffectiveCanvasDpr(1.85);
 
     const resize = () => {
-      vw = window.innerWidth;
-      vh = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      const vp = getViewportMetrics();
+      vw = vp.logicalWidth;
+      vh = vp.logicalHeight;
+      dpr = getEffectiveCanvasDpr(1.85);
       canvas.width = Math.max(1, Math.floor(vw * dpr));
       canvas.height = Math.max(1, Math.floor(vh * dpr));
       canvas.style.width = `${vw}px`;
@@ -1126,8 +1132,9 @@ export const StageMap: React.FC<StageMapProps> = ({
     };
 
     if (dragRef.current.active) {
-      const dx = e.clientX - dragRef.current.startX;
-      const dy = e.clientY - dragRef.current.startY;
+      const vpScale = getViewportMetrics().scale || 1;
+      const dx = (e.clientX - dragRef.current.startX) / vpScale;
+      const dy = (e.clientY - dragRef.current.startY) / vpScale;
       if (Math.hypot(dx, dy) > 5) {
         dragRef.current.moved = true;
       }

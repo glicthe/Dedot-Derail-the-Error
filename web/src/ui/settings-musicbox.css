@@ -13,7 +13,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(10px, 2.2vh, 24px) clamp(10px, 2vw, 24px);
+  padding: clamp(10px, 2.2cqh, 24px) clamp(10px, 2cqw, 24px);
   background: radial-gradient(
     circle at 50% 35%,
     rgba(66, 28, 92, 0.54) 0%,
@@ -43,8 +43,8 @@
 
 .mb-deck {
   position: relative;
-  width: min(920px, 94vw);
-  max-height: min(88vh, 740px);
+  width: min(920px, 94cqw);
+  max-height: min(88cqh, 740px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -207,7 +207,7 @@
 .mb-brand h2 {
   margin: 4px 0 0;
   font-family: var(--font-whimsy, 'DynaPuff', sans-serif);
-  font-size: clamp(18px, 2.2vw, 24px);
+  font-size: clamp(18px, 2.2cqw, 24px);
   line-height: 1.12;
   color: #fff9ec;
   text-shadow: 0 2.5px 0 #220d36;
@@ -1028,7 +1028,7 @@
 
 /* ==================== RESPONSIVE MOBILE & TABLET ==================== */
 
-@media (max-width: 820px) {
+@container viewport (max-width: 820px) {
   .mb-header {
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: 10px;
@@ -1050,7 +1050,7 @@
   }
 }
 
-@media (max-width: 540px) {
+@container viewport (max-width: 540px) {
   .mb-footer {
     justify-content: space-between;
   }

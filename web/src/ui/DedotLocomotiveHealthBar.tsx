@@ -5,6 +5,7 @@ import {
 } from '../scene/DedotTurnaroundRig.ts';
 import { gameFeel } from '../scene/GameFeel.ts';
 import type { NightmaryAnimKind } from '../scene/NightmaryEntities.ts';
+import { getEffectiveCanvasDpr } from '../utils/viewportScale.ts';
 import './dedot-locomotive-bar.css';
 
 export interface DedotLocomotiveHealthBarProps {
@@ -268,7 +269,7 @@ export const DedotLocomotiveHealthBar: React.FC<DedotLocomotiveHealthBarProps> =
     if (!renderCtx) return;
 
     const drawPortraitFrame = (nowMs: number, startMs: number): void => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = getEffectiveCanvasDpr(2.5);
       const targetPx = Math.round(PORTRAIT_CSS_SIZE * dpr);
       if (canvas.width !== targetPx || canvas.height !== targetPx) {
         canvas.width = targetPx;
@@ -335,7 +336,7 @@ export const DedotLocomotiveHealthBar: React.FC<DedotLocomotiveHealthBarProps> =
     const renderCtx = canvas.getContext('2d');
     if (!renderCtx) return;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = getEffectiveCanvasDpr(2.5);
     const targetPx = Math.round(PORTRAIT_CSS_SIZE * dpr);
     if (canvas.width !== targetPx || canvas.height !== targetPx) {
       canvas.width = targetPx;

@@ -13,6 +13,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { soundEngine } from '../audio/SoundEngine.ts';
 import { gameFeel } from '../scene/GameFeel.ts';
+import { IconSteamTrain } from './MapCraftIcons.tsx';
+import { VelvetBloomCurtainCanvas } from './VelvetBloomCurtainCanvas.tsx';
 
 export type TransitionVariant = 'iris' | 'steam_curtain';
 
@@ -31,11 +33,16 @@ interface SceneTransitionProps {
 
 type Phase = 'idle' | 'closing' | 'hold' | 'opening';
 
+const STEAM_CURTAIN_CLOSE_MS = 520;
+const STEAM_CURTAIN_HOLD_MS = 1040;
+const STEAM_CURTAIN_TOTAL_MS = 1720;
+
 export const SceneTransition: React.FC<SceneTransitionProps> = ({ request, onComplete }) => {
   const [phase, setPhase] = useState<Phase>('idle');
   const [label, setLabel] = useState('');
   const [sublabel, setSublabel] = useState('');
   const [variant, setVariant] = useState<TransitionVariant>('iris');
+  const [activeTransitionId, setActiveTransitionId] = useState<number>(0);
   const activeIdRef = useRef<number>(0);
 
   useEffect(() => {
@@ -50,6 +57,7 @@ export const SceneTransition: React.FC<SceneTransitionProps> = ({ request, onCom
 
     const v: TransitionVariant = request.variant ?? 'iris';
     setVariant(v);
+    setActiveTransitionId(request.id);
     setLabel(request.label);
     setSublabel(request.sublabel ?? '');
     setPhase('closing');
@@ -60,9 +68,9 @@ export const SceneTransition: React.FC<SceneTransitionProps> = ({ request, onCom
       soundEngine.playIrisTransition('close');
     }
 
-    const closeMs = v === 'steam_curtain' ? 480 : 460;
-    const holdMs = v === 'steam_curtain' ? 920 : 760;
-    const totalMs = v === 'steam_curtain' ? 1480 : 1280;
+    const closeMs = v === 'steam_curtain' ? STEAM_CURTAIN_CLOSE_MS : 460;
+    const holdMs = v === 'steam_curtain' ? STEAM_CURTAIN_HOLD_MS : 760;
+    const totalMs = v === 'steam_curtain' ? STEAM_CURTAIN_TOTAL_MS : 1280;
 
     const tHold = window.setTimeout(() => {
       setPhase('hold');
@@ -95,30 +103,23 @@ export const SceneTransition: React.FC<SceneTransitionProps> = ({ request, onCom
   if (variant === 'steam_curtain') {
     return (
       <div className={`steam-curtain-layer phase-${phase}`} aria-hidden="true">
-        {/* Tirai Beludru Stasiun Kiri & Kanan ber-lis emas jahit */}
-        <div className="curtain-wing wing-left">
-          <div className="curtain-gold-trim" />
-          <div className="curtain-tassel-strip" />
-        </div>
-        <div className="curtain-wing wing-right">
-          <div className="curtain-gold-trim" />
-          <div className="curtain-tassel-strip" />
-        </div>
+        {/* Tirai Beludru Berombak + Golden Steam Bloom + Pita Sutra + Debu Bintang */}
+        <VelvetBloomCurtainCanvas
+          key={activeTransitionId}
+          transitionId={activeTransitionId}
+          closeMs={STEAM_CURTAIN_CLOSE_MS}
+          holdMs={STEAM_CURTAIN_HOLD_MS}
+          totalMs={STEAM_CURTAIN_TOTAL_MS}
+        />
 
-        {/* Semburan Awan Uap Storybook berlapis */}
-        <div className="curtain-steam-ring">
-          <span className="c-puff p1" />
-          <span className="c-puff p2" />
-          <span className="c-puff p3" />
-          <span className="c-puff p4" />
-          <span className="c-puff p5" />
-          <span className="c-puff p6" />
-        </div>
-
-        {/* Stempel Tiket Konduktor Kuningan Memantul Elastis (Pop-In / Pop-Out!) */}
+        {/* Stempel Tiket Konduktor Kuningan Bercahaya Hangat (Bloom-In / Bloom-Out!) */}
         <div className="curtain-ticket-stamp">
+          <div className="stamp-bloom-halo" aria-hidden="true" />
           <div className="stamp-brass-badge">
-            <span className="stamp-train-icon">🚂</span>
+            <div className="stamp-sheen" aria-hidden="true" />
+            <div className="stamp-train-medallion">
+              <IconSteamTrain size={34} />
+            </div>
             <span className="stamp-eyebrow">TIBA DI STASIUN</span>
             <strong>{label}</strong>
             {sublabel && <small>{sublabel}</small>}

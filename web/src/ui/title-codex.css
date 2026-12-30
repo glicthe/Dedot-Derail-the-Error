@@ -33,8 +33,8 @@
 
 .storybook-modal.royal-codex-modal {
   position: relative;
-  width: min(872px, 95vw);
-  max-height: min(88vh, 748px);
+  width: min(872px, 95cqw);
+  max-height: min(88cqh, 748px);
   display: flex;
   flex-direction: column;
   overflow: hidden !important;
@@ -230,7 +230,7 @@
 .codex-royal-header h2 {
   margin: 0;
   font-family: var(--font-whimsy, var(--font-display, sans-serif));
-  font-size: clamp(20px, 2.5vw, 26px);
+  font-size: clamp(20px, 2.5cqw, 26px);
   line-height: 1.15;
   color: #fff9e6 !important;
   text-shadow:
@@ -532,7 +532,7 @@
   box-shadow: inset 0 1.8px 0 rgba(255, 207, 86, 0.56);
 }
 
-@media (max-width: 680px) {
+@container viewport (max-width: 680px) {
   .codex-scroll-body {
     padding: 16px 14px 18px;
     background-image:

@@ -38,6 +38,7 @@ import {
   type NightmaryEntityState,
 } from './NightmaryEntities.ts';
 import { NightmaryPostRenderer } from './NightmaryShader.ts';
+import { getEffectiveCanvasDpr, getViewportMetrics } from '../utils/viewportScale.ts';
 
 export interface ImpactPopupPayload {
   target: 'hero' | 'enemy';
@@ -599,17 +600,21 @@ export class NightmaryStage {
   private handleMouseMove(e: MouseEvent): void {
     if (this.width <= 0 || this.height <= 0) return;
     const rect = this.container.getBoundingClientRect();
-    this.pointerScreenX = e.clientX - rect.left;
-    this.pointerScreenY = e.clientY - rect.top;
+    const vpScale = getViewportMetrics().scale || 1;
+    const scaleX = rect.width > 0 ? this.width / rect.width : 1 / vpScale;
+    const scaleY = rect.height > 0 ? this.height / rect.height : 1 / vpScale;
+    this.pointerScreenX = (e.clientX - rect.left) * scaleX;
+    this.pointerScreenY = (e.clientY - rect.top) * scaleY;
     this.hasPointerPos = true;
-    this.mouseTargetX = Math.max(-1, Math.min(1, (e.clientX / this.width) * 2 - 1));
-    this.mouseTargetY = Math.max(-1, Math.min(1, (e.clientY / this.height) * 2 - 1));
+    this.mouseTargetX = Math.max(-1, Math.min(1, (this.pointerScreenX / Math.max(1, this.width)) * 2 - 1));
+    this.mouseTargetY = Math.max(-1, Math.min(1, (this.pointerScreenY / Math.max(1, this.height)) * 2 - 1));
   }
 
   private handleResize(): void {
-    this.width = Math.max(320, this.container.clientWidth || window.innerWidth);
-    this.height = Math.max(240, this.container.clientHeight || window.innerHeight);
-    this.dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const vp = getViewportMetrics();
+    this.width = Math.max(320, vp.logicalWidth);
+    this.height = Math.max(240, vp.logicalHeight);
+    this.dpr = getEffectiveCanvasDpr(1.85);
 
     const rw = Math.floor(this.width * this.dpr);
     const rh = Math.floor(this.height * this.dpr);

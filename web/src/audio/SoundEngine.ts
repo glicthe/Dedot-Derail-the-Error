@@ -553,6 +553,20 @@ class SoundEngine {
     this.playTone(bus, 'sine', 520, 760, 0.07, 0.04);
   }
 
+  /** Bunyi sampul buku kulit menutup mantap atau membuka halus saat pergantian giliran. */
+  public playBookCover(closing: boolean): void {
+    const ctx = this.ensureContext();
+    const bus = this.uiBus;
+    if (!ctx || !bus || this.settings.muted) return;
+    if (closing) {
+      this.playNoiseBurst(bus, 0.11, 540, 1.1, 0.14, 'lowpass');
+      this.playTone(bus, 'triangle', 175, 78, 0.12, 0.13);
+    } else {
+      this.playNoiseBurst(bus, 0.13, 1450, 1.35, 0.09, 'bandpass');
+      this.playTone(bus, 'sine', 260, 480, 0.11, 0.055);
+    }
+  }
+
   /** Bunyi robekan halaman buku dongeng saat kartu dimainkan. */
   public playPageRip(): void {
     const ctx = this.ensureContext();

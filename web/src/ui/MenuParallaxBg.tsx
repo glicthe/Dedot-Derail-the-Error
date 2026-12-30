@@ -30,6 +30,7 @@ import {
   drawWoodenWindmillSails,
   mulberry32,
 } from '../scene/MenuCraftTextures.ts';
+import { getEffectiveCanvasDpr, getViewportMetrics } from '../utils/viewportScale.ts';
 
 interface SteamPuff {
   x: number;
@@ -705,9 +706,10 @@ export const MenuParallaxBg: React.FC = () => {
     let resizeDebounceTimer: number | null = null;
     let alive = true;
     let bakeGen = 0;
-    let w = window.innerWidth;
-    let h = window.innerHeight;
-    let dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+    const initVp = getViewportMetrics();
+    let w = initVp.logicalWidth;
+    let h = initVp.logicalHeight;
+    let dpr = getEffectiveCanvasDpr(1.65);
 
     let baked: ProgressiveBakedScene | null = null;
     let elapsed = 0;
@@ -819,9 +821,10 @@ export const MenuParallaxBg: React.FC = () => {
     };
 
     const syncCanvasMetrics = () => {
-      w = window.innerWidth;
-      h = window.innerHeight;
-      dpr = Math.min(window.devicePixelRatio || 1, 1.25);
+      const vp = getViewportMetrics();
+      w = vp.logicalWidth;
+      h = vp.logicalHeight;
+      dpr = getEffectiveCanvasDpr(1.65);
       canvas.width = Math.max(1, Math.floor(w * dpr));
       canvas.height = Math.max(1, Math.floor(h * dpr));
       canvas.style.width = `${w}px`;
@@ -857,8 +860,8 @@ export const MenuParallaxBg: React.FC = () => {
     let mx = 0;
     let my = 0;
     const onPointerMove = (e: PointerEvent) => {
-      targetMx = (e.clientX / Math.max(1, w) - 0.5) * 2;
-      targetMy = (e.clientY / Math.max(1, h) - 0.5) * 2;
+      targetMx = (e.clientX / Math.max(1, window.innerWidth) - 0.5) * 2;
+      targetMy = (e.clientY / Math.max(1, window.innerHeight) - 0.5) * 2;
     };
     window.addEventListener('pointermove', onPointerMove, { passive: true });
 

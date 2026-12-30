@@ -353,7 +353,12 @@
 /* ==================== 2. ANTI-CLIPPING RISING GLOWING CARD & HINT NUDGE ==================== */
 
 .storybook-book-shell,
+.book-3d-perspective,
 .book-cover-frame,
+.book-wing-left,
+.book-wing-front,
+.book-wing-right,
+.book-half-page,
 .book-spread,
 .book-page-slot {
   overflow: visible !important;
@@ -471,8 +476,8 @@
   bottom: calc(100% + 34px);
   left: 46%;
   transform: translateX(-50%);
-  width: clamp(460px, 41vw, 590px);
-  max-width: min(590px, calc(100vw - 24px));
+  width: clamp(460px, 41cqw, 590px);
+  max-width: min(590px, calc(100cqw - 24px));
   z-index: 105;
   pointer-events: none;
 }
@@ -818,10 +823,10 @@
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 140vmax;
-  height: 140vmax;
-  margin-left: -70vmax;
-  margin-top: -70vmax;
+  width: 140cqmax;
+  height: 140cqmax;
+  margin-left: -70cqmax;
+  margin-top: -70cqmax;
   background: repeating-conic-gradient(
     from 0deg,
     rgba(255, 224, 118, 0.13) 0deg 10deg,
@@ -884,9 +889,9 @@
 
 .defeat-moon-svg {
   position: absolute;
-  top: clamp(22px, 6vh, 64px);
-  right: clamp(32px, 12vw, 180px);
-  width: clamp(92px, 11vw, 138px);
+  top: clamp(22px, 6cqh, 64px);
+  right: clamp(32px, 12cqw, 180px);
+  width: clamp(92px, 11cqw, 138px);
   opacity: 0.34;
   animation: moonDroopFloat 5.5s ease-in-out infinite;
 }
@@ -900,8 +905,8 @@
 .outcome-royal-stage {
   position: relative;
   z-index: 5;
-  width: min(560px, 94vw);
-  max-height: 94vh;
+  width: min(560px, 94cqw);
+  max-height: 94cqh;
   overflow-y: auto;
   overflow-x: visible;
   padding: 6px 12px 14px;
@@ -941,7 +946,7 @@
 .victory-cloud-crest {
   position: relative;
   z-index: 6;
-  width: clamp(280px, 31vw, 372px);
+  width: clamp(280px, 31cqw, 372px);
   aspect-ratio: 500 / 226;
   display: flex;
   align-items: center;
@@ -969,7 +974,7 @@
   padding-top: 34px;
   padding-right: 12px;
   font-family: var(--font-whimsy);
-  font-size: clamp(32px, 3.35vw, 43px);
+  font-size: clamp(32px, 3.35cqw, 43px);
   line-height: 0.92;
   letter-spacing: 0.02em;
   color: #2b163e;
@@ -983,7 +988,7 @@
   position: relative;
   z-index: 8;
   margin-top: -24px;
-  width: clamp(310px, 34vw, 412px);
+  width: clamp(310px, 34cqw, 412px);
   aspect-ratio: 460 / 94;
   display: flex;
   align-items: center;
@@ -1032,7 +1037,7 @@
 .defeat-velvet-crest {
   position: relative;
   z-index: 6;
-  width: clamp(280px, 31vw, 372px);
+  width: clamp(280px, 31cqw, 372px);
   aspect-ratio: 500 / 224;
   display: flex;
   align-items: center;
@@ -1068,7 +1073,7 @@
   margin: 0;
   padding-top: 32px;
   font-family: var(--font-whimsy);
-  font-size: clamp(36px, 3.9vw, 48px);
+  font-size: clamp(36px, 3.9cqw, 48px);
   line-height: 0.94;
   letter-spacing: 0.03em;
   color: #ffdf80;
@@ -1082,7 +1087,7 @@
 
 /* ---- COMPACT STITCHED SUMMARY PLAQUE ---- */
 .outcome-summary-plaque {
-  width: min(492px, 92vw);
+  width: min(492px, 92cqw);
   padding: 15px 20px 16px;
   border-radius: 22px;
   border: 3.4px solid #2b163e;
@@ -1198,7 +1203,7 @@
 
 /* ---- LUXURY SCULPTED OUTCOME ACTION BUTTONS (ZERO PLAIN WHITE!) ---- */
 .outcome-luxury-actions {
-  width: min(492px, 92vw);
+  width: min(492px, 92cqw);
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -1526,7 +1531,7 @@
 
 /* ==================== RESPONSIVE & REDUCED MOTION ==================== */
 
-@media (max-width: 1260px) {
+@container viewport (max-width: 1260px) {
   .lux-nav-btn {
     height: 34px;
     padding: 2px 8px 2px 4px;
@@ -1547,14 +1552,14 @@
   }
 }
 
-@media (max-width: 1120px) {
+@container viewport (max-width: 1120px) {
   .lux-nav-key {
     display: none;
   }
 
   .book-preview-anchor {
     bottom: calc(100% + 30px);
-    width: min(410px, calc(100vw - 24px));
+    width: min(410px, calc(100cqw - 24px));
   }
 
   .hint-nudge-bubble {
@@ -1571,7 +1576,7 @@
   }
 }
 
-@media (max-width: 560px) {
+@container viewport (max-width: 560px) {
   .outcome-secondary-row {
     grid-template-columns: 1fr;
   }

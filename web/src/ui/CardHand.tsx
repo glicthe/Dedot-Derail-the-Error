@@ -2,7 +2,17 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import { soundEngine } from '../audio/SoundEngine.ts';
 import type { CardData, HintCardRecommendation } from '../types/game.ts';
 import { CardSvgArt } from './CardSvgArt.tsx';
-import { IconCloseX, IconSparkleBulb } from './MapCraftIcons.tsx';
+import { IconCloseX, IconCrownRoyal, IconSparkleBulb } from './MapCraftIcons.tsx';
+import { getViewportMetrics } from '../utils/viewportScale.ts';
+
+export type BookTurnPhase =
+  | 'open'
+  | 'closing'
+  | 'closed'
+  | 'positioning'
+  | 'opening'
+  | 'dealing'
+  | 'settling';
 
 interface CardHandProps {
   cards: CardData[];
@@ -15,6 +25,9 @@ interface CardHandProps {
   highlightedIndices: number[];
   hoveredCard?: CardData | null;
   nudgeRecommendation?: HintCardRecommendation | null;
+  bookTurnPhase?: BookTurnPhase;
+  bookRevealCount?: number | null;
+  bookForcedSpread?: number | null;
   onDismissHintNudge?: () => void;
   onFocusNudgeCard?: (handIndex: number) => void;
   onPlayCard: (index: number) => void;
@@ -40,6 +53,23 @@ const RIP_SCRAPS = [
   { dx: '12px', dy: '-14px', rot: '-19deg', delay: '45ms' },
 ];
 
+const MAGIC_FLUTTER_SHEETS = [
+  { id: 1, delay: '150ms' },
+  { id: 2, delay: '265ms' },
+  { id: 3, delay: '380ms' },
+  { id: 4, delay: '495ms' },
+  { id: 5, delay: '610ms' },
+];
+
+const MAGIC_PAGE_SPARKS = [
+  { dx: '-34px', dy: '-38px', delay: '180ms', size: '7px' },
+  { dx: '18px', dy: '-52px', delay: '270ms', size: '9px' },
+  { dx: '-14px', dy: '-64px', delay: '370ms', size: '6px' },
+  { dx: '-46px', dy: '-24px', delay: '460ms', size: '8px' },
+  { dx: '26px', dy: '-34px', delay: '540ms', size: '7px' },
+  { dx: '-4px', dy: '-74px', delay: '630ms', size: '8px' },
+];
+
 const BookPageCard: React.FC<{
   card: CardData;
   side: 'left' | 'right';
@@ -47,16 +77,27 @@ const BookPageCard: React.FC<{
   isHighlighted: boolean;
   isNudged: boolean;
   isRipping: boolean;
+  isDealingIn?: boolean;
   onPlay: () => void;
   onHoverChange?: (hovering: boolean) => void;
-}> = ({ card, side, disabled, isHighlighted, isNudged, isRipping, onPlay, onHoverChange }) => {
+}> = ({
+  card,
+  side,
+  disabled,
+  isHighlighted,
+  isNudged,
+  isRipping,
+  isDealingIn = false,
+  onPlay,
+  onHoverChange,
+}) => {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, hover: false });
   const style = TYPE_STYLE[card.card_type] ?? TYPE_STYLE.Skill;
-  const playable = card.can_play && !disabled && !isRipping;
+  const playable = card.can_play && !disabled && !isRipping && !isDealingIn;
   const isRecommended = isNudged || isHighlighted;
 
   const handleMouseMove = (e: React.MouseEvent<HTMLButtonElement>) => {
-    if (isRipping) return;
+    if (disabled || isRipping || isDealingIn) return;
     const r = e.currentTarget.getBoundingClientRect();
     const px = (e.clientX - r.left) / Math.max(1, r.width);
     const py = (e.clientY - r.top) / Math.max(1, r.height);
@@ -70,7 +111,7 @@ const BookPageCard: React.FC<{
   };
 
   const handleMouseEnter = () => {
-    if (isRipping) return;
+    if (disabled || isRipping || isDealingIn) return;
     soundEngine.playCardHover();
     setTilt((prev) => ({ ...prev, hover: true }));
     onHoverChange?.(true);
@@ -82,11 +123,12 @@ const BookPageCard: React.FC<{
   };
 
   const baseAngle = side === 'left' ? -1.1 : 1.1;
-  const transformStyle = isRipping
-    ? undefined
-    : tilt.hover
-      ? `translateY(-22px) scale(1.065) perspective(760px) rotateX(${tilt.rx.toFixed(1)}deg) rotateY(${tilt.ry.toFixed(1)}deg)`
-      : `rotate(${baseAngle}deg)`;
+  const transformStyle =
+    isRipping || isDealingIn
+      ? undefined
+      : tilt.hover && !disabled
+        ? `translateY(-22px) scale(1.065) perspective(760px) rotateX(${tilt.rx.toFixed(1)}deg) rotateY(${tilt.ry.toFixed(1)}deg)`
+        : `rotate(${baseAngle}deg)`;
 
   return (
     <div
@@ -102,8 +144,9 @@ const BookPageCard: React.FC<{
           playable ? 'is-playable' : 'is-blocked',
           isHighlighted ? 'is-hinted' : '',
           isNudged ? 'is-nudged-card' : '',
-          tilt.hover && !isRipping ? 'is-hovered' : '',
+          tilt.hover && !disabled && !isRipping ? 'is-hovered' : '',
           isRipping ? `is-ripping-${side}` : '',
+          isDealingIn ? `is-dealing-${side}` : '',
         ].join(' ')}
         style={
           {
@@ -213,6 +256,9 @@ export const CardHand: React.FC<CardHandProps> = ({
   highlightedIndices,
   hoveredCard = null,
   nudgeRecommendation = null,
+  bookTurnPhase = 'open',
+  bookRevealCount = null,
+  bookForcedSpread = null,
   onDismissHintNudge,
   onFocusNudgeCard,
   onPlayCard,
@@ -231,14 +277,23 @@ export const CardHand: React.FC<CardHandProps> = ({
   const tabRefs = useRef<Record<number, HTMLButtonElement | null>>({});
   const [nudgePos, setNudgePos] = useState<{ left: number; pointerLeft: number } | null>(null);
 
+  const isTurnAnimating = bookTurnPhase !== 'open';
+  const effectiveRevealCount =
+    bookTurnPhase === 'closed' ||
+    bookTurnPhase === 'positioning' ||
+    bookTurnPhase === 'opening' ||
+    bookTurnPhase === 'dealing'
+      ? Math.max(0, bookRevealCount ?? 0)
+      : cards.length;
+
   const activeNudge =
-    !disabled && nudgeRecommendation
+    !disabled && !isTurnAnimating && nudgeRecommendation
       ? cards.find((c) => c.index === nudgeRecommendation.hand_index)
         ? nudgeRecommendation
         : null
       : null;
 
-  const activePreview = hoveredCard?.preview ?? null;
+  const activePreview = !isTurnAnimating ? (hoveredCard?.preview ?? null) : null;
 
   const activeNudgeHandIndex = activeNudge?.hand_index ?? null;
   const activeNudgeCardId = activeNudge?.card_id ?? null;
@@ -285,11 +340,29 @@ export const CardHand: React.FC<CardHandProps> = ({
   }, [activeNudgeHandIndex, activeNudgeCardId]);
 
   const maxSpreadStart = Math.max(0, Math.floor(Math.max(0, cards.length - 1) / 2) * 2);
+
+  // Sinkronkan halaman buku saat animasi pembagian kartu halaman-demi-halaman memaksa pindah spread
+  useEffect(() => {
+    if (bookForcedSpread === null) return;
+    const bounded = Math.max(0, Math.min(maxSpreadStart, Math.floor(bookForcedSpread / 2) * 2));
+    setSpreadStart((prev) => {
+      if (prev === bounded) return prev;
+      if (bookTurnPhase !== 'closed' && bookTurnPhase !== 'positioning') {
+        const dir = bounded > prev ? 'next' : 'prev';
+        setFlipDir(dir);
+        if (flipTimerRef.current !== null) window.clearTimeout(flipTimerRef.current);
+        flipTimerRef.current = window.setTimeout(() => setFlipDir(null), 200);
+      }
+      return bounded;
+    });
+  }, [bookForcedSpread, bookTurnPhase, maxSpreadStart]);
+
   const clampedStart = Math.min(spreadStart, maxSpreadStart);
   const leftCard = cards[clampedStart];
   const rightCard = cards[clampedStart + 1];
 
   const turnToSpread = (targetStart: number) => {
+    if (isTurnAnimating) return;
     const bounded = Math.max(0, Math.min(maxSpreadStart, Math.floor(targetStart / 2) * 2));
     if (bounded === clampedStart) return;
     const dir = bounded > clampedStart ? 'next' : 'prev';
@@ -331,10 +404,13 @@ export const CardHand: React.FC<CardHandProps> = ({
     const tabRect = tabEl.getBoundingClientRect();
     if (shellRect.width <= 0 || tabRect.width <= 0) return;
 
-    const bubbleW = Math.min(window.innerWidth <= 1120 ? 256 : 312, shellRect.width - 4);
-    const rawCenterX = tabRect.left + tabRect.width / 2 - shellRect.left;
-    const tabCenterX = Math.max(18, Math.min(shellRect.width - 18, rawCenterX));
-    const maxLeft = Math.max(0, shellRect.width - bubbleW);
+    const vp = getViewportMetrics();
+    const scale = shellEl.offsetWidth > 0 ? shellRect.width / shellEl.offsetWidth : vp.scale || 1;
+    const shellW = shellRect.width / scale;
+    const bubbleW = Math.min(vp.logicalWidth <= 1120 ? 256 : 312, shellW - 4);
+    const rawCenterX = (tabRect.left + tabRect.width / 2 - shellRect.left) / scale;
+    const tabCenterX = Math.max(18, Math.min(shellW - 18, rawCenterX));
+    const maxLeft = Math.max(0, shellW - bubbleW);
     const left = Math.max(0, Math.min(maxLeft, tabCenterX - bubbleW / 2));
     const pointerLeft = Math.max(20, Math.min(bubbleW - 20, tabCenterX - left));
 
@@ -409,7 +485,7 @@ export const CardHand: React.FC<CardHandProps> = ({
         className="storybook-book-shell"
         aria-label="Buku Dek Kartu di Tangan"
         onWheel={(e) => {
-          if (cards.length <= 2) return;
+          if (isTurnAnimating || cards.length <= 2) return;
           if (e.deltaY > 8) turnToSpread(clampedStart + 2);
           else if (e.deltaY < -8) turnToSpread(clampedStart - 2);
         }}
@@ -481,10 +557,10 @@ export const CardHand: React.FC<CardHandProps> = ({
           </div>
         )}
 
-        {/* Strip Tab Pembatas Berwarna: Selalu Menampilkan Semua Kartu di Tangan */}
+        {/* Strip Tab Pembatas Berwarna: Hanya Tampil Ketika Buku Kembali Rata (Fase 'open') */}
         <div
           ref={stripRef}
-          className="book-bookmark-strip"
+          className={`book-bookmark-strip ${isTurnAnimating ? 'is-book-closed' : ''}`}
           role="tablist"
           aria-label="Tab Semua Kartu di Tangan"
         >
@@ -502,6 +578,7 @@ export const CardHand: React.FC<CardHandProps> = ({
                 type="button"
                 role="tab"
                 aria-selected={onOpenSpread}
+                disabled={isTurnAnimating}
                 className={[
                   'bookmark-tab',
                   onOpenSpread ? 'is-active-page' : '',
@@ -511,11 +588,16 @@ export const CardHand: React.FC<CardHandProps> = ({
                 ].join(' ')}
                 style={{ '--tab-color': style.color, '--tab-bg': style.patchBg } as React.CSSProperties}
                 onMouseEnter={() => {
+                  if (isTurnAnimating) return;
                   soundEngine.playCardHover();
                   onHoverCard?.(card);
                 }}
-                onMouseLeave={() => onHoverCard?.(null)}
+                onMouseLeave={() => {
+                  if (isTurnAnimating) return;
+                  onHoverCard?.(null);
+                }}
                 onClick={() => {
+                  if (isTurnAnimating) return;
                   const targetSpread = Math.floor(i / 2) * 2;
                   turnToSpread(targetSpread);
                   if (isNudged) {
@@ -532,82 +614,170 @@ export const CardHand: React.FC<CardHandProps> = ({
           })}
         </div>
 
-        {/* Badan Buku Cerita Terbuka 2 Halaman */}
-        <div className="book-cover-frame">
-          <div className="book-paper-stack-left" aria-hidden="true" />
-          <div className="book-paper-stack-right" aria-hidden="true" />
-          <div className="book-spine-crease" aria-hidden="true" />
+        {/* Badan Buku Cerita 3D: Terbuka 2 Halaman -> Melipat Menutup Setengah Lebar */}
+        <div className="book-3d-perspective">
+          <div className={`book-cover-frame book-phase-${bookTurnPhase}`}>
+            {/* Sayap Kiri: Saat ditutup melipat 180° ke kanan sehingga sisi belakang jadi Sampul Depan */}
+            <div className="book-wing-left">
+              <div className="book-wing-front">
+                <div className="book-paper-stack-left" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="book-nav-corner corner-left"
+                  disabled={isTurnAnimating || clampedStart <= 0}
+                  onClick={() => turnToSpread(clampedStart - 2)}
+                  title="Halaman Sebelumnya"
+                  aria-label="Halaman Sebelumnya"
+                >
+                  ◀
+                </button>
 
-          <button
-            type="button"
-            className="book-nav-corner corner-left"
-            disabled={clampedStart <= 0}
-            onClick={() => turnToSpread(clampedStart - 2)}
-            title="Halaman Sebelumnya"
-            aria-label="Halaman Sebelumnya"
-          >
-            ◀
-          </button>
+                <div className={`book-half-page side-left ${flipDir ? `is-flipping-${flipDir}` : ''}`}>
+                  {leftCard ? (
+                    (bookTurnPhase === 'closed' ||
+                      bookTurnPhase === 'positioning' ||
+                      bookTurnPhase === 'opening' ||
+                      bookTurnPhase === 'dealing') &&
+                    clampedStart >= effectiveRevealCount ? (
+                      <div className="book-page-slot side-left" aria-hidden="true">
+                        <div className="book-blank-parchment-page side-left" />
+                      </div>
+                    ) : (
+                      <BookPageCard
+                        key={`page_${leftCard.card_id}_${leftCard.index}`}
+                        card={leftCard}
+                        side="left"
+                        disabled={disabled || isTurnAnimating || rippingIndex !== null}
+                        isHighlighted={highlightedIndices.includes(leftCard.index)}
+                        isNudged={activeNudge?.hand_index === leftCard.index}
+                        isRipping={rippingIndex === leftCard.index}
+                        isDealingIn={bookTurnPhase === 'dealing' && clampedStart === effectiveRevealCount - 1}
+                        onPlay={() => triggerPlayWithRip(leftCard.index)}
+                        onHoverChange={(hovering) => onHoverCard?.(hovering ? leftCard : null)}
+                      />
+                    )
+                  ) : (
+                    <div className="book-empty-page">
+                      <strong>Tangan Kosong</strong>
+                      <span>Akhiri giliran [E] untuk menarik kartu baru.</span>
+                    </div>
+                  )}
+                </div>
+              </div>
 
-          <div className={`book-spread ${flipDir ? `is-flipping-${flipDir}` : ''}`}>
-            {leftCard ? (
-              <BookPageCard
-                key={`page_${leftCard.card_id}_${leftCard.index}`}
-                card={leftCard}
-                side="left"
-                disabled={disabled || rippingIndex !== null}
-                isHighlighted={highlightedIndices.includes(leftCard.index)}
-                isNudged={activeNudge?.hand_index === leftCard.index}
-                isRipping={rippingIndex === leftCard.index}
-                onPlay={() => triggerPlayWithRip(leftCard.index)}
-                onHoverChange={(hovering) => onHoverCard?.(hovering ? leftCard : null)}
-              />
-            ) : (
-              <div className="book-empty-page">
-                <strong>Tangan Kosong</strong>
-                <span>Akhiri giliran [E] untuk menarik kartu baru.</span>
+              {/* Sampul Depan Setengah Lebar (Backface Sayap Kiri) */}
+              <div className="book-wing-back" aria-hidden="true">
+                <div className="book-closed-spine">
+                  <span className="spine-band b1" />
+                  <span className="spine-band b2" />
+                  <span className="spine-band b3" />
+                </div>
+                <div className="book-cover-rivet r-tr" />
+                <div className="book-cover-rivet r-br" />
+                <div className="book-cover-inner-frame">
+                  <div className="book-cover-crown-seal">
+                    <IconCrownRoyal size={26} />
+                  </div>
+                  <span className="book-cover-title">BUKU DEDOT</span>
+                  <span className="book-cover-status">
+                    {bookTurnPhase === 'opening'
+                      ? 'Membuka...'
+                      : bookTurnPhase === 'positioning'
+                        ? 'Siap Membuka...'
+                        : 'Giliran Musuh...'}
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            {/* Sayap Kanan: Tetap di Tempat Menjadi Alas Setengah Buku Tertutup */}
+            <div className="book-wing-right">
+              <div className="book-paper-stack-right" aria-hidden="true" />
+              <div className={`book-half-page side-right ${flipDir ? `is-flipping-${flipDir}` : ''}`}>
+                {rightCard ? (
+                  (bookTurnPhase === 'closed' ||
+                    bookTurnPhase === 'positioning' ||
+                    bookTurnPhase === 'opening' ||
+                    bookTurnPhase === 'dealing') &&
+                  clampedStart + 1 >= effectiveRevealCount ? (
+                    <div className="book-page-slot side-right" aria-hidden="true">
+                      <div className="book-blank-parchment-page side-right" />
+                    </div>
+                  ) : (
+                    <BookPageCard
+                      key={`page_${rightCard.card_id}_${rightCard.index}`}
+                      card={rightCard}
+                      side="right"
+                      disabled={disabled || isTurnAnimating || rippingIndex !== null}
+                      isHighlighted={highlightedIndices.includes(rightCard.index)}
+                      isNudged={activeNudge?.hand_index === rightCard.index}
+                      isRipping={rippingIndex === rightCard.index}
+                      isDealingIn={
+                        bookTurnPhase === 'dealing' && clampedStart + 1 === effectiveRevealCount - 1
+                      }
+                      onPlay={() => triggerPlayWithRip(rightCard.index)}
+                      onHoverChange={(hovering) => onHoverCard?.(hovering ? rightCard : null)}
+                    />
+                  )
+                ) : (
+                  <div className="book-empty-page side-right-note">
+                    <span className="storybook-eyebrow">CATATAN BUKU DEDOT</span>
+                    <strong>{cards.length === 0 ? 'Semua Kartu Dimainkan' : 'Halaman Penutup'}</strong>
+                    <p>
+                      Kotak Ambil: <b>{drawCount}</b> · Buang: <b>{discardCount}</b>
+                    </p>
+                    <small>Pilih tab warna di atas buku atau tekan [E] akhiri giliran.</small>
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                className="book-nav-corner corner-right"
+                disabled={isTurnAnimating || clampedStart >= maxSpreadStart}
+                onClick={() => turnToSpread(clampedStart + 2)}
+                title="Halaman Berikutnya"
+                aria-label="Halaman Berikutnya"
+              >
+                ▶
+              </button>
+            </div>
+
+            <div className="book-spine-crease" aria-hidden="true" />
+
+            {(bookTurnPhase === 'opening' || bookTurnPhase === 'dealing') && (
+              <div className="book-magic-riffle-layer" aria-hidden="true">
+                {MAGIC_FLUTTER_SHEETS.map((sheet) => (
+                  <div
+                    key={sheet.id}
+                    className={`magic-flutter-sheet sheet-${sheet.id}`}
+                    style={{ '--sheet-delay': sheet.delay } as React.CSSProperties}
+                  />
+                ))}
+                {MAGIC_PAGE_SPARKS.map((sp, idx) => (
+                  <span
+                    key={idx}
+                    className="magic-page-spark"
+                    style={
+                      {
+                        '--sp-x': sp.dx,
+                        '--sp-y': sp.dy,
+                        '--sp-delay': sp.delay,
+                        '--sp-size': sp.size,
+                      } as React.CSSProperties
+                    }
+                  />
+                ))}
               </div>
             )}
 
-            {rightCard ? (
-              <BookPageCard
-                key={`page_${rightCard.card_id}_${rightCard.index}`}
-                card={rightCard}
-                side="right"
-                disabled={disabled || rippingIndex !== null}
-                isHighlighted={highlightedIndices.includes(rightCard.index)}
-                isNudged={activeNudge?.hand_index === rightCard.index}
-                isRipping={rippingIndex === rightCard.index}
-                onPlay={() => triggerPlayWithRip(rightCard.index)}
-                onHoverChange={(hovering) => onHoverCard?.(hovering ? rightCard : null)}
-              />
-            ) : (
-              <div className="book-empty-page side-right-note">
-                <span className="storybook-eyebrow">CATATAN BUKU DEDOT</span>
-                <strong>{cards.length === 0 ? 'Semua Kartu Dimainkan' : 'Halaman Penutup'}</strong>
-                <p>
-                  Kotak Ambil: <b>{drawCount}</b> · Buang: <b>{discardCount}</b>
-                </p>
-                <small>Pilih tab warna di atas buku atau tekan [E] akhiri giliran.</small>
-              </div>
-            )}
-          </div>
-
-          <button
-            type="button"
-            className="book-nav-corner corner-right"
-            disabled={clampedStart >= maxSpreadStart}
-            onClick={() => turnToSpread(clampedStart + 2)}
-            title="Halaman Berikutnya"
-            aria-label="Halaman Berikutnya"
-          >
-            ▶
-          </button>
-
-          <div className="book-page-footer">
-            <span>
-              Spread {currentSpreadNo}/{totalSpreads} · {cards.length} kartu di tangan
-            </span>
+            <div className="book-page-footer">
+              <span>
+                {bookTurnPhase === 'dealing'
+                  ? `Membuka kartu ${Math.min(effectiveRevealCount, cards.length)}/${cards.length}...`
+                  : `Spread ${currentSpreadNo}/${totalSpreads} · ${cards.length} kartu di tangan`}
+              </span>
+            </div>
           </div>
         </div>
       </section>
